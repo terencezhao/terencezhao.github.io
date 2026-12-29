@@ -58,7 +58,7 @@ window.SITE_CONTENT = {
     {
       id: "prism-dash",
       title: "Prism Dash",
-      category: "Game",
+      category: "Games",
       year: "2026",
       role: "Design & Engineering",
       featured: false,
