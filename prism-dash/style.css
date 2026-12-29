@@ -715,6 +715,15 @@ kbd {
   margin-bottom: 10px;
 }
 
+.upgrade-modal.major .upgrade-eyebrow {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.upgrade-modal.major .upgrade-card {
+  border-color: var(--border-strong);
+}
+
 .upgrade-heading {
   font-size: 24px;
   font-weight: 900;
