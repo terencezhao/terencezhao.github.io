@@ -24,8 +24,19 @@
     constructor() {
       this.ctx = null;
       this.master = null;
+      this.compressor = null;
       this.noiseBuffer = null;
       this.muted = this._loadMute();
+      this._bindGlobalUnlock();
+    }
+
+    _bindGlobalUnlock() {
+      const wake = () => {
+        if (!this.muted) this.unlock();
+      };
+      window.addEventListener("pointerdown", wake, { passive: true, capture: true });
+      window.addEventListener("touchstart", wake, { passive: true, capture: true });
+      window.addEventListener("keydown", wake, { passive: true, capture: true });
     }
 
     _loadMute() {
@@ -43,11 +54,20 @@
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
         this.master = this.ctx.createGain();
-        this.master.gain.value = 0.28;
-        this.master.connect(this.ctx.destination);
+        this.master.gain.value = 0.62;
+        if (typeof this.ctx.createDynamicsCompressor === "function") {
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.value = -10;
+          this.compressor.knee.value = 12;
+          this.compressor.ratio.value = 6;
+          this.master.connect(this.compressor);
+          this.compressor.connect(this.ctx.destination);
+        } else {
+          this.master.connect(this.ctx.destination);
+        }
         this._buildNoiseBuffer();
       }
-      if (this.ctx.state === "suspended") {
+      if (this.ctx.state !== "running") {
         this.ctx.resume().catch(() => {});
       }
       return this.ctx;
@@ -65,7 +85,18 @@
     }
 
     unlock() {
-      this._ensure();
+      const ctx = this._ensure();
+      if (!ctx) return;
+      try {
+        // Silent 1-sample buffer synchronously unlocks iOS Safari & strict WebViews
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {
+        // ignore if already unlocked
+      }
     }
 
     setMuted(val) {
@@ -75,34 +106,65 @@
       } catch {
         // ignore storage errors in restricted iframes
       }
+      if (!this.muted) {
+        this.unlock();
+      }
       if (this.master && this.ctx) {
-        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime, 0.02);
+        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.62, this.ctx.currentTime, 0.015);
       }
     }
 
     toggleMute() {
       this.setMuted(!this.muted);
+      if (!this.muted) {
+        this.playUiPing();
+      }
       return this.muted;
+    }
+
+    playUiPing() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.01;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(659.25, now);
+      osc.frequency.setValueAtTime(880, now + 0.045);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.18);
     }
 
     playStart() {
       const ctx = this._ensure();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const notes = [329.63, 440, 523.25, 659.25];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + i * 0.045);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.045);
-        gain.gain.linearRampToValueAtTime(0.18, now + i * 0.045 + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.24);
-        osc.connect(gain);
-        gain.connect(this.master);
-        osc.start(now + i * 0.045);
-        osc.stop(now + i * 0.045 + 0.26);
-      });
+      const run = () => {
+        const now = ctx.currentTime + 0.015;
+        const notes = [329.63, 440, 523.25, 659.25];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.045);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.045);
+          gain.gain.linearRampToValueAtTime(0.24, now + i * 0.045 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.26);
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now + i * 0.045);
+          osc.stop(now + i * 0.045 + 0.28);
+        });
+      };
+      if (ctx.state !== "running") {
+        ctx.resume().then(run).catch(() => {});
+      } else {
+        run();
+      }
     }
 
     playDash() {
