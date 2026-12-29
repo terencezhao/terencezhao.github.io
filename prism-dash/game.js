@@ -39,7 +39,9 @@
   const statGrazesEl = document.getElementById("statGrazes");
   const statTimeEl = document.getElementById("statTime");
   const mobileDashBtn = document.getElementById("mobileDashBtn");
+  const mobileDashRing = document.getElementById("mobileDashRing");
   const liveTip = document.getElementById("liveTip");
+  const DASH_RING_CIRCUMFERENCE = 251.33;
 
   const audio = window.PrismAudio;
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -136,12 +138,27 @@
   let sentinelTimer = 11.5;
 
   // Input state
-  let inputMode = "mouse"; // 'mouse' | 'keyboard' | 'touch'
-  let isTouchDevice = false;
+  let isTouchDevice =
+    "ontouchstart" in window ||
+    navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  let inputMode = isTouchDevice ? "touch" : "mouse"; // 'mouse' | 'keyboard' | 'touch'
+  let lastTouchTime = 0;
   const pointer = { x: width / 2, y: height / 2, active: false };
   const keys = new Set();
-  let activeTouchId = null;
-  let touchOffsetY = -36;
+  const joystick = {
+    active: false,
+    touchId: null,
+    originX: 82,
+    originY: height - 92,
+    knobX: 82,
+    knobY: height - 92,
+    nx: 0,
+    ny: 0,
+    mag: 0,
+    maxRadius: 52,
+    deadzone: 6
+  };
   let dashBufferTimer = 0;
   let tipDismissed = false;
 
@@ -238,8 +255,8 @@
 
   // ---------- Resize & Attract Mode ----------
   function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
+    width = canvas.clientWidth || window.innerWidth;
+    height = canvas.clientHeight || window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
@@ -621,7 +638,12 @@
     // Determine dash direction cleanly from current input mode
     let dx = 0;
     let dy = 0;
-    if (inputMode === "keyboard") {
+    if (inputMode === "touch") {
+      if (joystick.active && joystick.mag > 0.08) {
+        dx = joystick.nx;
+        dy = joystick.ny;
+      }
+    } else if (inputMode === "keyboard") {
       if (keys.has("KeyW") || keys.has("ArrowUp")) dy -= 1;
       if (keys.has("KeyS") || keys.has("ArrowDown")) dy += 1;
       if (keys.has("KeyA") || keys.has("ArrowLeft")) dx -= 1;
@@ -785,6 +807,11 @@
     player.readyFlash = 0;
     player.trail = [];
     player.afterimages = [];
+    joystick.active = false;
+    joystick.touchId = null;
+    joystick.nx = 0;
+    joystick.ny = 0;
+    joystick.mag = 0;
     dashBufferTimer = 0;
 
     scoreValueEl.textContent = "0";
@@ -794,6 +821,9 @@
     gameOverOverlay.classList.remove("active");
     pauseBtn.hidden = false;
     mobileDashBtn.hidden = !isTouchDevice;
+    if (isTouchDevice) {
+      liveTip.querySelector("span").textContent = "LEFT THUMB TO STEER · RIGHT THUMB TO DASH";
+    }
     liveTip.hidden = tipDismissed;
 
     // Seed 2 welcoming Seekers at safe distance for instant action
@@ -803,9 +833,18 @@
     addRipple(player.x, player.y, palette.player, 260, 14);
   }
 
+  function resetJoystick() {
+    joystick.active = false;
+    joystick.touchId = null;
+    joystick.nx = 0;
+    joystick.ny = 0;
+    joystick.mag = 0;
+  }
+
   function pauseGame() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.PAUSED;
+    resetJoystick();
     pauseOverlay.classList.add("active");
     mobileDashBtn.hidden = true;
   }
@@ -820,6 +859,7 @@
   function triggerGameOver() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.GAMEOVER;
+    resetJoystick();
     audio.playGameOver();
 
     spawnShatterParticles(player.x, player.y, palette.player, 28, 380);
@@ -921,9 +961,18 @@
       tryExecuteDash();
     }
 
-    // Update mobile dash button state
+    // Update mobile dash button state & cooldown ring
     if (isTouchDevice) {
-      mobileDashBtn.classList.toggle("cooldown", player.dashCooldown > 0 && !player.dashActive);
+      const onCooldown = player.dashCooldown > 0 && !player.dashActive;
+      mobileDashBtn.classList.toggle("cooldown", onCooldown);
+      if (mobileDashRing) {
+        const progress = onCooldown
+          ? clamp(1 - player.dashCooldown / player.dashCooldownMax, 0, 1)
+          : 1;
+        mobileDashRing.style.strokeDashoffset = String(
+          DASH_RING_CIRCUMFERENCE * (1 - progress)
+        );
+      }
     }
 
     // Movement
@@ -962,7 +1011,21 @@
       }
     } else {
       const maxSpeed = 480;
-      if (inputMode === "keyboard") {
+      if (inputMode === "touch") {
+        if (joystick.active && joystick.mag > 0) {
+          const curve = Math.pow(joystick.mag, 0.85);
+          const tx = joystick.nx * maxSpeed * curve;
+          const ty = joystick.ny * maxSpeed * curve;
+          player.vx += (tx - player.vx) * Math.min(1, dt * 20);
+          player.vy += (ty - player.vy) * Math.min(1, dt * 20);
+          player.angle = Math.atan2(joystick.ny, joystick.nx);
+        } else {
+          player.vx *= Math.pow(0.0005, dt);
+          player.vy *= Math.pow(0.0005, dt);
+        }
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+      } else if (inputMode === "keyboard") {
         let kx = 0;
         let ky = 0;
         if (keys.has("KeyW") || keys.has("ArrowUp")) ky -= 1;
@@ -1772,6 +1835,69 @@
     }
   }
 
+  function drawTouchControls() {
+    if (!isTouchDevice || gameState !== STATE.PLAYING) return;
+
+    ctx.save();
+    if (joystick.active) {
+      // Dynamic floating joystick base ring
+      ctx.strokeStyle = palette.player;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle fill inside base
+      ctx.fillStyle = palette.player;
+      ctx.globalAlpha = 0.06;
+      ctx.fill();
+
+      // Direction stem
+      if (joystick.mag > 0.05) {
+        ctx.strokeStyle = palette.player;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(joystick.originX, joystick.originY);
+        ctx.lineTo(joystick.knobX, joystick.knobY);
+        ctx.stroke();
+      }
+
+      // Thumb puck
+      ctx.globalAlpha = 0.82;
+      ctx.fillStyle = palette.player;
+      ctx.beginPath();
+      ctx.arc(joystick.knobX, joystick.knobY, 17, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(joystick.knobX, joystick.knobY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Subtle resting home-zone cue in bottom-left corner so players know where to rest left thumb
+      const homeX = 76;
+      const homeY = height - 74;
+      ctx.strokeStyle = palette.player;
+      ctx.globalAlpha = 0.2;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(homeX, homeY, 38, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = palette.player;
+      ctx.globalAlpha = 0.24;
+      ctx.beginPath();
+      ctx.arc(homeX, homeY, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // ---------- Main Animation Loop ----------
   let lastTime = performance.now();
 
@@ -1803,6 +1929,7 @@
     }
 
     ctx.restore();
+    drawTouchControls();
     requestAnimationFrame(frame);
   }
 
@@ -1810,6 +1937,7 @@
 
   // ---------- Event Listeners ----------
   canvas.addEventListener("mousemove", (e) => {
+    if (performance.now() - lastTouchTime < 600) return;
     const rect = canvas.getBoundingClientRect();
     pointer.x = e.clientX - rect.left;
     pointer.y = e.clientY - rect.top;
@@ -1818,7 +1946,7 @@
   });
 
   canvas.addEventListener("mousedown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || performance.now() - lastTouchTime < 600) return;
     audio.unlock();
     const rect = canvas.getBoundingClientRect();
     pointer.x = e.clientX - rect.left;
@@ -1830,11 +1958,53 @@
     }
   });
 
-  // Touch support: drag to steer, second finger or Dash pill to Phase Dash
+  function updateJoystickFromPoint(x, y) {
+    const dx = x - joystick.originX;
+    const dy = y - joystick.originY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist > joystick.maxRadius) {
+      // Dynamic floating anchor: follows thumb smoothly so direction reversals are instant
+      const pull = dist - joystick.maxRadius;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      joystick.originX = clamp(joystick.originX + ux * pull, 34, width - 34);
+      joystick.originY = clamp(joystick.originY + uy * pull, 34, height - 34);
+    }
+
+    const rdx = x - joystick.originX;
+    const rdy = y - joystick.originY;
+    const rdist = Math.hypot(rdx, rdy);
+    const clampedDist = Math.min(rdist, joystick.maxRadius);
+
+    if (rdist > 0.001) {
+      joystick.nx = rdx / rdist;
+      joystick.ny = rdy / rdist;
+    } else {
+      joystick.nx = 0;
+      joystick.ny = 0;
+    }
+
+    joystick.knobX = joystick.originX + joystick.nx * clampedDist;
+    joystick.knobY = joystick.originY + joystick.ny * clampedDist;
+
+    if (rdist <= joystick.deadzone) {
+      joystick.mag = 0;
+    } else {
+      joystick.mag = clamp(
+        (rdist - joystick.deadzone) / (joystick.maxRadius - joystick.deadzone),
+        0,
+        1
+      );
+    }
+  }
+
+  // Touch support: floating dynamic thumbstick to steer, Dash button or second finger to Phase Dash
   canvas.addEventListener(
     "touchstart",
     (e) => {
       e.preventDefault();
+      lastTouchTime = performance.now();
       isTouchDevice = true;
       inputMode = "touch";
       audio.unlock();
@@ -1843,14 +2013,22 @@
       }
 
       const rect = canvas.getBoundingClientRect();
-      for (const touch of e.changedTouches) {
-        if (activeTouchId === null) {
-          activeTouchId = touch.identifier;
-          pointer.x = touch.clientX - rect.left;
-          pointer.y = clamp(touch.clientY - rect.top + touchOffsetY, 24, height - 24);
-          pointer.active = true;
+      const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
+      for (const touch of touches) {
+        const tx = touch.clientX - rect.left;
+        const ty = touch.clientY - rect.top;
+        if (joystick.touchId === null) {
+          joystick.touchId = touch.identifier;
+          joystick.active = true;
+          joystick.originX = clamp(tx, 34, width - 34);
+          joystick.originY = clamp(ty, 34, height - 34);
+          joystick.knobX = joystick.originX;
+          joystick.knobY = joystick.originY;
+          joystick.nx = 0;
+          joystick.ny = 0;
+          joystick.mag = 0;
         } else if (gameState === STATE.PLAYING) {
-          // Second finger tap triggers Dash!
+          // Any second finger tap fires Phase Dash cleanly!
           requestDash();
         }
       }
@@ -1862,12 +2040,12 @@
     "touchmove",
     (e) => {
       e.preventDefault();
+      lastTouchTime = performance.now();
       const rect = canvas.getBoundingClientRect();
-      for (const touch of e.changedTouches) {
-        if (touch.identifier === activeTouchId) {
-          pointer.x = touch.clientX - rect.left;
-          pointer.y = clamp(touch.clientY - rect.top + touchOffsetY, 24, height - 24);
-          pointer.active = true;
+      const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
+      for (const touch of touches) {
+        if (touch.identifier === joystick.touchId) {
+          updateJoystickFromPoint(touch.clientX - rect.left, touch.clientY - rect.top);
         }
       }
     },
@@ -1875,9 +2053,15 @@
   );
 
   function releaseTouch(e) {
-    for (const touch of e.changedTouches) {
-      if (touch.identifier === activeTouchId) {
-        activeTouchId = null;
+    lastTouchTime = performance.now();
+    const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
+    for (const touch of touches) {
+      if (touch.identifier === joystick.touchId) {
+        joystick.touchId = null;
+        joystick.active = false;
+        joystick.nx = 0;
+        joystick.ny = 0;
+        joystick.mag = 0;
       }
     }
   }
@@ -1889,12 +2073,16 @@
     (e) => {
       e.preventDefault();
       e.stopPropagation();
+      lastTouchTime = performance.now();
+      isTouchDevice = true;
+      inputMode = "touch";
       requestDash();
     },
     { passive: false }
   );
   mobileDashBtn.addEventListener("mousedown", (e) => {
     e.stopPropagation();
+    if (performance.now() - lastTouchTime < 600) return;
     requestDash();
   });
 

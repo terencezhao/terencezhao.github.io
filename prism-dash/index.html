@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>PRISM DASH — Terence Zhao</title>
   <meta name="description" content="A sleek geometric arcade reflex game by Terence Zhao. Weave, graze, and phase-dash through shapes to chain massive multipliers." />
   <link rel="canonical" href="https://terencezhao.com/prism-dash/" />
@@ -103,11 +103,11 @@
         <div class="controls-grid">
           <div class="control-item">
             <span class="key-badge">MOVE</span>
-            <span class="control-desc">Mouse, Touch Drag, or WASD</span>
+            <span class="control-desc">Thumbstick, Mouse, or WASD</span>
           </div>
           <div class="control-item">
             <span class="key-badge accent">DASH</span>
-            <span class="control-desc">Click, Space, or Shift to shatter</span>
+            <span class="control-desc">Dash Button, Click, or Space</span>
           </div>
           <div class="control-item">
             <span class="key-badge gold">CHAIN</span>
@@ -184,7 +184,11 @@
 
     <!-- Mobile Dash Button (visible on touch devices during active play) -->
     <button id="mobileDashBtn" class="mobile-dash-btn" type="button" aria-label="Phase Dash" hidden>
-      <span>DASH</span>
+      <svg class="dash-ring-svg" viewBox="0 0 88 88" aria-hidden="true">
+        <circle class="dash-ring-track" cx="44" cy="44" r="40" />
+        <circle id="mobileDashRing" class="dash-ring-progress" cx="44" cy="44" r="40" />
+      </svg>
+      <span class="dash-btn-label">DASH</span>
     </button>
 
     <!-- Subtle bottom legend during first seconds of a run -->

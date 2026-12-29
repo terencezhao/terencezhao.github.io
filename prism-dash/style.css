@@ -70,6 +70,7 @@ body {
   position: relative;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -573,24 +574,27 @@ kbd {
 /* Mobile Dash Button */
 .mobile-dash-btn {
   position: absolute;
-  right: 22px;
-  bottom: 26px;
-  width: 78px;
-  height: 78px;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(28px, env(safe-area-inset-bottom));
+  width: 86px;
+  height: 86px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  border: 2px solid var(--accent);
+  border: none;
   background: var(--surface-strong);
   color: var(--accent);
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.14em;
-  box-shadow: 0 10px 28px var(--accent-glow);
+  box-shadow: 0 10px 30px var(--accent-glow);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 15;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 90ms ease, opacity 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, opacity 140ms ease, box-shadow 180ms ease;
 }
 
 .mobile-dash-btn:active {
@@ -598,13 +602,44 @@ kbd {
 }
 
 .mobile-dash-btn.cooldown {
-  opacity: 0.45;
-  border-color: var(--border-strong);
+  opacity: 0.62;
   color: var(--text-dim);
+  box-shadow: none;
 }
 
 .mobile-dash-btn[hidden] {
   display: none;
+}
+
+.dash-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.dash-ring-track {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 3;
+}
+
+.dash-ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 251.33;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 45ms linear;
+}
+
+.dash-btn-label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
 }
 
 /* Live subtle tip */
@@ -647,30 +682,53 @@ kbd {
 /* Responsive adjustments */
 @media (max-width: 560px) {
   .hud {
-    padding: 12px 14px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
     grid-template-columns: auto 1fr auto;
     gap: 8px;
   }
 
+  .hud-left-group {
+    gap: 6px;
+  }
+
+  .hud-right {
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
   .hud-left {
-    padding: 6px 12px;
+    padding: 5px 10px;
     gap: 10px;
+    border-radius: 12px;
   }
 
   .score-block .value {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .score-block.muted .value {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .hud-center {
-    padding: 6px 12px;
+    position: absolute;
+    top: max(58px, calc(env(safe-area-inset-top) + 52px));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 14px 7px;
+  }
+
+  .hud-center.pop {
+    transform: translateX(-50%) scale(1.08);
   }
 
   .combo-bar-track {
-    width: 68px;
+    width: 72px;
   }
 
   .card {
@@ -686,6 +744,7 @@ kbd {
   }
 
   .live-tip {
+    bottom: max(126px, calc(env(safe-area-inset-bottom) + 112px));
     font-size: 9px;
     padding: 6px 12px;
     max-width: 92vw;
