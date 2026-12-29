@@ -47,15 +47,28 @@
             <span id="bestValue" class="value tabular">0</span>
           </div>
         </div>
+        <div id="shieldBar" class="shield-bar" aria-label="Shield pips" hidden></div>
       </div>
 
-      <div class="hud-center" id="comboHud" hidden>
-        <div class="combo-pill">
-          <span class="combo-mult tabular" id="comboMult">×1</span>
-          <span class="combo-label" id="comboLabel">FLOW</span>
+      <div class="hud-center-stack">
+        <div class="stage-pill" id="stageHud" hidden>
+          <div class="stage-row">
+            <span class="stage-name" id="stageLabel">STAGE 1</span>
+            <span class="stage-meta tabular" id="stageProgressText">8 LEFT</span>
+          </div>
+          <div class="stage-bar-track">
+            <div class="stage-bar-fill" id="stageBarFill"></div>
+          </div>
         </div>
-        <div class="combo-bar-track">
-          <div class="combo-bar-fill" id="comboBar"></div>
+
+        <div class="hud-center" id="comboHud" hidden>
+          <div class="combo-pill">
+            <span class="combo-mult tabular" id="comboMult">×1</span>
+            <span class="combo-label" id="comboLabel">FLOW</span>
+          </div>
+          <div class="combo-bar-track">
+            <div class="combo-bar-fill" id="comboBar"></div>
+          </div>
         </div>
       </div>
 
@@ -98,7 +111,7 @@
           <span class="diamond-inner"></span>
         </div>
         <h1 id="gameTitle" class="title">PRISM DASH</h1>
-        <p class="subtitle">Weave close. Shatter threats. Chain instant resets.</p>
+        <p class="subtitle">Clear stages. Draft upgrades. Evolve your build.</p>
 
         <div class="controls-grid">
           <div class="control-item">
@@ -106,12 +119,12 @@
             <span class="control-desc">Thumbstick, Mouse, or WASD</span>
           </div>
           <div class="control-item">
-            <span class="key-badge accent">DASH</span>
+            <span class="key-badge accent">ACTION</span>
             <span class="control-desc">Dash Button, Click, or Space</span>
           </div>
           <div class="control-item">
-            <span class="key-badge gold">CHAIN</span>
-            <span class="control-desc">Every shatter instantly resets Dash</span>
+            <span class="key-badge gold">EVOLVE</span>
+            <span class="control-desc">Draft Blade, Cannon, or Construct upgrades</span>
           </div>
         </div>
 
@@ -141,6 +154,19 @@
       </div>
     </section>
 
+    <!-- Upgrade Draft Overlay -->
+    <section id="upgradeOverlay" class="overlay" aria-labelledby="upgradeTitle">
+      <div class="upgrade-modal">
+        <div class="upgrade-header">
+          <span id="upgradeEyebrow" class="upgrade-eyebrow">STAGE 1 CLEAR</span>
+          <h2 id="upgradeTitle" class="upgrade-heading">CHOOSE YOUR CORE STYLE</h2>
+          <p id="upgradeSub" class="upgrade-sub">Shapes your primary attack and unlocks build synergies.</p>
+        </div>
+        <div id="upgradeCards" class="upgrade-cards" role="list"></div>
+        <div id="buildSummary" class="build-summary" hidden></div>
+      </div>
+    </section>
+
     <!-- Game Over Overlay -->
     <section id="gameOverOverlay" class="overlay" aria-labelledby="gameOverTitle">
       <div class="card gameover-card">
@@ -156,6 +182,10 @@
 
         <div class="stats-grid">
           <div class="stat">
+            <span class="stat-label">STAGE</span>
+            <span class="stat-value tabular" id="statStage">1</span>
+          </div>
+          <div class="stat">
             <span class="stat-label">MAX CHAIN</span>
             <span class="stat-value tabular" id="statMaxChain">×1</span>
           </div>
@@ -164,14 +194,12 @@
             <span class="stat-value tabular" id="statShattered">0</span>
           </div>
           <div class="stat">
-            <span class="stat-label">GRAZES</span>
-            <span class="stat-value tabular" id="statGrazes">0</span>
-          </div>
-          <div class="stat">
             <span class="stat-label">SURVIVED</span>
             <span class="stat-value tabular" id="statTime">0.0s</span>
           </div>
         </div>
+
+        <div id="gameOverBuild" class="gameover-build" hidden></div>
 
         <div class="actions">
           <button id="retryBtn" class="btn primary" type="button">PLAY AGAIN</button>
@@ -181,6 +209,12 @@
         <p class="hint">Press <kbd>Space</kbd> or <kbd>R</kbd> for instant retry</p>
       </div>
     </section>
+
+    <!-- Transient Stage Banner -->
+    <div id="stageBanner" class="stage-banner" hidden>
+      <span id="stageBannerEyebrow" class="stage-banner-eyebrow">STAGE 1</span>
+      <span id="stageBannerTitle" class="stage-banner-title">SHATTER 8</span>
+    </div>
 
     <!-- Mobile Dash Button (visible on touch devices during active play) -->
     <button id="mobileDashBtn" class="mobile-dash-btn" type="button" aria-label="Phase Dash" hidden>

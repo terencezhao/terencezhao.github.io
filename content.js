@@ -62,14 +62,14 @@ window.SITE_CONTENT = {
       year: "2026",
       role: "Design & Engineering",
       featured: false,
-      summary: "A fast geometric arcade reflex game—weave close to hazards, shatter shapes with Phase Dash, and chain instant cooldown resets.",
-      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring a reactive dot-grid, procedural pentatonic audio, hybrid mouse/keyboard/touch controls, and synced light & dark themes.",
+      summary: "A roguelite geometric reflex arcade game—clear stages, defeat geometric bosses, and draft Blade, Cannon, or Construct upgrades.",
+      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring wave-clear stages, geometric bosses every 3rd stage, 3 distinct core styles (Phase Blade, Prism Cannon, Construct Core), 13 stackable synergy upgrades, and a mobile floating thumbstick.",
       highlights: [
-        "Instant dash-reset combat loop with multi-shatter chains up to ×12",
-        "Procedural Web Audio synth with zero external sound assets",
-        "HiDPI canvas visuals with reactive grid ripples and mobile touch controls"
+        "Stage progression with geometric bosses and 3-card roguelite upgrade drafts",
+        "3 Core Styles (Dash Blade, Ranged Cannon, Decoy/Drone Swarm) with cross-path synergies",
+        "Procedural Web Audio synth, HiDPI canvas, and mobile virtual thumbstick controls"
       ],
-      tags: ["HTML5 Canvas", "Web Audio", "JavaScript", "Arcade"],
+      tags: ["HTML5 Canvas", "Roguelite", "Web Audio", "JavaScript"],
       image: "",
       accent: "prism",
       liveUrl: "prism-dash/",
