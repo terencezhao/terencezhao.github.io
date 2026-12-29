@@ -54,7 +54,6 @@
   const mobileDashBtn = document.getElementById("mobileDashBtn");
   const mobileDashRing = document.getElementById("mobileDashRing");
   const mobileDashLabel = mobileDashBtn.querySelector(".dash-btn-label");
-  const liveTip = document.getElementById("liveTip");
   const stageBannerEl = document.getElementById("stageBanner");
   const stageBannerEyebrowEl = document.getElementById("stageBannerEyebrow");
   const stageBannerTitleEl = document.getElementById("stageBannerTitle");
@@ -452,7 +451,6 @@
     deadzone: 6
   };
   let dashBufferTimer = 0;
-  let tipDismissed = false;
 
   // Player
   const player = {
@@ -997,16 +995,23 @@
     };
   }
 
-  function rollEnemyArmor(kind) {
-    if (kind === "sentinel" || kind === "mini" || stage < 4) {
+  function rollEnemyArmor(kind, forceShields = null) {
+    if (forceShields !== null) {
+      return { shields: forceShields, elite: false };
+    }
+    if (kind === "sentinel" || kind === "mini" || stage < 5) {
       return { shields: 0, elite: false };
     }
-    const loop = Math.floor((stage - 1) / 3); // 1 at stages 4-6, 2 at 7-9, etc.
-    const armorChance = Math.min(0.85, 0.28 + (stage - 4) * 0.08);
+    // Stage 5 introduces crisp 1-shield armored enemies naturally
+    if (stage === 5) {
+      return { shields: Math.random() < 0.68 ? 1 : 0, elite: false };
+    }
+    const loop = Math.max(1, Math.floor((stage - 5) / 3) + 1);
+    const armorChance = Math.min(0.85, 0.35 + (stage - 5) * 0.07);
     if (Math.random() > armorChance) {
       return { shields: 0, elite: false };
     }
-    const eliteChance = stage >= 6 ? Math.min(0.32, 0.1 + (stage - 6) * 0.03) : 0;
+    const eliteChance = stage >= 7 ? Math.min(0.32, 0.1 + (stage - 7) * 0.03) : 0;
     const elite = Math.random() < eliteChance;
     const baseShields =
       kind === "splitter"
@@ -1018,11 +1023,11 @@
     };
   }
 
-  function spawnEnemy(kind, customPos = null) {
+  function spawnEnemy(kind, customPos = null, forceShields = null) {
     const pos = customPos || pickSafeSpawnPos(195);
-    // Smooth asymptotic difficulty scaling so infinite stages ramp up without breaking readability
-    const diff = 1 - Math.exp(-Math.max(0, stage - 1) * 0.16);
-    const armor = rollEnemyArmor(kind);
+    // Gentle onboarding speeds across stages 1-5, then smooth infinite ramp
+    const diff = 1 - Math.exp(-Math.max(0, stage - 1) * 0.14);
+    const armor = rollEnemyArmor(kind, forceShields);
     const sizeBoost = armor.elite ? 1.2 : 1;
     const ptsBoost = (1 + armor.shields * 0.55) * (armor.elite ? 1.75 : 1);
 
@@ -1036,8 +1041,8 @@
         vy: 0,
         angle: Math.atan2(player.y - pos.y, player.x - pos.x),
         radius: 14 * sizeBoost,
-        speed: 150 + diff * 125,
-        turnRate: 3.1 + diff * 1.4,
+        speed: stage === 1 ? 128 : 142 + diff * 130,
+        turnRate: stage === 1 ? 2.6 : 3.0 + diff * 1.4,
         spawnTimer: 0.52,
         stunTimer: 0,
         grazeCd: 0,
@@ -1060,8 +1065,8 @@
         angle,
         radius: 13 * sizeBoost,
         phase: "aim",
-        phaseTimer: Math.max(0.46, 0.72 - diff * 0.22),
-        chargeSpeed: 620 + diff * 250,
+        phaseTimer: Math.max(0.46, (stage === 2 ? 0.85 : 0.74) - diff * 0.22),
+        chargeSpeed: (stage === 2 ? 540 : 610) + diff * 250,
         spawnTimer: 0.45,
         stunTimer: 0,
         grazeCd: 0,
@@ -1144,7 +1149,7 @@
   }
 
   function spawnBoss() {
-    const tier = Math.max(1, Math.floor(stage / 3));
+    const tier = Math.max(1, Math.floor((stage - 5) / 3));
     const names = [
       "PRISM MONOLITH",
       "APEX OCTAGON",
@@ -1186,21 +1191,48 @@
 
   function spawnWave() {
     if (isBossStage) return;
-    const diff = 1 - Math.exp(-Math.max(0, stage - 1) * 0.18);
-    // Cap max concurrent enemies at 22 so high infinite stages stay readable and intense
-    const maxActive = Math.min(22, Math.floor(6 + stage * 1.5));
+    const diff = 1 - Math.exp(-Math.max(0, stage - 1) * 0.16);
+    const maxActive =
+      stage === 1
+        ? 4
+        : stage === 2
+          ? 6
+          : stage === 3
+            ? 7
+            : stage === 4
+              ? 8
+              : stage === 5
+                ? 9
+                : Math.min(22, Math.floor(8 + (stage - 5) * 1.4));
     if (enemies.length >= maxActive) return;
 
     const r = Math.random();
     if (stage === 1) {
+      // Stage 1: Seekers only
       spawnEnemy("seeker");
-      if (enemies.length < 3) spawnEnemy("seeker");
+      if (enemies.length < 2) spawnEnemy("seeker");
     } else if (stage === 2) {
-      if (r < 0.5) spawnEnemy("seeker");
-      else if (r < 0.82) spawnEnemy("lancer");
+      // Stage 2: Seekers + Lancers
+      if (r < 0.55) spawnEnemy("lancer");
+      else spawnEnemy("seeker");
+    } else if (stage === 3) {
+      // Stage 3: Introduce Splitters (+ Sentinel via timer)
+      if (r < 0.45) spawnEnemy("splitter");
+      else if (r < 0.75) spawnEnemy("seeker");
+      else spawnEnemy("lancer");
+    } else if (stage === 4) {
+      // Stage 4: Introduce Prism Beams alongside mixed foes
+      if (r < 0.36) spawnEnemy("seeker");
+      else if (r < 0.7) spawnEnemy("lancer");
+      else spawnEnemy("splitter");
+    } else if (stage === 5) {
+      // Stage 5: Introduce Armored Shielded Foes
+      if (r < 0.42) spawnEnemy("seeker");
+      else if (r < 0.72) spawnEnemy("lancer");
       else spawnEnemy("splitter");
     } else {
-      const bonusSpawn = stage >= 7 && Math.random() < Math.min(0.55, (stage - 6) * 0.08);
+      // Stage 6+: Full infinite roguelite mix
+      const bonusSpawn = stage >= 9 && Math.random() < Math.min(0.55, (stage - 8) * 0.08);
       if (r < 0.34) {
         spawnEnemy("seeker");
         if (Math.random() < 0.65) spawnEnemy("seeker");
@@ -1316,11 +1348,6 @@
     const aimAngle = Math.atan2(dy, dx);
     player.angle = aimAngle;
     dashBufferTimer = 0;
-
-    if (!tipDismissed) {
-      tipDismissed = true;
-      liveTip.hidden = true;
-    }
 
     // PRISM CANNON STYLE: Rapid piercing bolts + compact recoil micro-phase
     if (coreStyle === "cannon") {
@@ -1629,19 +1656,23 @@
   // ---------- Stage Progression & Upgrade Draft ----------
   function startStage(stageNum) {
     stage = stageNum;
-    isBossStage = stage % 3 === 0;
+    // First 5 stages ease the player in naturally; Bosses arrive every 3 stages after Stage 5 (8, 11, 14...)
+    isBossStage = stage >= 8 && (stage - 5) % 3 === 0;
     stageKills = 0;
-    // Scales smoothly for infinite play without turning single waves into a slog
-    stageQuota = Math.min(36, 8 + (stage - 1) * 3);
+    const onboardingQuotas = [6, 8, 10, 12, 12];
+    stageQuota =
+      stage <= 5
+        ? onboardingQuotas[stage - 1]
+        : Math.min(36, 14 + (stage - 6) * 2);
     boss = null;
     bossBullets = [];
     beams = [];
     mines = [];
     enemies = [];
 
-    spawnTimer = 0.55;
-    beamTimer = Math.max(3.8, 11.2 - stage * 0.65);
-    sentinelTimer = 10.5;
+    spawnTimer = stage === 1 ? 0.9 : 0.65;
+    beamTimer = stage === 4 ? 2.2 : Math.max(3.8, 10.5 - (stage - 3) * 0.6);
+    sentinelTimer = stage === 3 ? 3.2 : 11.0;
     pylonSpawnTimer = 2.0;
 
     player.invulnTimer = Math.max(player.invulnTimer, 1.15);
@@ -1653,20 +1684,37 @@
 
     if (isBossStage) {
       spawnBoss();
-      showStageBanner(`STAGE ${stage} · BOSS`, boss.name, true);
+      showStageBanner(`STAGE ${stage}`, boss.name, true);
     } else {
-      const sub = stage === 4 ? `SHATTER ${stageQuota} · ARMORED FOES` : `SHATTER ${stageQuota}`;
-      showStageBanner(`STAGE ${stage}`, sub, false);
-      spawnEnemy("seeker");
-      spawnEnemy("seeker");
+      showStageBanner(`STAGE ${stage}`, `${stageQuota}`, false);
+      // Seed each onboarding stage with its newly introduced threat cleanly in view
+      if (stage === 1) {
+        spawnEnemy("seeker");
+        spawnEnemy("seeker");
+      } else if (stage === 2) {
+        spawnEnemy("lancer");
+        spawnEnemy("seeker");
+      } else if (stage === 3) {
+        spawnEnemy("splitter");
+        spawnEnemy("seeker");
+      } else if (stage === 4) {
+        spawnEnemy("seeker");
+        spawnEnemy("lancer");
+      } else if (stage === 5) {
+        spawnEnemy("seeker", null, 1);
+        spawnEnemy("seeker", null, 1);
+      } else {
+        spawnEnemy("seeker");
+        spawnEnemy("lancer");
+      }
     }
   }
 
   function beginStageClear() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.STAGE_CLEAR;
-    stageClearTimer = 0.85;
-    resetJoystick();
+    stageClearTimer = stage < 5 ? 0.72 : 0.85;
+    if (stage >= 5) resetJoystick();
     audio.playStageClear();
 
     for (const e of enemies) {
@@ -1679,17 +1727,19 @@
     mines = [];
 
     const bannerTitle =
-      stage === 1
-        ? "CHOOSE CORE STYLE"
-        : isBossStage
-          ? "MAJOR UPGRADE UNLOCKED"
-          : "TACTICAL TUNE-UP";
-    showStageBanner(`STAGE ${stage} COMPLETE`, bannerTitle, isBossStage);
+      stage < 5
+        ? "CLEAR"
+        : stage === 5
+          ? "CHOOSE CORE STYLE"
+          : isBossStage
+            ? "MAJOR UPGRADE"
+            : "TUNE-UP";
+    showStageBanner(`STAGE ${stage}`, bannerTitle, isBossStage);
   }
 
   function rollUpgradeDraft() {
-    // Stage 1: Core Style milestone
-    if (stage === 1 && !coreStyle) {
+    // Stage 5 Clear: Core Style milestone after mastering all 5 foundation stages!
+    if (stage === 5 && !coreStyle) {
       return {
         tier: "style",
         options: CORE_STYLES.map((s) => ({
@@ -1707,7 +1757,7 @@
 
     const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
 
-    // Boss Clears (Stage 3, 6, 9, 12...): Major Upgrade Draft (falls back to infinite Apex Overclocks!)
+    // Boss Clears (Stage 8, 11, 14, 17...): Major Upgrade Draft (falls back to infinite Apex Overclocks!)
     if (isBossStage) {
       const eligible = UPGRADE_CATALOG.filter((u) => {
         const lv = getLv(u.id);
@@ -1821,13 +1871,14 @@
     if (draft.tier === "style") {
       upgradeEyebrowEl.textContent = `STAGE ${stage} CLEAR · MILESTONE`;
       upgradeTitleEl.textContent = "CHOOSE YOUR CORE STYLE";
-      upgradeSubEl.textContent = "Transforms your primary attack. Major upgrades unlock on Boss clears (every 3rd stage).";
+      upgradeSubEl.textContent = "Transforms your primary attack. Major upgrades unlock on Boss clears.";
     } else if (draft.tier === "major") {
       upgradeEyebrowEl.textContent = `BOSS DEFEATED · MAJOR UPGRADE`;
       upgradeTitleEl.textContent = "EVOLVE YOUR BUILD";
       upgradeSubEl.textContent = "Major ability unlocked for conquering a Boss stage.";
     } else {
-      const stagesToBoss = 3 - (stage % 3);
+      const mod = (stage - 5) % 3;
+      const stagesToBoss = mod === 0 ? 3 : 3 - mod;
       upgradeEyebrowEl.textContent = `STAGE ${stage} CLEAR · MINOR TUNE-UP`;
       upgradeTitleEl.textContent = "TUNE YOUR PRISM";
       upgradeSubEl.textContent =
@@ -1984,10 +2035,6 @@
     gameOverOverlay.classList.remove("active");
     pauseBtn.hidden = false;
     mobileDashBtn.hidden = !isTouchDevice;
-    if (isTouchDevice) {
-      liveTip.querySelector("span").textContent = "LEFT THUMB TO STEER · RIGHT THUMB TO DASH";
-    }
-    liveTip.hidden = tipDismissed;
 
     addRing(player.x, player.y, palette.player, 90, 2.5);
     addRipple(player.x, player.y, palette.player, 260, 14);
@@ -2048,7 +2095,6 @@
 
     pauseBtn.hidden = true;
     mobileDashBtn.hidden = true;
-    liveTip.hidden = true;
 
     setTimeout(() => {
       if (gameState === STATE.GAMEOVER) {
@@ -2091,7 +2137,13 @@
     updateParticlesAndVfx(dt);
 
     if (stageClearTimer <= 0) {
-      openUpgradeDraft();
+      if (stage < 5) {
+        // Stages 1-4 flow directly into the next onboarding stage with zero menu interruption
+        gameState = STATE.PLAYING;
+        startStage(stage + 1);
+      } else {
+        openUpgradeDraft();
+      }
     }
   }
 
@@ -2310,26 +2362,31 @@
       if (player.afterimages[i].life <= 0) player.afterimages.splice(i, 1);
     }
 
-    // Spawners
+    // Spawners (natural progression: Beams start Stage 4, Sentinels start Stage 3)
     if (!isBossStage) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawnWave();
-        spawnTimer = Math.max(0.55, 1.75 - (stage - 1) * 0.16);
+        spawnTimer =
+          stage === 1
+            ? 1.55
+            : Math.max(0.55, 1.7 - (stage - 1) * 0.12);
       }
-      if (stage >= 2) {
+      if (stage >= 4) {
         beamTimer -= dt;
         if (beamTimer <= 0) {
           spawnBeam();
-          beamTimer = Math.max(4.5, 9.2 - stage * 0.7);
+          beamTimer = Math.max(4.4, 9.5 - (stage - 4) * 0.55);
         }
       }
-      sentinelTimer -= dt;
-      if (sentinelTimer <= 0) {
-        if (!enemies.some((e) => e.kind === "sentinel")) {
-          spawnEnemy("sentinel");
+      if (stage >= 3) {
+        sentinelTimer -= dt;
+        if (sentinelTimer <= 0) {
+          if (!enemies.some((e) => e.kind === "sentinel")) {
+            spawnEnemy("sentinel");
+          }
+          sentinelTimer = 13 + Math.random() * 4;
         }
-        sentinelTimer = 13 + Math.random() * 4;
       }
     }
 

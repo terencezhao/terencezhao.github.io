@@ -463,7 +463,7 @@ body {
   font-weight: 900;
   letter-spacing: 0.08em;
   line-height: 1.1;
-  margin-bottom: 8px;
+  margin-bottom: 24px;
 }
 
 .card-heading {
@@ -1001,43 +1001,6 @@ kbd {
   pointer-events: none;
 }
 
-/* Live subtle tip */
-.live-tip {
-  position: absolute;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 10;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: fadeTip 0.4s ease;
-}
-
-.live-tip[hidden] {
-  display: none;
-}
-
-@keyframes fadeTip {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 8px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
 /* Responsive adjustments */
 @media (max-width: 720px) {
   .upgrade-modal {
@@ -1160,14 +1123,5 @@ kbd {
 
   .final-score {
     font-size: 42px;
-  }
-
-  .live-tip {
-    bottom: max(126px, calc(env(safe-area-inset-bottom) + 112px));
-    font-size: 9px;
-    padding: 6px 12px;
-    max-width: 92vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
