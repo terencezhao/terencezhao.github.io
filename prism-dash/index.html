@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PRISM DASH — Terence Zhao</title>
+  <meta name="description" content="A sleek geometric arcade reflex game by Terence Zhao. Weave, graze, and phase-dash through shapes to chain massive multipliers." />
+  <link rel="canonical" href="https://terencezhao.com/prism-dash/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("theme") || localStorage.getItem("prism_dash_theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app">
+    <canvas id="gameCanvas" aria-label="Prism Dash game arena"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud" aria-live="polite">
+      <div class="hud-left-group">
+        <a href="../" class="icon-btn back-btn" title="Back to terencezhao.com" aria-label="Back to portfolio">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="M12 19l-7-7 7-7" />
+          </svg>
+        </a>
+        <div class="hud-left">
+          <div class="score-block">
+            <span class="label">SCORE</span>
+            <span id="scoreValue" class="value tabular">0</span>
+          </div>
+          <div class="divider" aria-hidden="true"></div>
+          <div class="score-block muted">
+            <span class="label">BEST</span>
+            <span id="bestValue" class="value tabular">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center" id="comboHud" hidden>
+        <div class="combo-pill">
+          <span class="combo-mult tabular" id="comboMult">×1</span>
+          <span class="combo-label" id="comboLabel">FLOW</span>
+        </div>
+        <div class="combo-bar-track">
+          <div class="combo-bar-fill" id="comboBar"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause game" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="8" y1="5" x2="8" y2="19" />
+            <line x1="16" y1="5" x2="16" y2="19" />
+          </svg>
+        </button>
+        <button id="themeBtn" class="icon-btn" type="button" title="Toggle Dark / Light theme (T)" aria-label="Toggle theme">
+          <svg id="themeIconDark" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg id="themeIconLight" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z" />
+          </svg>
+        </button>
+        <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle sound">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="soundOffIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Start Overlay -->
+    <section id="startOverlay" class="overlay active" aria-labelledby="gameTitle">
+      <div class="card start-card">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="diamond-outer"></span>
+          <span class="diamond-inner"></span>
+        </div>
+        <h1 id="gameTitle" class="title">PRISM DASH</h1>
+        <p class="subtitle">Weave close. Shatter threats. Chain instant resets.</p>
+
+        <div class="controls-grid">
+          <div class="control-item">
+            <span class="key-badge">MOVE</span>
+            <span class="control-desc">Mouse, Touch Drag, or WASD</span>
+          </div>
+          <div class="control-item">
+            <span class="key-badge accent">DASH</span>
+            <span class="control-desc">Click, Space, or Shift to shatter</span>
+          </div>
+          <div class="control-item">
+            <span class="key-badge gold">CHAIN</span>
+            <span class="control-desc">Every shatter instantly resets Dash</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="playBtn" class="btn primary" type="button">
+            <span>PLAY</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="hint">Press <kbd>Space</kbd> or click anywhere to start</p>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseOverlay" class="overlay" aria-labelledby="pauseTitle">
+      <div class="card compact-card">
+        <h2 id="pauseTitle" class="card-heading">PAUSED</h2>
+        <p class="subtitle">Take a breath. Your chain is waiting.</p>
+        <div class="actions stack">
+          <button id="resumeBtn" class="btn primary" type="button">RESUME</button>
+          <button id="restartFromPauseBtn" class="btn ghost" type="button">RESTART RUN</button>
+        </div>
+        <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverOverlay" class="overlay" aria-labelledby="gameOverTitle">
+      <div class="card gameover-card">
+        <div class="gameover-header">
+          <span id="newBestBadge" class="badge-new" hidden>NEW BEST</span>
+          <h2 id="gameOverTitle" class="card-heading">RUN COMPLETE</h2>
+        </div>
+
+        <div class="final-score-wrap">
+          <span class="final-score tabular" id="finalScore">0</span>
+          <span class="final-score-sub" id="bestCompare">BEST 0</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">MAX CHAIN</span>
+            <span class="stat-value tabular" id="statMaxChain">×1</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">SHATTERED</span>
+            <span class="stat-value tabular" id="statShattered">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">GRAZES</span>
+            <span class="stat-value tabular" id="statGrazes">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">SURVIVED</span>
+            <span class="stat-value tabular" id="statTime">0.0s</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="retryBtn" class="btn primary" type="button">PLAY AGAIN</button>
+          <button id="shareBtn" class="btn ghost" type="button">COPY SCORE</button>
+        </div>
+
+        <p class="hint">Press <kbd>Space</kbd> or <kbd>R</kbd> for instant retry</p>
+      </div>
+    </section>
+
+    <!-- Mobile Dash Button (visible on touch devices during active play) -->
+    <button id="mobileDashBtn" class="mobile-dash-btn" type="button" aria-label="Phase Dash" hidden>
+      <span>DASH</span>
+    </button>
+
+    <!-- Subtle bottom legend during first seconds of a run -->
+    <div id="liveTip" class="live-tip" hidden>
+      <span>DASH THROUGH SHAPES TO SHATTER &amp; RESET COOLDOWN</span>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

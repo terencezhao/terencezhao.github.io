@@ -71,6 +71,18 @@
           <path d="M40 276 Q 180 176, 320 236 T 600 196" stroke-opacity="0.36" stroke-width="1.5"/>
           <circle cx="320" cy="208" r="7" fill="currentColor" fill-opacity="0.5"/>
         </g>
+      `,
+      prism: `
+        <g stroke="currentColor" fill="none">
+          <line x1="120" y1="252" x2="320" y2="180" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="6 6"/>
+          <circle cx="320" cy="180" r="96" stroke-opacity="0.12" stroke-width="1.2"/>
+          <circle cx="320" cy="180" r="56" stroke-opacity="0.24" stroke-width="1.4" stroke-dasharray="5 5"/>
+          <polygon points="320,126 374,180 320,234 266,180" fill="currentColor" fill-opacity="0.1" stroke-opacity="0.55" stroke-width="1.8"/>
+          <polygon points="320,154 346,180 320,206 294,180" fill="currentColor" fill-opacity="0.45" stroke="none"/>
+          <polygon points="468,112 490,126 468,140 475,126" fill="currentColor" fill-opacity="0.32" stroke="none"/>
+          <polygon points="186,104 206,118 186,132 192,118" fill="currentColor" fill-opacity="0.24" stroke="none"/>
+          <polygon points="464,232 480,242 480,260 464,270 448,260 448,242" stroke-opacity="0.3" stroke-width="1.5"/>
+        </g>
       `
     };
 
@@ -252,8 +264,11 @@
 
     const links = [];
     if (project.liveUrl) {
+      const isExternal = /^https?:\/\//i.test(project.liveUrl);
+      const label = project.liveLabel || (isExternal ? "View Live ↗" : "Open →");
+      const targetAttrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : "";
       links.push(
-        `<a class="btn btn-primary" href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">View Live ↗</a>`
+        `<a class="btn btn-primary" href="${escapeHtml(project.liveUrl)}"${targetAttrs}>${escapeHtml(label)}</a>`
       );
     }
     if (project.repoUrl) {

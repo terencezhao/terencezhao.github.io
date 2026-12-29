@@ -56,6 +56,27 @@ window.SITE_CONTENT = {
       repoUrl: "https://github.com"
     },
     {
+      id: "prism-dash",
+      title: "Prism Dash",
+      category: "Game",
+      year: "2026",
+      role: "Design & Engineering",
+      featured: false,
+      summary: "A fast geometric arcade reflex game—weave close to hazards, shatter shapes with Phase Dash, and chain instant cooldown resets.",
+      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring a reactive dot-grid, procedural pentatonic audio, hybrid mouse/keyboard/touch controls, and synced light & dark themes.",
+      highlights: [
+        "Instant dash-reset combat loop with multi-shatter chains up to ×12",
+        "Procedural Web Audio synth with zero external sound assets",
+        "HiDPI canvas visuals with reactive grid ripples and mobile touch controls"
+      ],
+      tags: ["HTML5 Canvas", "Web Audio", "JavaScript", "Arcade"],
+      image: "",
+      accent: "prism",
+      liveUrl: "prism-dash/",
+      liveLabel: "Play Prism Dash",
+      repoUrl: "https://github.com/terencezhao/terencezhao.github.io/tree/main/prism-dash"
+    },
+    {
       id: "mono-tokens",
       title: "Mono Tokens",
       category: "Tools",
