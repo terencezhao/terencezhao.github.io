@@ -38,6 +38,8 @@
   const upgradeCardsEl = document.getElementById("upgradeCards");
   const buildSummaryEl = document.getElementById("buildSummary");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const gameOverCardEl = gameOverOverlay.querySelector(".gameover-card");
+  const gameOverTitleEl = document.getElementById("gameOverTitle");
   const playBtn = document.getElementById("playBtn");
   const resumeBtn = document.getElementById("resumeBtn");
   const restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
@@ -400,8 +402,10 @@
   const MAX_COMBO = 12;
 
   // Stage & Roguelite build state
+  const MAX_STAGE = 25;
   let stage = 1;
   let isBossStage = false;
+  let runVictory = false;
   let stageKills = 0;
   let stageQuota = 8;
   let stageClearTimer = 0;
@@ -637,13 +641,14 @@
   function syncStageUI() {
     stageHudEl.classList.toggle("boss", isBossStage);
     if (isBossStage && boss) {
-      stageLabelEl.textContent = `STAGE ${stage} · ${boss.name}`;
+      const prefix = stage === MAX_STAGE ? "FINAL BOSS" : `STAGE ${stage}/${MAX_STAGE}`;
+      stageLabelEl.textContent = `${prefix} · ${boss.name}`;
       stageProgressTextEl.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp} HP`;
       const pct = clamp((boss.hp / boss.maxHp) * 100, 0, 100);
       stageBarFillEl.style.width = pct + "%";
     } else {
       const left = Math.max(0, stageQuota - stageKills);
-      stageLabelEl.textContent = `STAGE ${stage}`;
+      stageLabelEl.textContent = `STAGE ${stage} / ${MAX_STAGE}`;
       stageProgressTextEl.textContent = `${left} LEFT`;
       const pct = clamp((stageKills / Math.max(1, stageQuota)) * 100, 0, 100);
       stageBarFillEl.style.width = pct + "%";
@@ -1006,19 +1011,23 @@
     if (stage === 5) {
       return { shields: Math.random() < 0.68 ? 1 : 0, elite: false };
     }
-    const loop = Math.max(1, Math.floor((stage - 5) / 3) + 1);
-    const armorChance = Math.min(0.85, 0.35 + (stage - 5) * 0.07);
+    // 25-stage campaign armor curve (challenging but fair & winnable: max 3 normal, 4 elite)
+    const act = Math.max(1, Math.min(5, Math.floor((stage - 6) / 4) + 1)); // Act 1..5
+    const armorChance = Math.min(0.8, 0.34 + (stage - 6) * 0.03);
     if (Math.random() > armorChance) {
       return { shields: 0, elite: false };
     }
-    const eliteChance = stage >= 7 ? Math.min(0.32, 0.1 + (stage - 7) * 0.03) : 0;
+    const eliteChance = stage >= 10 ? Math.min(0.28, 0.08 + (stage - 10) * 0.015) : 0;
     const elite = Math.random() < eliteChance;
-    const baseShields =
-      kind === "splitter"
-        ? loop + (Math.random() < 0.45 ? 1 : 0)
-        : Math.max(1, loop - (Math.random() < 0.4 ? 1 : 0));
+    const maxNormalShields = act <= 1 ? 1 : act <= 3 ? 2 : 3;
+    const minShields = act >= 4 ? 2 : 1;
+    let baseShields =
+      minShields + Math.floor(Math.random() * (maxNormalShields - minShields + 1));
+    if (kind === "splitter" && baseShields < maxNormalShields && Math.random() < 0.5) {
+      baseShields += 1;
+    }
     return {
-      shields: Math.min(6, baseShields + (elite ? 1 : 0)),
+      shields: Math.min(4, baseShields + (elite ? 1 : 0)),
       elite
     };
   }
@@ -1149,7 +1158,8 @@
   }
 
   function spawnBoss() {
-    const tier = Math.max(1, Math.floor((stage - 5) / 3));
+    // 5 Act Bosses at Stages 9, 13, 17, 21, and Final Boss at Stage 25
+    const tier = Math.max(1, Math.min(5, Math.floor((stage - 5) / 4)));
     const names = [
       "PRISM MONOLITH",
       "APEX OCTAGON",
@@ -1157,20 +1167,21 @@
       "VOID TESSERACT",
       "SOLAR SOVEREIGN"
     ];
-    const name =
-      tier <= names.length ? names[tier - 1] : `ARCHITECT MK.${tier}`;
-    const maxHp = Math.round(12 + (tier - 1) * 10 + Math.pow(tier - 1, 1.55) * 4);
+    const hpTable = [16, 26, 38, 52, 72];
+    const name = names[tier - 1];
+    const maxHp = hpTable[tier - 1];
     const bx = width * 0.5;
     const by = player.y > height * 0.5 ? Math.max(130, height * 0.28) : Math.min(height - 130, height * 0.72);
 
     boss = {
       name,
       tier,
+      isFinal: stage === MAX_STAGE,
       x: bx,
       y: by,
-      vx: Math.min(180, 72 + tier * 15),
-      vy: Math.min(130, 48 + tier * 11),
-      radius: 36,
+      vx: Math.min(165, 76 + tier * 16),
+      vy: Math.min(125, 50 + tier * 12),
+      radius: stage === MAX_STAGE ? 42 : 36,
       hp: maxHp,
       maxHp,
       rot: 0,
@@ -1191,7 +1202,7 @@
 
   function spawnWave() {
     if (isBossStage) return;
-    const diff = 1 - Math.exp(-Math.max(0, stage - 1) * 0.16);
+    const diff = clamp((stage - 1) / (MAX_STAGE - 1), 0, 1);
     const maxActive =
       stage === 1
         ? 4
@@ -1203,42 +1214,36 @@
               ? 8
               : stage === 5
                 ? 9
-                : Math.min(22, Math.floor(8 + (stage - 5) * 1.4));
+                : Math.min(16, Math.floor(8 + (stage - 5) * 0.45));
     if (enemies.length >= maxActive) return;
 
     const r = Math.random();
     if (stage === 1) {
-      // Stage 1: Seekers only
       spawnEnemy("seeker");
       if (enemies.length < 2) spawnEnemy("seeker");
     } else if (stage === 2) {
-      // Stage 2: Seekers + Lancers
       if (r < 0.55) spawnEnemy("lancer");
       else spawnEnemy("seeker");
     } else if (stage === 3) {
-      // Stage 3: Introduce Splitters (+ Sentinel via timer)
       if (r < 0.45) spawnEnemy("splitter");
       else if (r < 0.75) spawnEnemy("seeker");
       else spawnEnemy("lancer");
     } else if (stage === 4) {
-      // Stage 4: Introduce Prism Beams alongside mixed foes
       if (r < 0.36) spawnEnemy("seeker");
       else if (r < 0.7) spawnEnemy("lancer");
       else spawnEnemy("splitter");
     } else if (stage === 5) {
-      // Stage 5: Introduce Armored Shielded Foes
       if (r < 0.42) spawnEnemy("seeker");
       else if (r < 0.72) spawnEnemy("lancer");
       else spawnEnemy("splitter");
     } else {
-      // Stage 6+: Full infinite roguelite mix
-      const bonusSpawn = stage >= 9 && Math.random() < Math.min(0.55, (stage - 8) * 0.08);
-      if (r < 0.34) {
+      const bonusSpawn = stage >= 14 && Math.random() < Math.min(0.42, (stage - 13) * 0.04);
+      if (r < 0.35) {
         spawnEnemy("seeker");
-        if (Math.random() < 0.65) spawnEnemy("seeker");
-      } else if (r < 0.66) {
+        if (Math.random() < 0.6) spawnEnemy("seeker");
+      } else if (r < 0.68) {
         spawnEnemy("lancer");
-        if (diff > 0.3 && Math.random() < 0.5) spawnEnemy("lancer");
+        if (diff > 0.35 && Math.random() < 0.45) spawnEnemy("lancer");
       } else if (r < 0.9) {
         spawnEnemy("splitter");
       } else {
@@ -1656,14 +1661,14 @@
   // ---------- Stage Progression & Upgrade Draft ----------
   function startStage(stageNum) {
     stage = stageNum;
-    // First 5 stages ease the player in naturally; Bosses arrive every 3 stages after Stage 5 (8, 11, 14...)
-    isBossStage = stage >= 8 && (stage - 5) % 3 === 0;
+    // 25-Stage Campaign: Stages 1-5 onboarding, then 5 Bosses at Stages 9, 13, 17, 21, and 25!
+    isBossStage = stage >= 9 && (stage - 5) % 4 === 0;
     stageKills = 0;
     const onboardingQuotas = [6, 8, 10, 12, 12];
     stageQuota =
       stage <= 5
         ? onboardingQuotas[stage - 1]
-        : Math.min(36, 14 + (stage - 6) * 2);
+        : Math.min(26, 12 + Math.floor((stage - 6) * 0.8));
     boss = null;
     bossBullets = [];
     beams = [];
@@ -1671,7 +1676,7 @@
     enemies = [];
 
     spawnTimer = stage === 1 ? 0.9 : 0.65;
-    beamTimer = stage === 4 ? 2.2 : Math.max(3.8, 10.5 - (stage - 3) * 0.6);
+    beamTimer = stage === 4 ? 2.2 : Math.max(4.4, 10.4 - (stage - 4) * 0.3);
     sentinelTimer = stage === 3 ? 3.2 : 11.0;
     pylonSpawnTimer = 2.0;
 
@@ -1684,10 +1689,13 @@
 
     if (isBossStage) {
       spawnBoss();
-      showStageBanner(`STAGE ${stage}`, boss.name, true);
+      showStageBanner(
+        stage === MAX_STAGE ? `STAGE ${MAX_STAGE} · FINAL BOSS` : `STAGE ${stage}`,
+        boss.name,
+        true
+      );
     } else {
-      showStageBanner(`STAGE ${stage}`, `${stageQuota}`, false);
-      // Seed each onboarding stage with its newly introduced threat cleanly in view
+      showStageBanner(`STAGE ${stage} / ${MAX_STAGE}`, `${stageQuota}`, false);
       if (stage === 1) {
         spawnEnemy("seeker");
         spawnEnemy("seeker");
@@ -1713,9 +1721,14 @@
   function beginStageClear() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.STAGE_CLEAR;
-    stageClearTimer = stage < 5 ? 0.72 : 0.85;
+    const isFinalClear = stage >= MAX_STAGE;
+    stageClearTimer = isFinalClear ? 1.25 : stage < 5 ? 0.72 : 0.85;
     if (stage >= 5) resetJoystick();
-    audio.playStageClear();
+    if (isFinalClear) {
+      audio.playVictory();
+    } else {
+      audio.playStageClear();
+    }
 
     for (const e of enemies) {
       spawnShatterParticles(e.x, e.y, palette.player, 6, 180);
@@ -1726,15 +1739,20 @@
     bossBullets = [];
     mines = [];
 
-    const bannerTitle =
-      stage < 5
+    const bannerTitle = isFinalClear
+      ? "VICTORY!"
+      : stage < 5
         ? "CLEAR"
         : stage === 5
           ? "CHOOSE CORE STYLE"
           : isBossStage
             ? "MAJOR UPGRADE"
             : "TUNE-UP";
-    showStageBanner(`STAGE ${stage}`, bannerTitle, isBossStage);
+    showStageBanner(
+      isFinalClear ? "ALL 25 STAGES CLEARED" : `STAGE ${stage}`,
+      bannerTitle,
+      isBossStage && !isFinalClear
+    );
   }
 
   function rollUpgradeDraft() {
@@ -1877,14 +1895,17 @@
       upgradeTitleEl.textContent = "EVOLVE YOUR BUILD";
       upgradeSubEl.textContent = "Major ability unlocked for conquering a Boss stage.";
     } else {
-      const mod = (stage - 5) % 3;
-      const stagesToBoss = mod === 0 ? 3 : 3 - mod;
-      upgradeEyebrowEl.textContent = `STAGE ${stage} CLEAR · MINOR TUNE-UP`;
+      const mod = (stage - 5) % 4;
+      const stagesToBoss = mod === 0 ? 4 : 4 - mod;
+      const nextBossStage = stage + stagesToBoss;
+      upgradeEyebrowEl.textContent = `STAGE ${stage} / ${MAX_STAGE} · MINOR TUNE-UP`;
       upgradeTitleEl.textContent = "TUNE YOUR PRISM";
       upgradeSubEl.textContent =
-        stagesToBoss === 1
-          ? "Boss incoming next stage! Pick a tactical boost before the fight."
-          : `Next Boss & Major Upgrade in ${stagesToBoss} stages.`;
+        nextBossStage === MAX_STAGE && stagesToBoss === 1
+          ? "Final Boss incoming next stage! Pick your last boost."
+          : stagesToBoss === 1
+            ? "Boss incoming next stage! Pick a tactical boost before the fight."
+            : `Next Boss & Major Upgrade in ${stagesToBoss} stages.`;
     }
 
     upgradeCardsEl.innerHTML = activeDraftOptions
@@ -1986,6 +2007,7 @@
     coreStyle = null;
     upgrades = {};
     minorPerks = {};
+    runVictory = false;
     empCounter = 0;
     decoyCooldown = 0;
 
@@ -2056,19 +2078,28 @@
     mobileDashBtn.hidden = !isTouchDevice;
   }
 
-  function triggerGameOver() {
-    if (gameState !== STATE.PLAYING) return;
+  function showEndScreen(victory) {
     gameState = STATE.GAMEOVER;
+    runVictory = victory;
     resetJoystick();
-    audio.playGameOver();
 
-    spawnShatterParticles(player.x, player.y, palette.player, 28, 380);
-    spawnShatterParticles(player.x, player.y, palette.seeker, 16, 260);
-    addRing(player.x, player.y, palette.seeker, 160, 3.5);
-    addRipple(player.x, player.y, palette.seeker, 360, 22);
-    addShake(12);
-    flashColor = palette.seeker;
-    flashAlpha = 0.28;
+    if (victory) {
+      addScore(5000);
+      spawnShatterParticles(player.x, player.y, palette.mote, 32, 360);
+      addRing(player.x, player.y, palette.mote, 220, 3.5);
+      addRipple(player.x, player.y, palette.mote, 400, 22);
+      flashColor = palette.mote;
+      flashAlpha = 0.22;
+    } else {
+      audio.playGameOver();
+      spawnShatterParticles(player.x, player.y, palette.player, 28, 380);
+      spawnShatterParticles(player.x, player.y, palette.seeker, 16, 260);
+      addRing(player.x, player.y, palette.seeker, 160, 3.5);
+      addRipple(player.x, player.y, palette.seeker, 360, 22);
+      addShake(12);
+      flashColor = palette.seeker;
+      flashAlpha = 0.28;
+    }
 
     const finalScore = Math.floor(score);
     displayScore = finalScore;
@@ -2083,10 +2114,14 @@
       bestValueEl.textContent = formatNumber(bestScore);
     }
 
+    if (gameOverCardEl) gameOverCardEl.classList.toggle("victory", victory);
+    if (gameOverTitleEl) gameOverTitleEl.textContent = victory ? "VICTORY" : "RUN COMPLETE";
+
     finalScoreEl.textContent = formatNumber(finalScore);
     bestCompareEl.textContent = `BEST ${formatNumber(bestScore)}`;
-    newBestBadge.hidden = !isNewBest;
-    statStageEl.textContent = String(stage);
+    newBestBadge.textContent = victory && !isNewBest ? "CAMPAIGN COMPLETE" : "NEW BEST";
+    newBestBadge.hidden = !(isNewBest || victory);
+    statStageEl.textContent = `${stage} / ${MAX_STAGE}`;
     statMaxChainEl.textContent = `×${maxCombo}`;
     statShatteredEl.textContent = String(shatteredCount);
     statTimeEl.textContent = `${elapsed.toFixed(1)}s`;
@@ -2100,7 +2135,17 @@
       if (gameState === STATE.GAMEOVER) {
         gameOverOverlay.classList.add("active");
       }
-    }, 360);
+    }, victory ? 180 : 360);
+  }
+
+  function triggerGameOver() {
+    if (gameState !== STATE.PLAYING) return;
+    showEndScreen(false);
+  }
+
+  function triggerVictory() {
+    if (gameState !== STATE.STAGE_CLEAR) return;
+    showEndScreen(true);
   }
 
   // ---------- Update Loops ----------
@@ -2137,7 +2182,9 @@
     updateParticlesAndVfx(dt);
 
     if (stageClearTimer <= 0) {
-      if (stage < 5) {
+      if (stage >= MAX_STAGE) {
+        triggerVictory();
+      } else if (stage < 5) {
         // Stages 1-4 flow directly into the next onboarding stage with zero menu interruption
         gameState = STATE.PLAYING;
         startStage(stage + 1);
@@ -3347,12 +3394,21 @@
 
     const bodyColor = boss.hitFlash > 0 ? palette.playerCore : palette.boss;
     ctx.rotate(boss.rot);
-    ctx.shadowColor = palette.boss;
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = boss.isFinal ? palette.bossAccent : palette.boss;
+    ctx.shadowBlur = boss.isFinal ? 26 : 18;
     ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = 3.5;
-    drawPolygonPath(boss.tier === 1 ? 6 : 8, boss.radius);
+    ctx.lineWidth = boss.isFinal ? 4 : 3.5;
+    drawPolygonPath(boss.isFinal ? 10 : boss.tier === 1 ? 6 : 8, boss.radius);
     ctx.stroke();
+
+    if (boss.isFinal) {
+      ctx.strokeStyle = palette.bossAccent;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.7;
+      drawPolygonPath(5, boss.radius + 11);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
 
     ctx.fillStyle = bodyColor;
     ctx.globalAlpha = 0.22;
@@ -4103,7 +4159,8 @@
 
   shareBtn.addEventListener("click", async () => {
     const styleLabel = coreStyle ? ` (${getStyleName()})` : "";
-    const summary = `◆ PRISM DASH — Stage ${stage}${styleLabel} | ${formatNumber(score)} pts | ×${maxCombo} Chain | ${shatteredCount} Shattered`;
+    const prefix = runVictory ? "★ VICTORY · " : "";
+    const summary = `◆ PRISM DASH — ${prefix}Stage ${stage}/${MAX_STAGE}${styleLabel} | ${formatNumber(score)} pts | ×${maxCombo} Chain | ${shatteredCount} Shattered`;
     try {
       await navigator.clipboard.writeText(summary);
       shareBtn.textContent = "COPIED!";

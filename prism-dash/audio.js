@@ -536,6 +536,35 @@
       });
     }
 
+    playVictory() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const fanfare = [
+        [261.63, 0],
+        [329.63, 0.08],
+        [392.0, 0.16],
+        [523.25, 0.24],
+        [659.25, 0.36],
+        [783.99, 0.44],
+        [1046.5, 0.56],
+        [1318.51, 0.56]
+      ];
+      fanfare.forEach(([freq, offset]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.24, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.85);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.9);
+      });
+    }
+
     playGameOver() {
       const ctx = this._ensure();
       if (!ctx) return;

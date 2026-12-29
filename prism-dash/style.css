@@ -608,6 +608,14 @@ kbd {
   margin-bottom: 10px;
 }
 
+.gameover-card.victory {
+  border-color: var(--gold);
+}
+
+.gameover-card.victory .card-heading {
+  color: var(--gold);
+}
+
 .badge-new {
   display: inline-block;
   padding: 4px 10px;
