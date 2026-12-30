@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.10";
+  const GAME_VERSION = "v1.9.0";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -73,6 +73,11 @@
   const statShatteredEl = document.getElementById("statShattered");
   const statTimeEl = document.getElementById("statTime");
   const gameOverBuildEl = document.getElementById("gameOverBuild");
+  const arenaWrapEl = document.getElementById("arenaWrap");
+  const mobileControlsEl = document.getElementById("mobileControls");
+  const mobileStickZoneEl = document.getElementById("mobileStickZone");
+  const mobileStickBaseEl = document.getElementById("mobileStickBase");
+  const mobileStickKnobEl = document.getElementById("mobileStickKnob");
   const mobileDashBtn = document.getElementById("mobileDashBtn");
   const mobileDashRing = document.getElementById("mobileDashRing");
   const mobileDashLabel = mobileDashBtn.querySelector(".dash-btn-label");
@@ -1143,21 +1148,41 @@
     if (mobileDashLabel) {
       mobileDashLabel.textContent = getClassDef(coreStyle).actionLabel || "DASH";
     }
+    if (mobileControlsEl) {
+      const meta = PATH_META[coreStyle] || PATH_META.blade;
+      mobileControlsEl.style.setProperty("--deck-accent", meta.cssVar);
+    }
+  }
+
+  function syncMobileControlsVisibility() {
+    const showDeck =
+      isTouchDevice && (gameState === STATE.PLAYING || gameState === STATE.STAGE_CLEAR);
+    if (mobileControlsEl) {
+      const changed = mobileControlsEl.hidden === showDeck;
+      mobileControlsEl.hidden = !showDeck;
+      if (changed) {
+        resize();
+        requestAnimationFrame(resize);
+      }
+    }
+    syncMobileActionLabel();
   }
 
   // ---------- Resize & Attract Mode ----------
   function resize() {
-    width = canvas.clientWidth || window.innerWidth;
-    height = canvas.clientHeight || window.innerHeight;
+    const rect = arenaWrapEl ? arenaWrapEl.getBoundingClientRect() : null;
+    width = Math.max(1, Math.round((rect && rect.width) || window.innerWidth));
+    height = Math.max(1, Math.round((rect && rect.height) || window.innerHeight));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
-    canvas.style.width = width + "px";
-    canvas.style.height = height + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     player.x = clamp(player.x, 24, width - 24);
     player.y = clamp(player.y, 24, height - 24);
+  }
+  if (typeof ResizeObserver === "function" && arenaWrapEl) {
+    new ResizeObserver(() => resize()).observe(arenaWrapEl);
   }
 
   function initAttractShapes() {
@@ -3300,7 +3325,7 @@
   function openUpgradeDraft() {
     gameState = STATE.UPGRADING;
     stageBannerEl.hidden = true;
-    mobileDashBtn.hidden = true;
+    syncMobileControlsVisibility();
 
     const draft = rollUpgradeDraft();
     activeDraftOptions = draft.options;
@@ -3366,7 +3391,7 @@
     syncDroneCount();
     upgradeOverlay.classList.remove("active");
     gameState = STATE.PLAYING;
-    mobileDashBtn.hidden = !isTouchDevice;
+    syncMobileControlsVisibility();
     startStage(stage + 1);
   }
 
@@ -3377,11 +3402,11 @@
     gameOverOverlay.classList.remove("active");
     upgradeOverlay.classList.remove("active");
     pauseBtn.hidden = true;
-    mobileDashBtn.hidden = true;
     shieldBarEl.hidden = true;
     stageHudEl.hidden = true;
     comboHudEl.hidden = true;
     stageBannerEl.hidden = true;
+    syncMobileControlsVisibility();
     renderClassSelector();
     startOverlay.classList.add("active");
   }
@@ -3393,6 +3418,15 @@
     joystick.nx = 0;
     joystick.ny = 0;
     joystick.mag = 0;
+    if (mobileStickZoneEl) mobileStickZoneEl.classList.remove("active");
+    if (mobileStickBaseEl) {
+      mobileStickBaseEl.style.left = "50%";
+      mobileStickBaseEl.style.top = "50%";
+    }
+    if (mobileStickKnobEl) {
+      mobileStickKnobEl.style.left = "50%";
+      mobileStickKnobEl.style.top = "50%";
+    }
   }
 
   function startGame() {
@@ -3498,7 +3532,15 @@
     upgradeOverlay.classList.remove("active");
     gameOverOverlay.classList.remove("active");
     pauseBtn.hidden = false;
-    mobileDashBtn.hidden = !isTouchDevice;
+    syncMobileControlsVisibility();
+    resize();
+
+    player.x = width / 2;
+    player.y = height / 2;
+    player.prevX = player.x;
+    player.prevY = player.y;
+    tetherLastX = player.x;
+    tetherLastY = player.y;
 
     addRing(player.x, player.y, palette.player, 90, 2.5);
     addRipple(player.x, player.y, palette.player, 260, 14);
@@ -3516,14 +3558,14 @@
     tetherChargeTime = 0;
     resetJoystick();
     pauseOverlay.classList.add("active");
-    mobileDashBtn.hidden = true;
+    syncMobileControlsVisibility();
   }
 
   function resumeGame() {
     if (gameState !== STATE.PAUSED) return;
     gameState = STATE.PLAYING;
     pauseOverlay.classList.remove("active");
-    mobileDashBtn.hidden = !isTouchDevice;
+    syncMobileControlsVisibility();
   }
 
   function showEndScreen(victory) {
@@ -3577,7 +3619,7 @@
     shareBtn.textContent = "COPY SCORE";
 
     pauseBtn.hidden = true;
-    mobileDashBtn.hidden = true;
+    syncMobileControlsVisibility();
 
     setTimeout(() => {
       if (gameState === STATE.GAMEOVER) {
@@ -8429,61 +8471,7 @@
   }
 
   function drawTouchControls() {
-    if (!isTouchDevice || gameState !== STATE.PLAYING) return;
-
-    ctx.save();
-    if (joystick.active) {
-      ctx.strokeStyle = palette.player;
-      ctx.globalAlpha = 0.28;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = palette.player;
-      ctx.globalAlpha = 0.06;
-      ctx.fill();
-
-      if (joystick.mag > 0.05) {
-        ctx.strokeStyle = palette.player;
-        ctx.globalAlpha = 0.35;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(joystick.originX, joystick.originY);
-        ctx.lineTo(joystick.knobX, joystick.knobY);
-        ctx.stroke();
-      }
-
-      ctx.globalAlpha = 0.82;
-      ctx.fillStyle = palette.player;
-      ctx.beginPath();
-      ctx.arc(joystick.knobX, joystick.knobY, 17, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(joystick.knobX, joystick.knobY, 6, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      const homeX = 76;
-      const homeY = height - 74;
-      ctx.strokeStyle = palette.player;
-      ctx.globalAlpha = 0.2;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.arc(homeX, homeY, 38, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = palette.player;
-      ctx.globalAlpha = 0.24;
-      ctx.beginPath();
-      ctx.arc(homeX, homeY, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    // Dedicated bottom control deck renders the thumbstick outside the playable arena
   }
 
   // ---------- Main Animation Loop ----------
@@ -8573,23 +8561,26 @@
     }
   });
 
-  function updateJoystickFromPoint(x, y) {
+  function updateJoystickFromPoint(x, y, boundsW, boundsH) {
+    const maxR = joystick.maxRadius;
+    const padX = Math.min(44, boundsW * 0.35);
+    const padY = Math.min(44, boundsH * 0.42);
     const dx = x - joystick.originX;
     const dy = y - joystick.originY;
     const dist = Math.hypot(dx, dy);
 
-    if (dist > joystick.maxRadius) {
-      const pull = dist - joystick.maxRadius;
+    if (dist > maxR) {
+      const pull = dist - maxR;
       const ux = dx / dist;
       const uy = dy / dist;
-      joystick.originX = clamp(joystick.originX + ux * pull, 34, width - 34);
-      joystick.originY = clamp(joystick.originY + uy * pull, 34, height - 34);
+      joystick.originX = clamp(joystick.originX + ux * pull, padX, Math.max(padX, boundsW - padX));
+      joystick.originY = clamp(joystick.originY + uy * pull, padY, Math.max(padY, boundsH - padY));
     }
 
     const rdx = x - joystick.originX;
     const rdy = y - joystick.originY;
     const rdist = Math.hypot(rdx, rdy);
-    const clampedDist = Math.min(rdist, joystick.maxRadius);
+    const clampedDist = Math.min(rdist, maxR);
 
     if (rdist > 0.001) {
       joystick.nx = rdx / rdist;
@@ -8606,13 +8597,96 @@
       joystick.mag = 0;
     } else {
       joystick.mag = clamp(
-        (rdist - joystick.deadzone) / (joystick.maxRadius - joystick.deadzone),
+        (rdist - joystick.deadzone) / (maxR - joystick.deadzone),
         0,
         1
       );
     }
+
+    if (mobileStickBaseEl) {
+      mobileStickBaseEl.style.left = `${joystick.originX}px`;
+      mobileStickBaseEl.style.top = `${joystick.originY}px`;
+    }
+    if (mobileStickKnobEl) {
+      const offX = joystick.nx * clampedDist;
+      const offY = joystick.ny * clampedDist;
+      mobileStickKnobEl.style.left = `calc(50% + ${offX.toFixed(1)}px)`;
+      mobileStickKnobEl.style.top = `calc(50% + ${offY.toFixed(1)}px)`;
+    }
   }
 
+  // Dedicated bottom control deck thumbstick (never obstructs playable arena!)
+  if (mobileStickZoneEl) {
+    mobileStickZoneEl.addEventListener(
+      "touchstart",
+      (e) => {
+        e.preventDefault();
+        lastTouchTime = performance.now();
+        isTouchDevice = true;
+        inputMode = "touch";
+        audio.unlock();
+
+        const rect = mobileStickZoneEl.getBoundingClientRect();
+        const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
+        for (const touch of touches) {
+          if (joystick.touchId === null) {
+            const tx = touch.clientX - rect.left;
+            const ty = touch.clientY - rect.top;
+            const padX = Math.min(44, rect.width * 0.35);
+            const padY = Math.min(44, rect.height * 0.42);
+            joystick.touchId = touch.identifier;
+            joystick.active = true;
+            joystick.maxRadius = Math.min(44, Math.max(32, rect.height * 0.34));
+            joystick.originX = clamp(tx, padX, Math.max(padX, rect.width - padX));
+            joystick.originY = clamp(ty, padY, Math.max(padY, rect.height - padY));
+            joystick.knobX = joystick.originX;
+            joystick.knobY = joystick.originY;
+            joystick.nx = 0;
+            joystick.ny = 0;
+            joystick.mag = 0;
+            mobileStickZoneEl.classList.add("active");
+            updateJoystickFromPoint(tx, ty, rect.width, rect.height);
+          }
+        }
+      },
+      { passive: false }
+    );
+
+    mobileStickZoneEl.addEventListener(
+      "touchmove",
+      (e) => {
+        e.preventDefault();
+        lastTouchTime = performance.now();
+        const rect = mobileStickZoneEl.getBoundingClientRect();
+        const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
+        for (const touch of touches) {
+          if (touch.identifier === joystick.touchId) {
+            updateJoystickFromPoint(
+              touch.clientX - rect.left,
+              touch.clientY - rect.top,
+              rect.width,
+              rect.height
+            );
+          }
+        }
+      },
+      { passive: false }
+    );
+
+    const releaseStickTouch = (e) => {
+      lastTouchTime = performance.now();
+      const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
+      for (const touch of touches) {
+        if (touch.identifier === joystick.touchId) {
+          resetJoystick();
+        }
+      }
+    };
+    mobileStickZoneEl.addEventListener("touchend", releaseStickTouch);
+    mobileStickZoneEl.addEventListener("touchcancel", releaseStickTouch);
+  }
+
+  // If a touch device touches the arena before the control deck appeared, surface the deck cleanly
   canvas.addEventListener(
     "touchstart",
     (e) => {
@@ -8621,65 +8695,12 @@
       isTouchDevice = true;
       inputMode = "touch";
       audio.unlock();
-      if (gameState === STATE.PLAYING) {
-        mobileDashBtn.hidden = false;
-      }
-
-      const rect = canvas.getBoundingClientRect();
-      const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
-      for (const touch of touches) {
-        const tx = touch.clientX - rect.left;
-        const ty = touch.clientY - rect.top;
-        if (joystick.touchId === null) {
-          joystick.touchId = touch.identifier;
-          joystick.active = true;
-          joystick.originX = clamp(tx, 34, width - 34);
-          joystick.originY = clamp(ty, 34, height - 34);
-          joystick.knobX = joystick.originX;
-          joystick.knobY = joystick.originY;
-          joystick.nx = 0;
-          joystick.ny = 0;
-          joystick.mag = 0;
-        } else if (gameState === STATE.PLAYING) {
-          actionTouchId = touch.identifier;
-          actionHeld = true;
-          requestDash();
-        }
+      if (gameState === STATE.PLAYING && mobileControlsEl && mobileControlsEl.hidden) {
+        syncMobileControlsVisibility();
       }
     },
     { passive: false }
   );
-
-  canvas.addEventListener(
-    "touchmove",
-    (e) => {
-      e.preventDefault();
-      lastTouchTime = performance.now();
-      const rect = canvas.getBoundingClientRect();
-      const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
-      for (const touch of touches) {
-        if (touch.identifier === joystick.touchId) {
-          updateJoystickFromPoint(touch.clientX - rect.left, touch.clientY - rect.top);
-        }
-      }
-    },
-    { passive: false }
-  );
-
-  function releaseTouch(e) {
-    lastTouchTime = performance.now();
-    const touches = e.changedTouches ? Array.from(e.changedTouches) : [];
-    for (const touch of touches) {
-      if (touch.identifier === joystick.touchId) {
-        resetJoystick();
-      }
-      if (touch.identifier === actionTouchId) {
-        releaseAction();
-      }
-    }
-  }
-  canvas.addEventListener("touchend", releaseTouch);
-  canvas.addEventListener("touchcancel", releaseTouch);
 
   mobileDashBtn.addEventListener(
     "touchstart",

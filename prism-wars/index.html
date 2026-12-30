@@ -33,26 +33,26 @@
 </head>
 <body>
   <div id="app" class="app">
-    <canvas id="gameCanvas" aria-label="Prism Wars game arena"></canvas>
-
     <!-- Top HUD -->
     <header class="hud" aria-live="polite">
       <div class="hud-left-group">
-        <a href="../" class="icon-btn back-btn" title="Back to terencezhao.com" aria-label="Back to portfolio">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-        </a>
-        <div class="hud-left">
-          <div class="score-block">
-            <span class="label">SCORE</span>
-            <span id="scoreValue" class="value tabular">0</span>
-          </div>
-          <div class="divider" aria-hidden="true"></div>
-          <div class="score-block muted">
-            <span class="label">BEST</span>
-            <span id="bestValue" class="value tabular">0</span>
+        <div class="hud-score-wrap">
+          <a href="../" class="icon-btn back-btn" title="Back to terencezhao.com" aria-label="Back to portfolio">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+          </a>
+          <div class="hud-left">
+            <div class="score-block">
+              <span class="label">SCORE</span>
+              <span id="scoreValue" class="value tabular">0</span>
+            </div>
+            <div class="divider" aria-hidden="true"></div>
+            <div class="score-block muted">
+              <span class="label">BEST</span>
+              <span id="bestValue" class="value tabular">0</span>
+            </div>
           </div>
         </div>
         <div id="shieldBar" class="shield-bar health-bar" aria-label="Health bar" hidden></div>
@@ -121,6 +121,42 @@
         </button>
       </div>
     </header>
+
+    <!-- Unobstructed Playable Arena -->
+    <div id="arenaWrap" class="arena-wrap">
+      <canvas id="gameCanvas" aria-label="Prism Wars game arena"></canvas>
+
+      <!-- Transient Stage Banner -->
+      <div id="stageBanner" class="stage-banner" hidden>
+        <span id="stageBannerEyebrow" class="stage-banner-eyebrow">STAGE 1</span>
+        <span id="stageBannerTitle" class="stage-banner-title">6</span>
+      </div>
+
+      <!-- Class Unlock Toast -->
+      <div id="unlockToast" class="unlock-toast" hidden>
+        <span class="unlock-toast-eyebrow">CLASS UNLOCKED</span>
+        <span id="unlockToastName" class="unlock-toast-name">NOVA</span>
+      </div>
+    </div>
+
+    <!-- Dedicated Mobile Control Deck (outside playable arena on touch devices) -->
+    <div id="mobileControls" class="mobile-controls" hidden>
+      <div id="mobileStickZone" class="mobile-stick-zone" aria-label="Movement thumbstick">
+        <div id="mobileStickBase" class="mobile-stick-base">
+          <div id="mobileStickKnob" class="mobile-stick-knob"></div>
+        </div>
+        <span class="mobile-stick-hint">MOVE</span>
+      </div>
+      <div class="mobile-action-zone">
+        <button id="mobileDashBtn" class="mobile-dash-btn" type="button" aria-label="Class Action">
+          <svg class="dash-ring-svg" viewBox="0 0 88 88" aria-hidden="true">
+            <circle class="dash-ring-track" cx="44" cy="44" r="40" />
+            <circle id="mobileDashRing" class="dash-ring-progress" cx="44" cy="44" r="40" />
+          </svg>
+          <span class="dash-btn-label">FIRE</span>
+        </button>
+      </div>
+    </div>
 
     <!-- Start Overlay -->
     <section id="startOverlay" class="overlay active" aria-labelledby="gameTitle">
@@ -236,7 +272,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version hidden>v1.8.10</span>
+        <span class="version-tag" data-version hidden>v1.9.0</span>
       </div>
     </section>
 
@@ -251,7 +287,7 @@
           <button id="changeClassPauseBtn" class="btn ghost" type="button">CHANGE CLASS</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version hidden>v1.8.10</span>
+        <span class="version-tag" data-version hidden>v1.9.0</span>
       </div>
     </section>
 
@@ -311,27 +347,6 @@
         <p class="hint">Press <kbd>Space</kbd> or <kbd>R</kbd> for instant retry</p>
       </div>
     </section>
-
-    <!-- Transient Stage Banner -->
-    <div id="stageBanner" class="stage-banner" hidden>
-      <span id="stageBannerEyebrow" class="stage-banner-eyebrow">STAGE 1</span>
-      <span id="stageBannerTitle" class="stage-banner-title">6</span>
-    </div>
-
-    <!-- Class Unlock Toast -->
-    <div id="unlockToast" class="unlock-toast" hidden>
-      <span class="unlock-toast-eyebrow">CLASS UNLOCKED</span>
-      <span id="unlockToastName" class="unlock-toast-name">NOVA</span>
-    </div>
-
-    <!-- Mobile Dash Button (visible on touch devices during active play) -->
-    <button id="mobileDashBtn" class="mobile-dash-btn" type="button" aria-label="Phase Dash" hidden>
-      <svg class="dash-ring-svg" viewBox="0 0 88 88" aria-hidden="true">
-        <circle class="dash-ring-track" cx="44" cy="44" r="40" />
-        <circle id="mobileDashRing" class="dash-ring-progress" cx="44" cy="44" r="40" />
-      </svg>
-      <span class="dash-btn-label">DASH</span>
-    </button>
   </div>
 
   <script src="audio.js"></script>
