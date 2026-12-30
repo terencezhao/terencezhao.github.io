@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.42";
+  const GAME_VERSION = "v1.5.43";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -169,9 +169,9 @@
   const PATH_META = {
     blade: { label: "BLADE", cssVar: "var(--accent)" },
     cannon: { label: "CANNON", cssVar: "var(--gold)" },
-    construct: { label: "CONSTRUCT", cssVar: "var(--teal)" },
-    pulse: { label: "PULSE", cssVar: "var(--violet)" },
-    tether: { label: "TETHER", cssVar: "var(--coral)" },
+    construct: { label: "SENTINEL", cssVar: "var(--teal)" },
+    pulse: { label: "NOVA", cssVar: "var(--violet)" },
+    tether: { label: "STRIKER", cssVar: "var(--coral)" },
     prime: { label: "PRIME", cssVar: "var(--gold)" },
     core: { label: "CORE", cssVar: "var(--violet)" }
   };
@@ -219,33 +219,33 @@
     },
     {
       id: "construct",
-      name: "CONSTRUCT",
+      name: "SENTINEL",
       role: "Timed Bombs",
       shields: 4,
       actionLabel: "BOMB",
       starter: true,
       unlockHint: "",
-      desc: "4 Shields. Drops timed Bombs without dashing — lure enemies into blasts, graze to overclock constructs, and unlock Hunter Drones & Turrets."
+      desc: "4 Shields. Drops timed Bombs without dashing — lure enemies into blasts, graze to overclock drones, and unlock Hunter Drones & Turrets."
     },
     {
       id: "pulse",
-      name: "PULSE",
-      role: "Shockwave Nova",
+      name: "NOVA",
+      role: "Shockwave",
       shields: 3,
       actionLabel: "NOVA",
       starter: false,
       unlockHint: "Defeat Stage 10 Boss",
-      desc: "Close-quarters shockwave brawler. Unleashes an expanding Nova ring that shatters nearby packs and reflects Boss bullets back as lethal bolts."
+      desc: "Close-quarters shockwave brawler. Unleashes an expanding Nova ring that shatters nearby packs and reflects enemy projectiles back as lethal bolts."
     },
     {
       id: "tether",
-      name: "TETHER",
+      name: "STRIKER",
       role: "Laser Zoom",
       shields: 2,
       actionLabel: "CHARGE",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield striker. Hold action to freeze & aim a dotted line, then release to zoom invulnerably across the arena leaving an armed Laser Beam."
+      desc: "Fragile 2-shield laser striker. Hold action to freeze & aim a dotted line, then release to zoom invulnerably across the arena leaving an armed Laser Beam."
     },
     {
       id: "prime",
@@ -255,7 +255,7 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "Victory reward chassis. Every action unleashes all 5 class abilities at once (Blade Dash, Cannon Volley, Construct Bomb, Pulse Nova & Tether Trail) and drafts from every tree."
+      desc: "Victory reward chassis. Every action unleashes all 5 class abilities at once (Blade Dash, Cannon Volley, Sentinel Bomb, Nova Blast & Striker Trail) and drafts from every tree."
     }
   ];
 

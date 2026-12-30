@@ -63,9 +63,9 @@ window.SITE_CONTENT = {
       role: "Design & Engineering",
       featured: false,
       summary: "A 25-stage class-based roguelite reflex arcade game—pick from 6 unique Prism classes, battle rival ships, and evolve your build.",
-      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring 3 starter classes (Blade, Cannon, Construct) plus 3 unlockable classes (Pulse, Tether, Prime), a 25-stage campaign with bosses every 5 stages, offline PWA support, and a mobile floating thumbstick.",
+      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring 3 starter classes (Blade, Cannon, Sentinel) plus 3 unlockable classes (Nova, Striker, Prime), a 25-stage campaign with bosses every 5 stages, offline PWA support, and a mobile floating thumbstick.",
       highlights: [
-        "6 distinct classes (Blade, Cannon, Construct + unlockable Pulse, Tether, Prime) with unique ship silhouettes and balance mechanics",
+        "6 distinct classes (Blade, Cannon, Sentinel + unlockable Nova, Striker, Prime) with unique ship silhouettes and balance mechanics",
         "25-stage campaign with natural 5-stage onboarding, 4 bosses, and transformative mechanic evolutions every 5 stages",
         "Procedural Web Audio synth, offline PWA mode, and mobile virtual thumbstick controls"
       ],
