@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.44";
+  const GAME_VERSION = "v1.5.45";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -210,7 +210,7 @@
     {
       id: "cannon",
       name: "CANNON",
-      role: "Glass Artillery",
+      role: "Artillery Fire",
       shields: 2,
       actionLabel: "FIRE",
       starter: true,
