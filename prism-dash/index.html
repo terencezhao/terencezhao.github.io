@@ -125,11 +125,82 @@
     <!-- Start Overlay -->
     <section id="startOverlay" class="overlay active" aria-labelledby="gameTitle">
       <div class="card start-card class-start-card">
-        <div class="brand-mark" aria-hidden="true">
-          <span class="diamond-outer"></span>
-          <span class="diamond-inner"></span>
+        <div class="game-logo" aria-label="Prism Dash">
+          <svg class="game-logo-emblem" viewBox="0 0 220 84" width="176" height="67" aria-hidden="true">
+            <defs>
+              <linearGradient id="logoWake" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0" />
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.92" />
+              </linearGradient>
+              <linearGradient id="logoFacetTL" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e0f2fe" />
+                <stop offset="100%" stop-color="#38bdf8" />
+              </linearGradient>
+              <linearGradient id="logoFacetTR" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#2dd4bf" />
+              </linearGradient>
+              <linearGradient id="logoFacetBL" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#6366f1" />
+              </linearGradient>
+              <linearGradient id="logoFacetBR" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8" />
+                <stop offset="100%" stop-color="#a78bfa" />
+              </linearGradient>
+              <linearGradient id="logoRayGold" x1="0%" y1="50%" x2="100%" y2="25%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="logoRayCyan" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="logoRayViolet" x1="0%" y1="50%" x2="100%" y2="62%">
+                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#a78bfa" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="logoRayCoral" x1="0%" y1="50%" x2="100%" y2="85%">
+                <stop offset="0%" stop-color="#fb7185" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <!-- Kinetic Ring Arc -->
+            <circle cx="104" cy="42" r="34" fill="none" stroke="var(--accent)" stroke-opacity="0.24" stroke-width="1.6" stroke-dasharray="36 14 22 12" stroke-linecap="round" />
+
+            <!-- Incoming Dash Wake -->
+            <polygon points="14,42 74,38.2 74,45.8" fill="url(#logoWake)" />
+            <polygon points="30,29 79,27.2 79,30.6" fill="url(#logoWake)" opacity="0.72" />
+            <polygon points="40,55 79,53.4 79,56.8" fill="url(#logoWake)" opacity="0.62" />
+
+            <!-- Refracted Prismatic Spectrum Fan -->
+            <polygon points="126,35 196,12 200,21 129,39" fill="url(#logoRayGold)" />
+            <polygon points="130,39 208,34 208,43 130,44" fill="url(#logoRayCyan)" />
+            <polygon points="129,44 202,52 197,61 126,48" fill="url(#logoRayViolet)" />
+            <polygon points="123,49 186,70 180,76 119,53" fill="url(#logoRayCoral)" />
+
+            <!-- Faceted Crystal Prism -->
+            <polygon points="107,10 104,42 73,42" fill="url(#logoFacetTL)" />
+            <polygon points="107,10 135,42 104,42" fill="url(#logoFacetTR)" />
+            <polygon points="73,42 104,42 101,74" fill="url(#logoFacetBL)" />
+            <polygon points="135,42 101,74 104,42" fill="url(#logoFacetBR)" />
+            <polygon points="107,10 135,42 101,74 73,42" fill="none" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />
+            <line x1="107" y1="10" x2="101" y2="74" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1" />
+            <line x1="73" y1="42" x2="135" y2="42" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1" />
+
+            <!-- Inner Luminous Core -->
+            <polygon points="105,30 116,42 103,54 92,42" fill="#ffffff" />
+
+            <!-- Shatter Shards -->
+            <polygon points="175,14 179.5,18.5 175,23 170.5,18.5" fill="#fbbf24" />
+            <polygon points="190,39 193.5,42.5 190,46 186.5,42.5" fill="#38bdf8" />
+            <polygon points="170,63 174,67 170,71 166,67" fill="#fb7185" />
+          </svg>
+          <h1 id="gameTitle" class="title logo-wordmark">
+            <span class="logo-prism">PRISM</span><span class="logo-slash" aria-hidden="true"></span><span class="logo-dash">DASH</span>
+          </h1>
         </div>
-        <h1 id="gameTitle" class="title">PRISM DASH</h1>
 
         <div id="classGrid" class="class-grid" role="radiogroup" aria-label="Select Prism Class"></div>
         <div id="classDetail" class="class-detail"></div>
@@ -142,7 +213,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version hidden>v1.5.10</span>
+        <span class="version-tag" data-version hidden>v1.5.11</span>
       </div>
     </section>
 
@@ -157,7 +228,7 @@
           <button id="changeClassPauseBtn" class="btn ghost" type="button">CHANGE CLASS</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version hidden>v1.5.10</span>
+        <span class="version-tag" data-version hidden>v1.5.11</span>
       </div>
     </section>
 
