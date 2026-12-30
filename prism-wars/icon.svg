@@ -62,10 +62,10 @@
     <polygon points="31,0 7.5,7.5 2.8,23 -10,9.2 -23.5,14 -23.5,-14 -10,-9.2 2.8,-23 7.5,-7.5" fill="#c084fc"/>
     <polygon points="10.5,0 1.8,6 -7,0 1.8,-6" fill="#ffffff"/>
   </g>
-  <!-- 4. Mid-Left: Orange BLADE (4-sided Diamond) -->
+  <!-- 4. Mid-Left: Orange BLADE (4-sided Directional Diamond) -->
   <g transform="translate(72,268)">
-    <polygon points="25,0 0,25 -25,0 0,-25" fill="#fb923c"/>
-    <polygon points="11,0 0,11 -11,0 0,-11" fill="#ffffff"/>
+    <polygon points="29,0 -1,17.5 -21,0 -1,-17.5" fill="#fb923c"/>
+    <polygon points="12,0 -1,7.5 -9,0 -1,-7.5" fill="#ffffff"/>
   </g>
   <!-- 5. Mid-Right: Yellow SOLAR (5-point Star) -->
   <g transform="translate(440,268)">

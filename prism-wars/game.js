@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.2";
+  const GAME_VERSION = "v1.8.3";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -192,7 +192,7 @@
     cannon:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 4.8,22.8 4.8,5.2" fill="currentColor"/><circle cx="12.6" cy="14" r="2.9" fill="#ffffff"/></svg>',
     blade:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.5,14 14,24.5 3.5,14 14,3.5" fill="currentColor"/><polygon points="18.6,14 14,18.6 9.4,14 14,9.4" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="18.6,14 13,17.4 8.8,14 13,10.6" fill="#ffffff"/></svg>',
     solar:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2.4 17,9.9 25,10.4 18.9,15.6 20.8,23.4 14,19.1 7.2,23.4 9.1,15.6 3,10.4 11,9.9" fill="currentColor"/><circle cx="14" cy="14" r="3.1" fill="#ffffff"/></svg>',
     construct:
@@ -1553,16 +1553,16 @@
     if (kind === "mini") {
       return { maxHp: baseHp, tough: false, elite: false, ptsMult: 1 };
     }
-    const stageMult = stage <= 4 ? 1 : 1 + (stage - 4) * 0.08;
+    const stageMult = stage <= 7 ? 1 : 1 + (stage - 7) * 0.09;
     let tough = false;
     let elite = false;
     if (forceTough !== null) {
       tough = forceTough > 0;
-    } else if (kind !== "sentinel" && stage >= 5) {
-      if (stage === 5) {
-        tough = Math.random() < 0.68;
+    } else if (kind !== "sentinel" && stage >= 8) {
+      if (stage === 8) {
+        tough = Math.random() < 0.65;
       } else {
-        const toughChance = Math.min(0.76, 0.34 + (stage - 6) * 0.025);
+        const toughChance = Math.min(0.76, 0.36 + (stage - 8) * 0.025);
         if (Math.random() < toughChance) {
           tough = true;
           const eliteChance = stage >= 11 ? Math.min(0.24, 0.08 + (stage - 11) * 0.015) : 0;
@@ -1910,62 +1910,75 @@
       if (activeStrikers() < maxStrikers) trySpawn("striker");
       else trySpawn(Math.random() < 0.5 ? "seeker" : "lancer");
     };
+    const activeSentinels = () => enemies.reduce((n, e) => n + (e.kind === "sentinel" ? 1 : 0), 0);
+    const trySpawnSentinel = () => {
+      if (activeSentinels() < 2) trySpawn("sentinel");
+      else trySpawn(Math.random() < 0.5 ? "spinner" : "seeker");
+    };
 
+    // First 7 stages naturally introduce all 7 ROYGBIV spectral enemies, 1 per stage!
     const r = Math.random();
     if (stage === 1) {
-      trySpawn("seeker");
-      if (enemies.length < 2) trySpawn("seeker");
+      // Stage 1 (Red): Lancer
+      trySpawn("lancer");
+      if (enemies.length < 2) trySpawn("lancer");
     } else if (stage === 2) {
-      if (r < 0.55) trySpawn("lancer");
-      else trySpawn("seeker");
+      // Stage 2 (Orange): Seeker
+      if (r < 0.55) trySpawn("seeker");
+      else trySpawn("lancer");
     } else if (stage === 3) {
-      if (r < 0.45) trySpawn("splitter");
-      else if (r < 0.75) trySpawn("seeker");
+      // Stage 3 (Yellow): Spinner
+      if (r < 0.48) trySpawn("spinner");
+      else if (r < 0.74) trySpawn("seeker");
       else trySpawn("lancer");
     } else if (stage === 4) {
-      if (r < 0.34) trySpawnStriker();
-      else if (r < 0.6) trySpawn("seeker");
-      else if (r < 0.82) trySpawn("lancer");
-      else trySpawn("splitter");
+      // Stage 4 (Green): Sentinel
+      if (r < 0.42) trySpawnSentinel();
+      else if (r < 0.65) trySpawn("spinner");
+      else if (r < 0.84) trySpawn("seeker");
+      else trySpawn("lancer");
     } else if (stage === 5) {
-      if (r < 0.34) trySpawn("seeker");
-      else if (r < 0.62) trySpawn("lancer");
-      else if (r < 0.82) trySpawn("splitter");
-      else trySpawnStriker();
+      // Stage 5 (Blue): Coil
+      if (r < 0.48) {
+        trySpawn("coil");
+        if (Math.random() < 0.55) trySpawn("coil");
+      } else if (r < 0.68) trySpawn("spinner");
+      else if (r < 0.84) trySpawn("seeker");
+      else trySpawn("lancer");
+    } else if (stage === 6) {
+      // Stage 6 (Indigo): Splitter
+      if (r < 0.44) trySpawn("splitter");
+      else if (r < 0.64) trySpawn("coil");
+      else if (r < 0.8) trySpawn("spinner");
+      else if (r < 0.92) trySpawn("seeker");
+      else trySpawn("lancer");
+    } else if (stage === 7) {
+      // Stage 7 (Violet): Striker
+      if (r < 0.36) trySpawnStriker();
+      else if (r < 0.54) trySpawn("splitter");
+      else if (r < 0.7) trySpawn("coil");
+      else if (r < 0.84) trySpawn("spinner");
+      else if (r < 0.93) trySpawn("seeker");
+      else trySpawn("lancer");
     } else {
+      // Stage 8+: Full 7-faction ROYGBIV roster + Tough & Elite scaling!
       const bonusSpawn = stage >= 14 && Math.random() < Math.min(0.42, (stage - 13) * 0.04);
-      if (stage === 6) {
-        if (r < 0.45) trySpawn("spinner");
-        else if (r < 0.7) trySpawn("seeker");
-        else if (r < 0.88) trySpawn("lancer");
-        else trySpawn("splitter");
-      } else if (stage === 8) {
-        if (r < 0.46) {
-          trySpawn("coil");
-          if (Math.random() < 0.55) trySpawn("coil");
-        } else if (r < 0.7) trySpawn("seeker");
-        else if (r < 0.86) trySpawn("spinner");
-        else trySpawn("lancer");
+      if (r < 0.18) {
+        trySpawn("lancer");
+      } else if (r < 0.36) {
+        trySpawn("seeker");
+        if (Math.random() < 0.5) trySpawn("seeker");
+      } else if (r < 0.51) {
+        trySpawn("spinner");
+      } else if (r < 0.62) {
+        trySpawnSentinel();
+      } else if (r < 0.75) {
+        trySpawn("coil");
+        if (Math.random() < 0.4) trySpawn("coil");
+      } else if (r < 0.88) {
+        trySpawn("splitter");
       } else {
-        const hasCoil = stage >= 8;
-        if (r < 0.22) {
-          trySpawn("seeker");
-          if (Math.random() < 0.55) trySpawn("seeker");
-        } else if (r < 0.4) {
-          trySpawn("lancer");
-        } else if (r < 0.56) {
-          trySpawn("spinner");
-        } else if (r < 0.7) {
-          trySpawn("splitter");
-        } else if (hasCoil && r < 0.84) {
-          trySpawn("coil");
-          if (Math.random() < 0.4) trySpawn("coil");
-        } else if (r < 0.94) {
-          trySpawnStriker();
-        } else {
-          trySpawn("seeker");
-          trySpawn("spinner");
-        }
+        trySpawnStriker();
       }
       if (bonusSpawn) {
         trySpawn(Math.random() < 0.5 ? "seeker" : "lancer");
@@ -3067,11 +3080,11 @@
     // 25-Stage Campaign: Onboarding (1-5), then Boss + Mechanic Milestone every 5 stages (10, 15, 20, 25)!
     isBossStage = stage >= 10 && stage % 5 === 0;
     stageKills = 0;
-    const onboardingQuotas = [6, 8, 10, 12, 12];
+    const onboardingQuotas = [6, 8, 9, 10, 11, 12, 13];
     stageQuota =
-      stage <= 5
+      stage <= 7
         ? onboardingQuotas[stage - 1]
-        : Math.min(26, 13 + Math.floor((stage - 6) * 0.75));
+        : Math.min(26, 14 + Math.floor((stage - 8) * 0.72));
     boss = null;
     bossBullets = [];
     beams = [];
@@ -3126,26 +3139,29 @@
     } else {
       showStageBanner(`STAGE ${stage} / ${MAX_STAGE}`, `${stageQuota}`, false);
       if (stage === 1) {
-        spawnEnemy("seeker");
-        spawnEnemy("seeker");
-      } else if (stage === 2) {
         spawnEnemy("lancer");
+        spawnEnemy("lancer");
+      } else if (stage === 2) {
         spawnEnemy("seeker");
+        spawnEnemy("lancer");
       } else if (stage === 3) {
-        spawnEnemy("splitter");
-        spawnEnemy("seeker");
+        spawnEnemy("spinner");
+        spawnEnemy("lancer");
       } else if (stage === 4) {
-        spawnEnemy("striker");
+        spawnEnemy("sentinel");
         spawnEnemy("seeker");
       } else if (stage === 5) {
-        spawnEnemy("seeker", null, 1);
-        spawnEnemy("seeker", null, 1);
+        spawnEnemy("coil");
+        spawnEnemy("coil");
       } else if (stage === 6) {
-        spawnEnemy("spinner");
+        spawnEnemy("splitter");
         spawnEnemy("seeker");
+      } else if (stage === 7) {
+        spawnEnemy("striker");
+        spawnEnemy("lancer");
       } else if (stage === 8) {
-        spawnEnemy("coil");
-        spawnEnemy("coil");
+        spawnEnemy("seeker", null, 1);
+        spawnEnemy("lancer", null, 1);
       } else {
         spawnEnemy("seeker");
         spawnEnemy("lancer");
@@ -4018,7 +4034,7 @@
       if (player.afterimages[i].life <= 0) player.afterimages.splice(i, 1);
     }
 
-    // Spawners (natural progression: Beams start Stage 4, Sentinels start Stage 3)
+    // Spawners (Stages 1-7 introduce 1 new ROYGBIV enemy per stage!)
     if (!isBossStage) {
       if (!enemies.some((e) => e.kind !== "mini") && getRemainingSpawnSlots() > 0) {
         spawnTimer = Math.min(spawnTimer, 0.22);
@@ -4030,15 +4046,6 @@
           stage === 1
             ? 1.55
             : Math.max(0.55, 1.7 - (stage - 1) * 0.12);
-      }
-      if (stage >= 3) {
-        sentinelTimer -= dt;
-        if (sentinelTimer <= 0) {
-          if (getRemainingSpawnSlots() >= 1 && !enemies.some((e) => e.kind === "sentinel")) {
-            spawnEnemy("sentinel");
-          }
-          sentinelTimer = 13 + Math.random() * 4;
-        }
       }
     }
 
@@ -5415,7 +5422,6 @@
         e.angle += 1.4 * dt;
         e.x += e.vx * dt;
         e.y += e.vy * dt;
-        e.life -= dt;
         if (e.x < 30 && e.vx < 0) e.vx *= -1;
         if (e.x > width - 30 && e.vx > 0) e.vx *= -1;
         if (e.y < 30 && e.vy < 0) e.vy *= -1;
@@ -5438,11 +5444,6 @@
           });
           addRing(e.x, e.y, palette.sentinel, 30, 1.6);
           spawnSparks(e.x, e.y, palette.sentinel, 4);
-        }
-
-        if (e.life <= 0) {
-          enemies.splice(idx, 1);
-          continue;
         }
       } else if (e.kind === "striker") {
         // Coral-Red Striker: stays within frame, pauses to charge a laser line, zooms across leaving an armed laser beam, and repeats!
@@ -7820,13 +7821,23 @@
       ctx.rotate(e.angle);
 
       if (e.kind === "seeker") {
-        // Orange 4-sided Diamond (Blade mirror)
+        // Orange 4-sided Directional Diamond (Blade mirror — clearly shows facing!)
         ctx.fillStyle = color;
-        drawPolygonPath(4, e.radius * 1.12);
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 1.38, 0);
+        ctx.lineTo(0, e.radius * 0.78);
+        ctx.lineTo(-e.radius * 0.92, 0);
+        ctx.lineTo(0, -e.radius * 0.78);
+        ctx.closePath();
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
         ctx.globalAlpha = 0.9;
-        drawPolygonPath(4, e.radius * 0.46);
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 0.58, 0);
+        ctx.lineTo(0, e.radius * 0.34);
+        ctx.lineTo(-e.radius * 0.38, 0);
+        ctx.lineTo(0, -e.radius * 0.34);
+        ctx.closePath();
         ctx.fill();
       } else if (e.kind === "lancer") {
         // Red 3-sided Razor Delta Triangle (Cannon mirror)
@@ -8360,15 +8371,25 @@
       ctx.closePath();
       ctx.fill();
     } else {
-      // Orange BLADE: 4-Sided Sleek Rotated Diamond
-      ctx.rotate(player.dashActive ? player.angle : player.spin * 0.6);
-      if (player.dashActive) ctx.scale(1.32, 0.78);
+      // Orange BLADE: 4-Sided Directional Diamond pointing along aim!
+      ctx.rotate(player.angle);
+      if (player.dashActive) ctx.scale(1.24, 0.84);
       ctx.fillStyle = styleColor;
-      drawPolygonPath(4, player.radius * 1.08);
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.38, 0);
+      ctx.lineTo(0, player.radius * 0.78);
+      ctx.lineTo(-player.radius * 0.92, 0);
+      ctx.lineTo(0, -player.radius * 0.78);
+      ctx.closePath();
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      drawPolygonPath(4, player.radius * 0.46);
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 0.58, 0);
+      ctx.lineTo(0, player.radius * 0.34);
+      ctx.lineTo(-player.radius * 0.38, 0);
+      ctx.lineTo(0, -player.radius * 0.34);
+      ctx.closePath();
       ctx.fill();
     }
 
