@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.10.0";
+  const GAME_VERSION = "v1.10.1";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -252,12 +252,12 @@
     {
       id: "construct",
       name: "SENTINEL",
-      role: "Proximity Mines",
+      role: "Magnetic Mines",
       hp: 140,
       actionLabel: "MINE",
       starter: false,
       unlockHint: "Defeat Stage 5 Boss",
-      desc: "Green 6-sided fortress (140 HP). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
+      desc: "Green 6-sided fortress (140 HP). Tosses armed magnetic Mines that glide forward, snap onto nearby foes, and detonate in wide bullet-clearing blasts — graze to overclock drones & turrets."
     },
     {
       id: "flux",
@@ -928,7 +928,7 @@
     if (coreStyle === "blade") return 0.56;
     if (coreStyle === "solar") return 0.16;
     if (coreStyle === "flux") return 0.66;
-    if (coreStyle === "construct") return 0.78;
+    if (coreStyle === "construct") return 0.56;
     if (coreStyle === "pulse") return 0.82;
     if (coreStyle === "tether") return Math.max(0.46, 0.82 - getLv("tether_reach") * 0.18);
     if (coreStyle === "prime") return 0.58;
@@ -1456,21 +1456,29 @@
     audio.playBolt();
   }
 
-  function spawnDecoy(x, y) {
+  function spawnDecoy(x, y, vx = 0, vy = 0) {
     const gravLv = getLv("gravity_decoy");
     if (coreStyle !== "construct" && coreStyle !== "prime" && gravLv <= 0) return;
     if (decoys.length >= 5) decoys.shift();
     decoys.push({
       x,
       y,
+      vx,
+      vy,
       timer: 5.0,
       maxTimer: 5.0,
       armTimer: 0.08,
-      triggerRadius: 20,
-      blastRadius: 102 + gravLv * 32,
+      triggerRadius: 24,
+      snapRadius: 96 + gravLv * 24,
+      blastRadius: 118 + gravLv * 34,
+      damage: gravLv > 0 ? 3.4 + (gravLv - 1) * 0.6 : 2.8,
       gravity: gravLv > 0,
       gravityStrength: 180 + gravLv * 120,
       empOnPop: gravLv > 0,
+      snapping: false,
+      snapTargetX: x,
+      snapTargetY: y,
+      sparkTimer: 0,
       pulse: 0
     });
     addRing(x, y, palette.construct, 52, 2.2);
@@ -2361,8 +2369,8 @@
   }
 
   function triggerPrimeOriginAbilities(ox, oy, dx, dy, aimAngle) {
-    // Sentinel: drop Proximity Mine at origin
-    spawnDecoy(ox, oy);
+    // Sentinel: toss magnetic Proximity Mine slightly forward
+    spawnDecoy(ox + dx * 12, oy + dy * 12, dx * 320, dy * 320);
 
     // Cannon: fire forward-cone locking Prism Volley
     const target = findForwardTarget(ox, oy, dx, dy, 640, 0.6);
@@ -2707,27 +2715,20 @@
       return;
     }
 
-    // 3. SENTINEL: Drops an armed Proximity Mine in place (no dash!)
+    // 3. SENTINEL: Tosses an armed Magnetic Mine forward along aim (~185px glide)
     if (coreStyle === "construct") {
-      spawnDecoy(player.x, player.y);
+      const tossSpeed = 620;
+      const ox = player.x + Math.cos(aimAngle) * 14;
+      const oy = player.y + Math.sin(aimAngle) * 14;
+      player.angle = aimAngle;
+      spawnDecoy(ox, oy, Math.cos(aimAngle) * tossSpeed, Math.sin(aimAngle) * tossSpeed);
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
       player.invulnTimer = Math.max(player.invulnTimer, 0.22);
       audio.playPickup();
-      addRing(player.x, player.y, palette.construct, 68, 2.2);
-      addRipple(player.x, player.y, palette.construct, 160, 10);
-      spawnSparks(player.x, player.y, palette.construct, 7);
-      // Gentle safety push on immediate contact enemies while planting
-      for (const e of enemies) {
-        if (e.spawnTimer > 0) continue;
-        const ex = e.x - player.x;
-        const ey = e.y - player.y;
-        const d = Math.hypot(ex, ey) || 1;
-        if (d < 88) {
-          e.vx += (ex / d) * 180;
-          e.vy += (ey / d) * 180;
-        }
-      }
+      addRing(player.x, player.y, palette.construct, 56, 2.1);
+      addRipple(player.x, player.y, palette.construct, 150, 9);
+      spawnSparks(ox, oy, palette.construct, 7);
       return;
     }
 
@@ -6092,11 +6093,86 @@
   }
 
   function updateDecoys(dt) {
+    const pad = 22;
     for (let i = decoys.length - 1; i >= 0; i--) {
       const dc = decoys[i];
       if (dc.armTimer > 0) dc.armTimer = Math.max(0, dc.armTimer - dt);
       dc.timer -= dt;
       dc.pulse += dt * 7;
+
+      // Magnetic snap-lunge onto nearest active enemy or boss inside snapRadius
+      let snapTarget = null;
+      if (dc.armTimer <= 0) {
+        const snapR = dc.snapRadius || 96;
+        let bestDistSq = Infinity;
+        for (const e of enemies) {
+          if (e.spawnTimer > 0) continue;
+          const maxD = snapR + e.radius;
+          const d2 = distSq(dc.x, dc.y, e.x, e.y);
+          if (d2 <= maxD * maxD && d2 < bestDistSq) {
+            bestDistSq = d2;
+            snapTarget = e;
+          }
+        }
+        if (boss && boss.spawnTimer <= 0) {
+          const maxD = snapR + boss.radius;
+          const d2 = distSq(dc.x, dc.y, boss.x, boss.y);
+          if (d2 <= maxD * maxD && d2 < bestDistSq) {
+            bestDistSq = d2;
+            snapTarget = boss;
+          }
+        }
+      }
+
+      if (snapTarget) {
+        dc.snapping = true;
+        dc.snapTargetX = snapTarget.x;
+        dc.snapTargetY = snapTarget.y;
+        const dx = snapTarget.x - dc.x;
+        const dy = snapTarget.y - dc.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const snapSpeed = 560;
+        const steer = Math.min(1, dt * 16);
+        dc.vx = (dc.vx || 0) + ((dx / d) * snapSpeed - (dc.vx || 0)) * steer;
+        dc.vy = (dc.vy || 0) + ((dy / d) * snapSpeed - (dc.vy || 0)) * steer;
+        dc.x += dc.vx * dt;
+        dc.y += dc.vy * dt;
+        dc.sparkTimer = (dc.sparkTimer || 0) - dt;
+        if (dc.sparkTimer <= 0) {
+          dc.sparkTimer = 0.045;
+          spawnSparks(dc.x, dc.y, palette.construct, 2);
+        }
+      } else {
+        dc.snapping = false;
+        if (dc.vx || dc.vy) {
+          dc.x += dc.vx * dt;
+          dc.y += dc.vy * dt;
+          const damp = Math.pow(0.035, dt);
+          dc.vx *= damp;
+          dc.vy *= damp;
+          if (Math.hypot(dc.vx, dc.vy) < 8) {
+            dc.vx = 0;
+            dc.vy = 0;
+          }
+        }
+      }
+
+      // Soft rebound off arena edges
+      if (dc.x < pad) {
+        dc.x = pad;
+        if (dc.vx < 0) dc.vx = -dc.vx * 0.45;
+      } else if (dc.x > width - pad) {
+        dc.x = width - pad;
+        if (dc.vx > 0) dc.vx = -dc.vx * 0.45;
+      }
+      if (dc.y < pad) {
+        dc.y = pad;
+        if (dc.vy < 0) dc.vy = -dc.vy * 0.45;
+      } else if (dc.y > height - pad) {
+        dc.y = height - pad;
+        if (dc.vy > 0) dc.vy = -dc.vy * 0.45;
+      }
+
       if (dc.gravity) {
         const pullR = dc.blastRadius * 1.6;
         for (const e of enemies) {
@@ -6110,9 +6186,10 @@
           }
         }
       }
+
       let triggered = false;
       if (dc.armTimer <= 0) {
-        const triggerR = dc.triggerRadius || 20;
+        const triggerR = dc.triggerRadius || 24;
         for (const e of enemies) {
           if (e.spawnTimer > 0) continue;
           const hitR = triggerR + e.radius;
@@ -6130,11 +6207,20 @@
       }
       if (triggered || dc.timer <= 0) {
         decoys.splice(i, 1);
+        // Erase enemy projectiles inside the blast radius
+        for (let bi = bossBullets.length - 1; bi >= 0; bi--) {
+          const bb = bossBullets[bi];
+          const clearR = dc.blastRadius + bb.radius;
+          if (distSq(dc.x, dc.y, bb.x, bb.y) <= clearR * clearR) {
+            spawnSparks(bb.x, bb.y, palette.construct, 3);
+            bossBullets.splice(bi, 1);
+          }
+        }
         if (dc.empOnPop) {
           triggerEmpPulse(dc.x, dc.y, dc.blastRadius * 1.35);
           if (gameState !== STATE.PLAYING) return;
         }
-        blastArea(dc.x, dc.y, dc.blastRadius, palette.construct, "MINE!", dc.gravity ? 3 : 2);
+        blastArea(dc.x, dc.y, dc.blastRadius, palette.construct, "MINE!", dc.damage || 2.8);
         if (gameState !== STATE.PLAYING) return;
       }
     }
@@ -6701,11 +6787,12 @@
       ctx.restore();
     }
 
-    // Sentinel Proximity Mines
+    // Sentinel Magnetic Proximity Mines
     for (const dc of decoys) {
       const frac = clamp(dc.timer / Math.max(0.01, dc.maxTimer), 0, 1);
       const armed = dc.armTimer <= 0;
-      const triggerR = dc.triggerRadius || 20;
+      const triggerR = dc.triggerRadius || 24;
+      const snapR = dc.snapRadius || 96;
       const expiring = dc.timer < 0.75;
       const blink = expiring ? 0.55 + 0.45 * Math.sin(elapsed * 32) : 1;
       ctx.save();
@@ -6713,18 +6800,40 @@
 
       // Subtle blast-radius preview halo
       ctx.strokeStyle = palette.construct;
-      ctx.globalAlpha = (dc.gravity ? 0.14 : 0.08) * blink;
+      ctx.globalAlpha = (dc.snapping ? 0.2 : dc.gravity ? 0.14 : 0.08) * blink;
       ctx.lineWidth = 1.2;
       ctx.setLineDash([4, 8]);
       ctx.beginPath();
       ctx.arc(0, 0, dc.blastRadius, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Subtle magnetic snap sensor ring when armed
+      if (armed) {
+        ctx.strokeStyle = palette.construct;
+        ctx.globalAlpha = (dc.snapping ? 0.34 : 0.14) * blink;
+        ctx.lineWidth = dc.snapping ? 1.6 : 1.1;
+        ctx.setLineDash([3, 7]);
+        ctx.beginPath();
+        ctx.arc(0, 0, snapR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
 
+      // Magnetic lock tether beam while lunging toward target
+      if (dc.snapping) {
+        ctx.strokeStyle = palette.construct;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dc.snapTargetX - dc.x, dc.snapTargetY - dc.y);
+        ctx.stroke();
+      }
+
       // Proximity trigger ring
-      ctx.strokeStyle = palette.construct;
-      ctx.globalAlpha = (armed ? 0.42 + Math.sin(dc.pulse) * 0.16 : 0.22) * blink;
-      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = dc.snapping ? palette.playerCore : palette.construct;
+      ctx.globalAlpha = (dc.snapping ? 0.85 : armed ? 0.42 + Math.sin(dc.pulse) * 0.16 : 0.22) * blink;
+      ctx.lineWidth = dc.snapping ? 2.1 : 1.7;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.arc(0, 0, triggerR + (armed ? Math.sin(dc.pulse) * 1.6 : 0), 0, Math.PI * 2);
@@ -6740,19 +6849,19 @@
       ctx.stroke();
 
       // Hexagonal mine chassis + glowing armed sensor core
-      ctx.rotate(dc.pulse * (expiring ? 0.55 : 0.22));
-      ctx.globalAlpha = 0.9 * blink;
-      ctx.strokeStyle = palette.construct;
+      ctx.rotate(dc.pulse * (dc.snapping ? 0.95 : expiring ? 0.55 : 0.22));
+      ctx.globalAlpha = 0.95 * blink;
+      ctx.strokeStyle = dc.snapping ? palette.playerCore : palette.construct;
       ctx.lineWidth = 2.3;
-      drawPolygonPath(6, 12);
+      drawPolygonPath(6, dc.snapping ? 13 : 12);
       ctx.stroke();
       ctx.fillStyle = palette.construct;
-      ctx.globalAlpha = 0.34 * blink;
+      ctx.globalAlpha = (dc.snapping ? 0.55 : 0.34) * blink;
       ctx.fill();
       ctx.fillStyle = armed ? palette.playerCore : palette.construct;
       ctx.globalAlpha = armed ? 0.95 * blink : 0.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, dc.snapping ? 4.6 : 3.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
