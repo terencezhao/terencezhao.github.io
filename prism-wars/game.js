@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.31";
+  const GAME_VERSION = "v1.5.32";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1380,7 +1380,7 @@
         angle: Math.atan2(player.y - pos.y, player.x - pos.x),
         radius: 14 * sizeBoost,
         speed: stage === 1 ? 128 : 142 + diff * 130,
-        turnRate: stage === 1 ? 1.75 : 1.95 + diff * 0.75,
+        turnRate: stage === 1 ? 2.6 : 3.0 + diff * 1.4,
         spawnTimer: 0.52,
         stunTimer: 0,
         grazeCd: 0,
