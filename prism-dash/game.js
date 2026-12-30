@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.9";
+  const GAME_VERSION = "v1.5.10";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -176,17 +176,17 @@
 
   const ICONS = {
     blade:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 12 12 22 2 12 12 2"/><polygon points="12 7 17 12 12 17 7 12 12 7" fill="currentColor" stroke="none"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.5,14 14,24.5 3.5,14 14,3.5" fill="currentColor"/><polygon points="18.6,14 14,18.6 9.4,14 14,9.4" fill="#ffffff"/></svg>',
     cannon:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="21 12 5 4 9 12 5 20 21 12"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.5,14 5.3,22.3 9.9,14 5.3,5.7" fill="currentColor"/><circle cx="15.5" cy="14" r="2.9" fill="#ffffff"/></svg>',
     construct:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.5,14 19.25,23.09 8.75,23.09 3.5,14 8.75,4.91 19.25,4.91" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><polygon points="18.2,14 16.1,17.64 11.9,17.64 9.8,14 11.9,10.36 16.1,10.36" fill="#ffffff"/></svg>',
     pulse:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><circle cx="14" cy="14" r="3.8" fill="#ffffff"/></svg>',
     tether:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polygon points="5 16 8 19 5 22 2 19" fill="currentColor" stroke="none"/><polygon points="19 2 22 5 19 8 16 5" fill="currentColor" stroke="none"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 13,19.7 3.3,14 13,8.3" fill="currentColor"/><polygon points="15.8,14 13,16.8 10.2,14 13,11.2" fill="#ffffff"/></svg>',
     prime:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25,14 14,25 3,14 14,3" fill="currentColor"/><rect x="7.35" y="7.35" width="13.3" height="13.3" fill="none" stroke="var(--accent)" stroke-width="2.1"/><polygon points="18.1,14 14,18.1 9.9,14 14,9.9" fill="#ffffff"/></svg>',
     core:
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
     lock:

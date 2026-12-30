@@ -499,10 +499,12 @@ body {
   display: grid;
   place-items: center;
   color: var(--class-accent, var(--accent));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--class-accent, var(--accent)) 55%, transparent));
 }
 
 .class-card.locked .class-card-icon {
   color: var(--text-dim);
+  filter: none;
 }
 
 .class-card-name {
