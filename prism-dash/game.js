@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.6";
+  const GAME_VERSION = "v1.5.7";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -708,9 +708,9 @@
   }
 
   function getActionCooldownMax() {
-    if (coreStyle === "cannon") return 0.34;
+    if (coreStyle === "cannon") return 0.36;
     if (coreStyle === "blade") return 0.72;
-    if (coreStyle === "construct") return 0.62;
+    if (coreStyle === "construct") return 0.78;
     if (coreStyle === "pulse") return 0.82;
     if (coreStyle === "tether") return Math.max(0.85, 1.55 - getLv("tether_reach") * 0.3);
     if (coreStyle === "prime") return 0.64;
@@ -719,6 +719,7 @@
 
   function getMoveMaxSpeed() {
     let base = 480;
+    if (coreStyle === "blade") base = 500;
     if (coreStyle === "cannon") base = 545;
     if (coreStyle === "construct") base = 525;
     if (coreStyle === "tether") {
@@ -1187,8 +1188,8 @@
     decoys.push({
       x,
       y,
-      timer: 1.85,
-      maxTimer: 1.85,
+      timer: 1.35,
+      maxTimer: 1.35,
       blastRadius: 102 + gravLv * 32,
       gravity: gravLv > 0,
       gravityStrength: 180 + gravLv * 120,
@@ -1660,7 +1661,7 @@
           radius: 7,
           pierce: 2,
           bounces: 0,
-          damage: 1.6,
+          damage: 0.85,
           homing: true,
           color: palette.splitter
         });
@@ -1720,7 +1721,7 @@
     let aimAngle = Math.atan2(dy, dx);
     dashBufferTimer = 0;
 
-    // 1. PRISM CANNON: Auto-lock kiting artillery + compact recoil micro-phase
+    // 1. PRISM CANNON: Auto-lock kiting artillery + compact recoil hop
     if (coreStyle === "cannon") {
       const target = findNearestTarget(player.x, player.y, 640);
       cannonLockTarget = target;
@@ -1731,7 +1732,6 @@
       fireCannonVolley(player.x, player.y, aimAngle);
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
-      player.invulnTimer = Math.max(player.invulnTimer, 0.17);
       const rx = Math.cos(aimAngle);
       const ry = Math.sin(aimAngle);
       player.vx -= rx * 170;
@@ -1744,7 +1744,7 @@
 
     // 2. PULSE: Expanding Shockwave Nova + bullet reflection
     if (coreStyle === "pulse") {
-      const baseR = 132;
+      const baseR = 116;
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
       player.invulnTimer = Math.max(player.invulnTimer, 0.28);
@@ -1793,6 +1793,7 @@
       tetherActiveMax = 1.15 + webLv * 0.45;
       tetherActiveTimer = tetherActiveMax;
       tetherAfterimageTick = 0;
+      player.invulnTimer = Math.max(player.invulnTimer, 0.22);
       player.dashCooldownMax = getActionCooldownMax();
       audio.playPhase();
       addRing(player.x, player.y, palette.seeker, 58, 2.4);
@@ -2362,7 +2363,7 @@
 
     upgrades[opt.id] = (upgrades[opt.id] || 0) + 1;
     if (opt.id === "aegis" || opt.id === "aegis_bastion") {
-      player.maxShields += 1;
+      player.maxShields = Math.min(6, player.maxShields + 1);
       player.shields = Math.min(player.maxShields, player.shields + 1);
       syncShieldUI();
     }
@@ -3574,7 +3575,7 @@
           } else {
             hitEnemy(e, {
               fromDash: false,
-              resetCooldown: coreStyle === "cannon",
+              resetCooldown: false,
               damage: b.damage,
               sourceX: b.x,
               sourceY: b.y,
