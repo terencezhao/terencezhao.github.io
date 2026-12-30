@@ -62,19 +62,19 @@
     <polygon points="31,0 7.5,7.5 2.8,23 -10,9.2 -23.5,14 -23.5,-14 -10,-9.2 2.8,-23 7.5,-7.5" fill="#c084fc"/>
     <polygon points="3.0,0.0 1.6,3.9 -2.0,5.9 -6.0,5.2 -8.6,2.1 -8.6,-2.1 -6.0,-5.2 -2.0,-5.9 1.6,-3.9" fill="#ffffff"/>
   </g>
-  <!-- 4. Mid-Left: Orange BLADE (4-sided Directional Diamond + Square core) -->
+  <!-- 4. Mid-Left: Orange BLADE (4-sided Directional Diamond + Diamond-oriented Square core) -->
   <g transform="translate(72,268)">
     <polygon points="29,0 -1,17.5 -21,0 -1,-17.5" fill="#fb923c"/>
-    <polygon points="5.5,5.5 -5.5,5.5 -5.5,-5.5 5.5,-5.5" fill="#ffffff"/>
+    <polygon points="7.2,0 -1,8.2 -9.2,0 -1,-8.2" fill="#ffffff"/>
   </g>
   <!-- 5. Mid-Right: Yellow SOLAR (5-curved-side Star + Pentagon core) -->
   <g transform="translate(440,268)">
     <path d="M0,-27.5 Q2.3,-3.1 26.2,-8.5 Q3.7,1.2 16.2,22.2 Q0,3.9 -16.2,22.2 Q-3.7,1.2 -26.2,-8.5 Q-2.3,-3.1 0,-27.5 Z" fill="#fbbf24"/>
     <polygon points="0.0,-7.5 7.1,-2.3 4.4,6.1 -4.4,6.1 -7.1,-2.3" fill="#ffffff"/>
   </g>
-  <!-- 6. Lower-Left: Blue FLUX (7 sides + Heptagon core) -->
+  <!-- 6. Lower-Left: Blue FLUX (7 sides w/ center tip + Heptagon core) -->
   <g transform="translate(116,396) rotate(-36)">
-    <polygon points="26,-15 3,-4 3,4 26,15 -4,17 -22,0 -4,-17" fill="#38bdf8"/>
+    <polygon points="26.5,-15.1 3.4,-5.5 13.0,0 3.4,5.5 26.5,15.1 -19.3,13.0 -19.3,-13.0" fill="#38bdf8"/>
     <polygon points="1.2,0.0 -1.1,4.8 -6.4,6.0 -10.6,2.7 -10.6,-2.7 -6.4,-6.0 -1.1,-4.8" fill="#ffffff"/>
   </g>
   <!-- 7. Lower-Right: Indigo NOVA (8-point Octa-Star + Octagon core) -->

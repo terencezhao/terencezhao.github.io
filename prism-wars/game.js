@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.6";
+  const GAME_VERSION = "v1.8.7";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -192,13 +192,13 @@
     cannon:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M25.4,14 L4.6,22.8 Q11.8,14 4.6,5.2 Z" fill="currentColor"/><polygon points="17.2,14.0 11.8,17.1 11.8,10.9" fill="#ffffff"/></svg>',
     blade:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="16.1,16.5 11.1,16.5 11.1,11.5 16.1,11.5" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="17.1,14 13.5,17.6 9.9,14 13.5,10.4" fill="#ffffff"/></svg>',
     solar:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,2.2 Q15,12.7 25.2,10.4 Q15.6,14.5 20.9,23.5 Q14,15.7 7.1,23.5 Q12.4,14.5 2.8,10.4 Q13,12.7 14,2.2 Z" fill="currentColor"/><polygon points="14.0,10.4 17.4,12.9 16.1,16.9 11.9,16.9 10.6,12.9" fill="#ffffff"/></svg>',
     construct:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.8,14 19.4,23.35 8.6,23.35 3.2,14 8.6,4.65 19.4,4.65" fill="currentColor"/><polygon points="18.5,14 16.25,17.9 11.75,17.9 9.5,14 11.75,10.1 16.25,10.1" fill="#ffffff"/></svg>',
     flux:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.4,6.4 14.5,12.2 14.5,15.8 24.4,21.6 11.6,21.2 4.2,14 11.6,6.8" fill="currentColor"/><polygon points="13.8,14.0 12.7,16.3 10.1,16.9 8.1,15.3 8.1,12.7 10.1,11.1 12.7,11.7" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.4,7.2 15.5,11.5 19.9,14 15.5,16.5 25.4,20.8 5.3,19.9 5.3,8.1" fill="currentColor"/><polygon points="13.8,14.0 12.7,16.3 10.1,16.9 8.1,15.3 8.1,12.7 10.1,11.1 12.7,11.7" fill="#ffffff"/></svg>',
     pulse:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><polygon points="17.7,15.5 15.5,17.7 12.5,17.7 10.3,15.5 10.3,12.5 12.5,10.3 15.5,10.3 17.7,12.5" fill="#ffffff"/></svg>',
     tether:
@@ -7811,7 +7811,7 @@
       ctx.rotate(e.angle);
 
       if (e.kind === "seeker") {
-        // Orange 4-sided Directional Diamond + White Regular Square core
+        // Orange 4-sided Directional Diamond + Diamond-oriented Regular Square core
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(e.radius * 1.38, 0);
@@ -7823,8 +7823,8 @@
         ctx.fillStyle = palette.playerCore;
         ctx.globalAlpha = 0.92;
         ctx.save();
-        ctx.rotate(Math.PI / 4);
-        drawPolygonPath(4, e.radius * 0.36);
+        ctx.translate(e.radius * 0.06, 0);
+        drawPolygonPath(4, e.radius * 0.38);
         ctx.fill();
         ctx.restore();
       } else if (e.kind === "lancer") {
@@ -7902,25 +7902,25 @@
         ctx.fill();
         ctx.restore();
       } else if (e.kind === "coil") {
-        // Blue 7-sided Twin-Prong Coil + White Regular Heptagon core
+        // Blue 7-sided Twin-Prong Coil w/ Center Tip + White Regular Heptagon core
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.moveTo(e.radius * 1.26, -e.radius * 0.72);
-        ctx.lineTo(e.radius * 0.12, -e.radius * 0.18);
-        ctx.lineTo(e.radius * 0.12, e.radius * 0.18);
+        ctx.lineTo(e.radius * 0.16, -e.radius * 0.26);
+        ctx.lineTo(e.radius * 0.62, 0);
+        ctx.lineTo(e.radius * 0.16, e.radius * 0.26);
         ctx.lineTo(e.radius * 1.26, e.radius * 0.72);
-        ctx.lineTo(-e.radius * 0.22, e.radius * 0.84);
-        ctx.lineTo(-e.radius * 1.08, 0);
-        ctx.lineTo(-e.radius * 0.22, -e.radius * 0.84);
+        ctx.lineTo(-e.radius * 0.92, e.radius * 0.62);
+        ctx.lineTo(-e.radius * 0.92, -e.radius * 0.62);
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
         ctx.save();
-        ctx.translate(-e.radius * 0.24, 0);
-        drawPolygonPath(7, e.radius * 0.3);
+        ctx.translate(-e.radius * 0.26, 0);
+        drawPolygonPath(7, e.radius * 0.32);
         ctx.fill();
         ctx.restore();
       } else if (e.kind === "mini") {
@@ -8229,24 +8229,24 @@
       drawPolygonPath(6, player.radius * 0.44);
       ctx.fill();
     } else if (coreStyle === "flux") {
-      // Blue 7-Sided Twin-Prong Coil + White Regular Heptagon core
+      // Blue 7-Sided Twin-Prong Coil w/ Center Tip + White Regular Heptagon core
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
       ctx.beginPath();
       ctx.moveTo(player.radius * 1.26, -player.radius * 0.72);
-      ctx.lineTo(player.radius * 0.12, -player.radius * 0.18);
-      ctx.lineTo(player.radius * 0.12, player.radius * 0.18);
+      ctx.lineTo(player.radius * 0.16, -player.radius * 0.26);
+      ctx.lineTo(player.radius * 0.62, 0);
+      ctx.lineTo(player.radius * 0.16, player.radius * 0.26);
       ctx.lineTo(player.radius * 1.26, player.radius * 0.72);
-      ctx.lineTo(-player.radius * 0.22, player.radius * 0.84);
-      ctx.lineTo(-player.radius * 1.08, 0);
-      ctx.lineTo(-player.radius * 0.22, -player.radius * 0.84);
+      ctx.lineTo(-player.radius * 0.92, player.radius * 0.62);
+      ctx.lineTo(-player.radius * 0.92, -player.radius * 0.62);
       ctx.closePath();
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
       ctx.save();
-      ctx.translate(-player.radius * 0.24, 0);
-      drawPolygonPath(7, player.radius * 0.3);
+      ctx.translate(-player.radius * 0.26, 0);
+      drawPolygonPath(7, player.radius * 0.32);
       ctx.fill();
       ctx.restore();
     } else if (coreStyle === "pulse") {
@@ -8332,7 +8332,7 @@
       ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Orange BLADE: 4-Sided Directional Diamond + White Regular Square core
+      // Orange BLADE: 4-Sided Directional Diamond + Diamond-oriented Regular Square core
       ctx.rotate(player.angle);
       if (player.dashActive) ctx.scale(1.24, 0.84);
       ctx.fillStyle = styleColor;
@@ -8346,8 +8346,8 @@
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
       ctx.save();
-      ctx.rotate(Math.PI / 4);
-      drawPolygonPath(4, player.radius * 0.36);
+      ctx.translate(player.radius * 0.06, 0);
+      drawPolygonPath(4, player.radius * 0.38);
       ctx.fill();
       ctx.restore();
     }
