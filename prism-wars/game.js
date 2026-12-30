@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.52";
+  const GAME_VERSION = "v1.5.53";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -220,12 +220,12 @@
     {
       id: "construct",
       name: "SENTINEL",
-      role: "Timed Bombs",
+      role: "Proximity Mines",
       shields: 4,
-      actionLabel: "BOMB",
+      actionLabel: "MINE",
       starter: true,
       unlockHint: "",
-      desc: "4 Shields. Drops timed Bombs without dashing — lure enemies into blasts, graze to overclock drones, and unlock Hunter Drones & Turrets."
+      desc: "4 Shields. Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
     },
     {
       id: "pulse",
@@ -255,7 +255,7 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "Victory reward chassis. Tap for Blade Slash + Cannon Volley + Sentinel Bomb + Nova Blast; hold to freeze & fire Striker's Laser Beam. Drafts from every tree."
+      desc: "Victory reward chassis. Tap for Blade Slash + Cannon Volley + Sentinel Mine + Nova Blast; hold to freeze & fire Striker's Laser Beam. Drafts from every tree."
     }
   ];
 
@@ -379,13 +379,13 @@
     {
       id: "gravity_decoy",
       path: "construct",
-      title: "Gravity Bomb",
+      title: "Gravity Mine",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Your Timed Bombs pull nearby foes inward, freeze them with an EMP pulse, and detonate wider."
-          : "Massive Gravity Bombs drag packs tightly together, EMP freeze, and obliterate armored shields.",
-      footer: "Vortex Bomb"
+          ? "Your Proximity Mines pull nearby foes inward, freeze them with an EMP pulse, and detonate wider."
+          : "Massive Gravity Mines drag packs right onto the trigger, EMP freeze, and obliterate armored shields.",
+      footer: "Vortex Mine"
     },
     {
       id: "aegis_bastion",
@@ -1281,12 +1281,14 @@
   function spawnDecoy(x, y) {
     const gravLv = getLv("gravity_decoy");
     if (coreStyle !== "construct" && coreStyle !== "prime" && gravLv <= 0) return;
-    if (decoys.length >= 4) decoys.shift();
+    if (decoys.length >= 5) decoys.shift();
     decoys.push({
       x,
       y,
-      timer: 1.35,
-      maxTimer: 1.35,
+      timer: 5.0,
+      maxTimer: 5.0,
+      armTimer: 0.08,
+      triggerRadius: 20,
       blastRadius: 102 + gravLv * 32,
       gravity: gravLv > 0,
       gravityStrength: 180 + gravLv * 120,
@@ -2198,7 +2200,7 @@
       return;
     }
 
-    // 3. CONSTRUCT: Drops a Timed Taunt Bomb in place (no dash!)
+    // 3. SENTINEL: Drops an armed Proximity Mine in place (no dash!)
     if (coreStyle === "construct") {
       spawnDecoy(player.x, player.y);
       player.dashCooldownMax = getActionCooldownMax();
@@ -4835,6 +4837,7 @@
   function updateDecoys(dt) {
     for (let i = decoys.length - 1; i >= 0; i--) {
       const dc = decoys[i];
+      if (dc.armTimer > 0) dc.armTimer = Math.max(0, dc.armTimer - dt);
       dc.timer -= dt;
       dc.pulse += dt * 7;
       if (dc.gravity) {
@@ -4850,13 +4853,31 @@
           }
         }
       }
-      if (dc.timer <= 0) {
+      let triggered = false;
+      if (dc.armTimer <= 0) {
+        const triggerR = dc.triggerRadius || 20;
+        for (const e of enemies) {
+          if (e.spawnTimer > 0) continue;
+          const hitR = triggerR + e.radius;
+          if (distSq(dc.x, dc.y, e.x, e.y) <= hitR * hitR) {
+            triggered = true;
+            break;
+          }
+        }
+        if (!triggered && boss && boss.spawnTimer <= 0) {
+          const hitR = triggerR + boss.radius;
+          if (distSq(dc.x, dc.y, boss.x, boss.y) <= hitR * hitR) {
+            triggered = true;
+          }
+        }
+      }
+      if (triggered || dc.timer <= 0) {
         decoys.splice(i, 1);
         if (dc.empOnPop) {
           triggerEmpPulse(dc.x, dc.y, dc.blastRadius * 1.35);
           if (gameState !== STATE.PLAYING) return;
         }
-        blastArea(dc.x, dc.y, dc.blastRadius, palette.construct, "DECOY!", dc.gravity ? 3 : 2);
+        blastArea(dc.x, dc.y, dc.blastRadius, palette.construct, "MINE!", dc.gravity ? 3 : 2);
         if (gameState !== STATE.PLAYING) return;
       }
     }
@@ -5396,28 +5417,58 @@
       ctx.restore();
     }
 
-    // Holo Decoys
+    // Sentinel Proximity Mines
     for (const dc of decoys) {
-      const frac = dc.timer / dc.maxTimer;
+      const frac = clamp(dc.timer / Math.max(0.01, dc.maxTimer), 0, 1);
+      const armed = dc.armTimer <= 0;
+      const triggerR = dc.triggerRadius || 20;
+      const expiring = dc.timer < 0.75;
+      const blink = expiring ? 0.55 + 0.45 * Math.sin(elapsed * 32) : 1;
       ctx.save();
       ctx.translate(dc.x, dc.y);
+
+      // Subtle blast-radius preview halo
       ctx.strokeStyle = palette.construct;
-      ctx.globalAlpha = 0.28 + Math.sin(dc.pulse) * 0.14;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([6, 5]);
+      ctx.globalAlpha = (dc.gravity ? 0.14 : 0.08) * blink;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 8]);
       ctx.beginPath();
-      ctx.arc(0, 0, 26 + (1 - frac) * 14, 0, Math.PI * 2);
+      ctx.arc(0, 0, dc.blastRadius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.rotate(dc.pulse * 0.3);
-      ctx.globalAlpha = 0.82;
+      // Proximity trigger ring
       ctx.strokeStyle = palette.construct;
-      ctx.lineWidth = 2.4;
-      drawPolygonPath(4, 13);
+      ctx.globalAlpha = (armed ? 0.42 + Math.sin(dc.pulse) * 0.16 : 0.22) * blink;
+      ctx.lineWidth = 1.7;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, triggerR + (armed ? Math.sin(dc.pulse) * 1.6 : 0), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Remaining fuse arc around trigger ring
+      ctx.strokeStyle = palette.construct;
+      ctx.globalAlpha = 0.7 * blink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, triggerR + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.stroke();
+
+      // Hexagonal mine chassis + glowing armed sensor core
+      ctx.rotate(dc.pulse * (expiring ? 0.55 : 0.22));
+      ctx.globalAlpha = 0.9 * blink;
+      ctx.strokeStyle = palette.construct;
+      ctx.lineWidth = 2.3;
+      drawPolygonPath(6, 12);
       ctx.stroke();
       ctx.fillStyle = palette.construct;
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = 0.34 * blink;
+      ctx.fill();
+      ctx.fillStyle = armed ? palette.playerCore : palette.construct;
+      ctx.globalAlpha = armed ? 0.95 * blink : 0.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
