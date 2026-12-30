@@ -81,6 +81,12 @@
       </div>
 
       <div class="hud-right">
+        <button id="unlockAllBtn" class="icon-btn dev-btn" type="button" title="Unlock All Classes (U) — localhost only" aria-label="Toggle unlock all classes" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+          </svg>
+        </button>
         <button id="invulnBtn" class="icon-btn dev-btn" type="button" title="Toggle Invulnerability (I) — localhost only" aria-label="Toggle invulnerability" aria-pressed="false" hidden>
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z" />
@@ -118,12 +124,15 @@
 
     <!-- Start Overlay -->
     <section id="startOverlay" class="overlay active" aria-labelledby="gameTitle">
-      <div class="card start-card">
+      <div class="card start-card class-start-card">
         <div class="brand-mark" aria-hidden="true">
           <span class="diamond-outer"></span>
           <span class="diamond-inner"></span>
         </div>
         <h1 id="gameTitle" class="title">PRISM DASH</h1>
+
+        <div id="classGrid" class="class-grid" role="radiogroup" aria-label="Select Prism Class"></div>
+        <div id="classDetail" class="class-detail"></div>
 
         <div class="actions">
           <button id="playBtn" class="btn primary" type="button">
@@ -133,7 +142,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version hidden>v1.4.0</span>
+        <span class="version-tag" data-version hidden>v1.5.0</span>
       </div>
     </section>
 
@@ -145,9 +154,10 @@
         <div class="actions stack">
           <button id="resumeBtn" class="btn primary" type="button">RESUME</button>
           <button id="restartFromPauseBtn" class="btn ghost" type="button">RESTART RUN</button>
+          <button id="changeClassPauseBtn" class="btn ghost" type="button">CHANGE CLASS</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version hidden>v1.4.0</span>
+        <span class="version-tag" data-version hidden>v1.5.0</span>
       </div>
     </section>
 
@@ -200,6 +210,7 @@
 
         <div class="actions">
           <button id="retryBtn" class="btn primary" type="button">PLAY AGAIN</button>
+          <button id="changeClassOverBtn" class="btn ghost" type="button">CLASSES</button>
           <button id="shareBtn" class="btn ghost" type="button">COPY SCORE</button>
         </div>
 
@@ -210,7 +221,13 @@
     <!-- Transient Stage Banner -->
     <div id="stageBanner" class="stage-banner" hidden>
       <span id="stageBannerEyebrow" class="stage-banner-eyebrow">STAGE 1</span>
-      <span id="stageBannerTitle" class="stage-banner-title">SHATTER 8</span>
+      <span id="stageBannerTitle" class="stage-banner-title">6</span>
+    </div>
+
+    <!-- Class Unlock Toast -->
+    <div id="unlockToast" class="unlock-toast" hidden>
+      <span class="unlock-toast-eyebrow">CLASS UNLOCKED</span>
+      <span id="unlockToastName" class="unlock-toast-name">PULSE</span>
     </div>
 
     <!-- Mobile Dash Button (visible on touch devices during active play) -->

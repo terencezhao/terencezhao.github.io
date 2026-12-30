@@ -6,11 +6,12 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.4.0";
+  const GAME_VERSION = "v1.5.0";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
   let debugInvuln = false;
+  let debugUnlockAll = false;
 
   if (IS_LOCALHOST) {
     document.querySelectorAll("[data-version]").forEach((el) => {
@@ -34,6 +35,7 @@
   const comboMultEl = document.getElementById("comboMult");
   const comboLabelEl = document.getElementById("comboLabel");
   const comboBarEl = document.getElementById("comboBar");
+  const unlockAllBtn = document.getElementById("unlockAllBtn");
   const invulnBtn = document.getElementById("invulnBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const themeBtn = document.getElementById("themeBtn");
@@ -43,6 +45,8 @@
   const soundOnIcon = document.getElementById("soundOnIcon");
   const soundOffIcon = document.getElementById("soundOffIcon");
   const startOverlay = document.getElementById("startOverlay");
+  const classGridEl = document.getElementById("classGrid");
+  const classDetailEl = document.getElementById("classDetail");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const upgradeOverlay = document.getElementById("upgradeOverlay");
   const upgradeModalEl = upgradeOverlay.querySelector(".upgrade-modal");
@@ -57,7 +61,9 @@
   const playBtn = document.getElementById("playBtn");
   const resumeBtn = document.getElementById("resumeBtn");
   const restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
+  const changeClassPauseBtn = document.getElementById("changeClassPauseBtn");
   const retryBtn = document.getElementById("retryBtn");
+  const changeClassOverBtn = document.getElementById("changeClassOverBtn");
   const shareBtn = document.getElementById("shareBtn");
   const newBestBadge = document.getElementById("newBestBadge");
   const finalScoreEl = document.getElementById("finalScore");
@@ -73,6 +79,8 @@
   const stageBannerEl = document.getElementById("stageBanner");
   const stageBannerEyebrowEl = document.getElementById("stageBannerEyebrow");
   const stageBannerTitleEl = document.getElementById("stageBannerTitle");
+  const unlockToastEl = document.getElementById("unlockToast");
+  const unlockToastNameEl = document.getElementById("unlockToastName");
 
   const DASH_RING_CIRCUMFERENCE = 251.33;
   const audio = window.PrismAudio;
@@ -155,57 +163,101 @@
     GAMEOVER: "gameover"
   };
 
-  // Path metadata & SVG icons
+  // Path metadata & SVG ship/ability icons
   const PATH_META = {
     blade: { label: "BLADE", cssVar: "var(--accent)" },
     cannon: { label: "CANNON", cssVar: "var(--gold)" },
     construct: { label: "CONSTRUCT", cssVar: "var(--teal)" },
+    pulse: { label: "PULSE", cssVar: "var(--violet)" },
+    tether: { label: "TETHER", cssVar: "var(--coral)" },
+    prime: { label: "PRIME", cssVar: "var(--gold)" },
     core: { label: "CORE", cssVar: "var(--violet)" }
   };
 
   const ICONS = {
     blade:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 12 12 22 2 12 12 2"/><polygon points="12 7 17 12 12 17 7 12 12 7" fill="currentColor" stroke="none"/></svg>',
     cannon:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><path d="m19 5-3 3M8 16l-3 3"/></svg>',
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="21 12 5 4 9 12 5 20 21 12"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg>',
     construct:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><circle cx="12" cy="12" r="2.5"/></svg>',
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg>',
+    pulse:
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>',
+    tether:
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polygon points="5 16 8 19 5 22 2 19" fill="currentColor" stroke="none"/><polygon points="19 2 22 5 19 8 16 5" fill="currentColor" stroke="none"/></svg>',
+    prime:
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/></svg>',
     core:
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>'
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
+    lock:
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
-  // Stage 5 Core Styles — each establishes a distinct playstyle
-  const CORE_STYLES = [
+  // 6 Playable Prism Classes (3 Starters + 3 Unlockables)
+  const CLASSES = [
     {
-      id: "style_blade",
-      styleKey: "blade",
-      path: "blade",
-      title: "Phase Blade",
-      badge: "HIGH-RISK MELEE",
-      desc: "Supercharges Dash into a fast, wide plasma cleave (+48% width, +28% reach) that slices bullets and breaks 2 shields.",
-      footer: "Fast & Risky Dash"
+      id: "blade",
+      name: "BLADE",
+      role: "Melee Dash",
+      shields: 3,
+      actionLabel: "DASH",
+      starter: true,
+      unlockHint: "",
+      desc: "Fast, wide plasma cleave Dash that slices boss bullets and cracks 2 shields. Instant reset on shatter — whiffing leaves you exposed in melee."
     },
     {
-      id: "style_cannon",
-      styleKey: "cannon",
-      path: "cannon",
-      title: "Prism Cannon",
-      badge: "RANGED KITING",
-      desc: "Fires auto-locking long-range Prism Shots while you kite away safely, with +12% move speed and a quick recoil hop.",
-      footer: "Safe-Distance Artillery"
+      id: "cannon",
+      name: "CANNON",
+      role: "Glass Artillery",
+      shields: 2,
+      actionLabel: "FIRE",
+      starter: true,
+      unlockHint: "",
+      desc: "Fragile 2-shield kiter with auto-locking ranged Prism Shots (+13% speed) and a brief invulnerable recoil hop. Evolves into spread & homing missiles."
     },
     {
-      id: "style_construct",
-      styleKey: "construct",
-      path: "construct",
-      title: "Construct Core",
-      badge: "DEFENSIVE SWARM",
-      desc: "Deploys 2 autonomous Hunter Drones. Phase Shift drops a Taunt Decoy; grazing foes overclocks your drones.",
-      footer: "Dodge & Command"
+      id: "construct",
+      name: "CONSTRUCT",
+      role: "Drone Swarm",
+      shields: 4,
+      actionLabel: "SHIFT",
+      starter: true,
+      unlockHint: "",
+      desc: "4 Shields and 2 autonomous Hunter Drones. Phase Shift deals zero direct damage (drops a Taunt Decoy instead) — graze enemies to overclock your Drones."
+    },
+    {
+      id: "pulse",
+      name: "PULSE",
+      role: "Shockwave Nova",
+      shields: 3,
+      actionLabel: "NOVA",
+      starter: false,
+      unlockHint: "Defeat Stage 10 Boss",
+      desc: "Close-quarters shockwave brawler. Unleashes an expanding Nova ring that shatters nearby packs and reflects Boss bullets back as lethal bolts."
+    },
+    {
+      id: "tether",
+      name: "TETHER",
+      role: "Blink Wire",
+      shields: 2,
+      actionLabel: "BLINK",
+      starter: false,
+      unlockHint: "Reach ×10 Chain",
+      desc: "Fragile 2-shield assassin. Instant Blink leaves a razor Laser Tether slicing every foe and boss between your start and landing points."
+    },
+    {
+      id: "prime",
+      name: "PRISM PRIME",
+      role: "Apex Hybrid",
+      shields: 3,
+      actionLabel: "PRIME",
+      starter: false,
+      unlockHint: "Beat Stage 25",
+      desc: "Victory reward chassis. Combines Phase Cleave Dash, 1 Hunter Drone, and auto-bolt bursts — and drafts evolutions from EVERY class tree."
     }
   ];
 
-  // Archetype-Specific Mechanic Upgrades (drafted every 5 stages: Stage 10, 15, 20)
+  // Archetype-Specific Mechanic Upgrades (drafted every 5 stages: Stage 5, 10, 15, 20)
   const UPGRADE_CATALOG = [
     // ---- PHASE BLADE (Aggressive Dash Mastery) ----
     {
@@ -345,6 +397,98 @@
       footer: "Defensive Aura"
     },
 
+    // ---- PULSE (Close-Quarters Shockwave Brawler) ----
+    {
+      id: "pulse_echo",
+      path: "pulse",
+      title: "Resonance Echo",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Every Nova unleashes a second wider after-pulse (+45% radius) 0.28s later."
+          : "Double resonance echo with a massive +70% shockwave that obliterates armored packs.",
+      footer: "Double Shockwave"
+    },
+    {
+      id: "pulse_pull",
+      path: "pulse",
+      title: "Singularity Pull",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Unleashing Nova drags nearby enemies inward before detonating so you wipe clusters cleanly."
+          : "Wide gravitational pull yanks distant foes straight into your shockwave core.",
+      footer: "Gravity Vortex"
+    },
+    {
+      id: "pulse_shards",
+      path: "pulse",
+      title: "Reflective Surge",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Every Nova launches 4 homing Prism Shards outward and resets Nova cooldown on multi-shatter."
+          : "Launches 8 radial homing Prism Shards per Nova and trims cooldown on every hit.",
+      footer: "Radial Shards"
+    },
+    {
+      id: "pulse_flare",
+      path: "pulse",
+      title: "Solar Flare",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Leaves a burning plasma ring around your Nova perimeter for 1.6s that shatters crossing foes."
+          : "Longer 2.4s Solar Ring that burns bosses and cracks armored shields on contact.",
+      footer: "Plasma Perimeter"
+    },
+
+    // ---- TETHER (High-Skill Blink Laser Assassin) ----
+    {
+      id: "tether_arc",
+      path: "tether",
+      title: "Arc Lightning",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Laser Tethers crackle with wide electric arcs (+30px slice width) cracking 2 shields at once."
+          : "Supercharged +52px Arc Tether that stuns nearby threats and tears through Boss armor.",
+      footer: "Wide Electric Wire"
+    },
+    {
+      id: "tether_tri",
+      path: "tether",
+      title: "Prism Triangle",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Anchors your last Blink — chaining 2 Blinks closes a Laser Triangle that detonates inside."
+          : "Massive Prism Triangle detonation with wide shatter blast and Boss bonus damage.",
+      footer: "Geometric Execution"
+    },
+    {
+      id: "tether_snap",
+      path: "tether",
+      title: "Phase Snapback",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "After blinking, a delayed shockwave surges back along the Tether for a double strike."
+          : "Explosive Snapback pulse surges back along the wire, shattering armored elites and Bosses.",
+      footer: "Double-Strike Wire"
+    },
+    {
+      id: "tether_reach",
+      path: "tether",
+      title: "Quantum Reach",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "+35% Blink distance, faster cooldown, and Laser Tethers erase all Boss bullets they touch."
+          : "+65% Blink reach across the arena with razor-fast cooldown and bullet slicing.",
+      footer: "Long-Range Blink"
+    },
+
     // ---- UNIVERSAL DEFENSIVE WILDCARD ----
     {
       id: "aegis",
@@ -377,7 +521,8 @@
   let stageQuota = 6;
   let stageClearTimer = 0;
   let bannerTimer = 0;
-  let coreStyle = null; // null | 'blade' | 'cannon' | 'construct'
+  let coreStyle = loadSelectedClass(); // Selected class from Start screen!
+  let unlockedClasses = loadUnlockedClasses();
   let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
   let decoyCooldown = 0;
@@ -386,6 +531,11 @@
   let bladeSurgeTimer = 0;
   let bastionPulseTimer = 0;
   let cannonLockTarget = null;
+  let unlockToastTimer = 0;
+  let lastBlinkAnchor = null;
+  let tethers = [];
+  let flares = [];
+  let pendingNovas = [];
 
   let shatteredCount = 0;
   let grazeCount = 0;
@@ -475,29 +625,95 @@
   let ripples = [];
   let attractShapes = [];
 
-  // ---------- Helpers for Build Stats ----------
+  // ---------- Helpers for Class & Build Stats ----------
+  function getClassDef(id = coreStyle) {
+    return CLASSES.find((c) => c.id === id) || CLASSES[0];
+  }
+
+  function loadUnlockedClasses() {
+    const base = new Set(["blade", "cannon", "construct"]);
+    try {
+      const raw = localStorage.getItem("prism_dash_unlocks");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) parsed.forEach((id) => base.add(id));
+      }
+    } catch {
+      // ignore
+    }
+    return base;
+  }
+
+  function saveUnlockedClasses() {
+    try {
+      localStorage.setItem("prism_dash_unlocks", JSON.stringify(Array.from(unlockedClasses)));
+    } catch {
+      // ignore
+    }
+  }
+
+  function isClassUnlocked(id) {
+    if (debugUnlockAll && IS_LOCALHOST) return true;
+    return unlockedClasses.has(id);
+  }
+
+  function loadSelectedClass() {
+    try {
+      const saved = localStorage.getItem("prism_dash_class");
+      if (saved && CLASSES.some((c) => c.id === saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return "blade";
+  }
+
+  function saveSelectedClass(id) {
+    try {
+      localStorage.setItem("prism_dash_class", id);
+    } catch {
+      // ignore
+    }
+  }
+
+  function unlockClass(id) {
+    if (unlockedClasses.has(id)) return;
+    const def = getClassDef(id);
+    if (!def) return;
+    unlockedClasses.add(id);
+    saveUnlockedClasses();
+    if (unlockToastEl && unlockToastNameEl) {
+      unlockToastNameEl.textContent = def.name;
+      unlockToastEl.hidden = false;
+      unlockToastTimer = 3.4;
+    }
+    audio.playStageClear();
+    renderClassSelector();
+  }
+
   function getLv(id) {
     return upgrades[id] || 0;
   }
 
   function getStyleName() {
-    if (coreStyle === "blade") return "Phase Blade";
-    if (coreStyle === "cannon") return "Prism Cannon";
-    if (coreStyle === "construct") return "Construct Core";
-    return "Base Prism";
+    return getClassDef(coreStyle).name;
   }
 
   function getActionCooldownMax() {
     if (coreStyle === "cannon") return 0.34;
     if (coreStyle === "blade") return 0.72;
-    if (coreStyle === "construct") return 0.78;
-    return 0.86;
+    if (coreStyle === "construct") return 0.76;
+    if (coreStyle === "pulse") return 0.82;
+    if (coreStyle === "tether") return Math.max(0.46, 0.74 - getLv("tether_reach") * 0.12);
+    if (coreStyle === "prime") return 0.64;
+    return 0.76;
   }
 
   function getMoveMaxSpeed() {
     let base = 480;
-    if (coreStyle === "cannon") base = 540; // Agile kiting speed
-    if (coreStyle === "construct") base = 525; // Nimble defensive weaving
+    if (coreStyle === "cannon") base = 545;
+    if (coreStyle === "construct") base = 525;
+    if (coreStyle === "tether") base = 535;
+    if (coreStyle === "prime") base = 520;
     if (bladeSurgeTimer > 0) base *= 1.24;
     return base;
   }
@@ -507,11 +723,12 @@
   }
 
   function getShatterHitRadius() {
-    return coreStyle === "blade" ? 40 : 26;
+    if (coreStyle === "blade" || coreStyle === "prime") return 40;
+    return 26;
   }
 
   function getDashDuration() {
-    if (coreStyle === "blade") return 0.172;
+    if (coreStyle === "blade" || coreStyle === "prime") return 0.172;
     if (coreStyle === "construct") return 0.125;
     return 0.135;
   }
@@ -578,6 +795,61 @@
   }
   syncInvulnUI();
 
+  function syncUnlockAllUI() {
+    if (!unlockAllBtn) return;
+    unlockAllBtn.hidden = !IS_LOCALHOST;
+    unlockAllBtn.classList.toggle("active", debugUnlockAll);
+    unlockAllBtn.setAttribute("aria-pressed", debugUnlockAll ? "true" : "false");
+    unlockAllBtn.title = debugUnlockAll
+      ? "All Classes Unlocked: ON (U) — localhost only"
+      : "Unlock All Classes (U) — localhost only";
+  }
+  syncUnlockAllUI();
+
+  function renderClassSelector() {
+    if (!classGridEl || !classDetailEl) return;
+    if (!isClassUnlocked(coreStyle)) coreStyle = "blade";
+
+    classGridEl.innerHTML = CLASSES.map((cls) => {
+      const unlocked = isClassUnlocked(cls.id);
+      const selected = unlocked && coreStyle === cls.id;
+      const meta = PATH_META[cls.id] || PATH_META.blade;
+      const icon = unlocked ? ICONS[cls.id] || ICONS.blade : ICONS.lock;
+      const pips = unlocked
+        ? `<div class="class-card-pips">${Array.from({ length: cls.shields })
+            .map(() => '<span class="mini-pip"></span>')
+            .join("")}</div>`
+        : "";
+      return `
+        <button
+          type="button"
+          class="class-card${selected ? " selected" : ""}${unlocked ? "" : " locked"}"
+          data-class-id="${cls.id}"
+          style="--class-accent: ${meta.cssVar}"
+          role="radio"
+          aria-checked="${selected ? "true" : "false"}"
+        >
+          <span class="class-card-icon">${icon}</span>
+          <span class="class-card-name">${cls.name}</span>
+          <span class="class-card-role">${unlocked ? cls.role : cls.unlockHint}</span>
+          ${pips}
+        </button>
+      `;
+    }).join("");
+
+    const active = getClassDef(coreStyle);
+    const meta = PATH_META[active.id] || PATH_META.blade;
+    classDetailEl.style.setProperty("--class-accent", meta.cssVar);
+    classDetailEl.innerHTML = `
+      <div class="class-detail-head">
+        <span class="class-detail-name">${active.name} · ${active.role.toUpperCase()}</span>
+        <span class="class-detail-stat">${active.shields} SHIELDS · ${active.actionLabel}</span>
+      </div>
+      <div class="class-detail-desc">${active.desc}</div>
+    `;
+  }
+  renderClassSelector();
+
   function formatNumber(n) {
     return Math.floor(n).toLocaleString("en-US");
   }
@@ -618,7 +890,7 @@
 
   function syncMobileActionLabel() {
     if (mobileDashLabel) {
-      mobileDashLabel.textContent = coreStyle === "cannon" ? "FIRE" : "DASH";
+      mobileDashLabel.textContent = getClassDef(coreStyle).actionLabel || "DASH";
     }
   }
 
@@ -754,6 +1026,7 @@
   function bumpCombo(amount = 1, label = "FLOW") {
     combo = Math.min(MAX_COMBO, combo + amount);
     if (combo > maxCombo) maxCombo = combo;
+    if (combo >= 10) unlockClass("tether");
     comboTimer = getComboDuration();
     comboLabelEl.textContent = label;
     comboHudEl.hidden = false;
@@ -782,8 +1055,9 @@
 
   // ---------- Roguelite Build Entities (Drones, Decoys, Pylons, Bolts/Missiles) ----------
   function syncDroneCount() {
-    const desired =
-      (coreStyle === "construct" ? 2 : 0) + getLv("drone_swarm") * 2;
+    const base =
+      coreStyle === "construct" ? 2 : coreStyle === "prime" ? 1 : 0;
+    const desired = base + getLv("drone_swarm") * 2;
     while (drones.length < desired) {
       drones.push({
         angleOffset: (drones.length / Math.max(1, desired)) * Math.PI * 2,
@@ -1341,6 +1615,125 @@
     tryExecuteAction();
   }
 
+  function executePulseNova(x, y, radius, isEcho = false) {
+    const pullLv = getLv("pulse_pull");
+    const shardsLv = getLv("pulse_shards");
+    const flareLv = getLv("pulse_flare");
+
+    if (!isEcho && pullLv > 0) {
+      const pullR = radius * (1.55 + pullLv * 0.35);
+      for (const e of enemies) {
+        if (e.spawnTimer > 0) continue;
+        const dx = x - e.x;
+        const dy = y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < pullR && d > 18) {
+          const pullDist = Math.min(d - 16, 70 + pullLv * 38);
+          e.x += (dx / d) * pullDist;
+          e.y += (dy / d) * pullDist;
+        }
+      }
+    }
+
+    // Reflect Boss bullets right back as lethal player bolts!
+    for (let i = bossBullets.length - 1; i >= 0; i--) {
+      const bb = bossBullets[i];
+      if (distSq(x, y, bb.x, bb.y) <= (radius + bb.radius) ** 2) {
+        const refA = boss
+          ? Math.atan2(boss.y - bb.y, boss.x - bb.x)
+          : Math.atan2(bb.y - y, bb.x - x);
+        spawnBolt(bb.x, bb.y, refA, {
+          speed: 880,
+          radius: 7,
+          pierce: 2,
+          bounces: 0,
+          damage: 1.6,
+          homing: true,
+          color: palette.splitter
+        });
+        bossBullets.splice(i, 1);
+      }
+    }
+
+    const beforeHits = shatteredCount;
+    blastArea(x, y, radius, palette.splitter, isEcho ? "ECHO!" : "NOVA!", isEcho ? 2 : 2);
+    if (gameState !== STATE.PLAYING) return;
+
+    const killsThisPulse = shatteredCount - beforeHits;
+    if (!isEcho && shardsLv > 0) {
+      const count = shardsLv * 4;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + elapsed;
+        spawnBolt(x + Math.cos(a) * 16, y + Math.sin(a) * 16, a, {
+          speed: 740,
+          radius: 5.5,
+          pierce: 1,
+          bounces: 0,
+          damage: 1,
+          homing: true,
+          color: palette.splitter
+        });
+      }
+      if (killsThisPulse >= 2) {
+        player.dashCooldown = 0;
+        player.readyFlash = 0.25;
+      }
+    } else if (!isEcho && killsThisPulse >= 2) {
+      player.dashCooldown = Math.max(0, player.dashCooldown * 0.45);
+    }
+
+    if (!isEcho && flareLv > 0) {
+      flares.push({
+        x,
+        y,
+        radius,
+        timer: 1.4 + flareLv * 0.6,
+        maxTimer: 1.4 + flareLv * 0.6,
+        tickCd: 0.22
+      });
+    }
+  }
+
+  function sliceAlongSegment(x1, y1, x2, y2, widthR, damage, label = "TETHER") {
+    const snap = enemies.slice();
+    let hitAny = false;
+    for (let i = 0; i < snap.length; i++) {
+      if (gameState !== STATE.PLAYING) return hitAny;
+      const e = snap[i];
+      if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+      const hitR = e.radius + widthR;
+      if (pointToSegmentDistSq(e.x, e.y, x1, y1, x2, y2) <= hitR * hitR) {
+        hitAny = true;
+        hitEnemy(e, {
+          fromDash: false,
+          resetCooldown: true,
+          damage,
+          sourceX: (x1 + x2) * 0.5,
+          sourceY: (y1 + y2) * 0.5,
+          label
+        });
+        if (gameState !== STATE.PLAYING) return hitAny;
+      }
+    }
+    if (boss && boss.spawnTimer <= 0) {
+      const hitR = boss.radius + widthR;
+      if (pointToSegmentDistSq(boss.x, boss.y, x1, y1, x2, y2) <= hitR * hitR) {
+        hitAny = true;
+        damageBoss(damage + 0.5, boss.x, boss.y, label);
+      }
+    }
+    if (getLv("tether_reach") > 0) {
+      for (let i = bossBullets.length - 1; i >= 0; i--) {
+        const bb = bossBullets[i];
+        if (pointToSegmentDistSq(bb.x, bb.y, x1, y1, x2, y2) <= (widthR + bb.radius) ** 2) {
+          spawnSparks(bb.x, bb.y, palette.seeker, 4);
+          bossBullets.splice(i, 1);
+        }
+      }
+    }
+    return hitAny;
+  }
+
   function tryExecuteAction() {
     if (player.dashActive || player.dashCooldown > 0) return;
 
@@ -1348,7 +1741,7 @@
     let aimAngle = Math.atan2(dy, dx);
     dashBufferTimer = 0;
 
-    // PRISM CANNON STYLE: Smart auto-lock artillery so you can kite AWAY safely while firing!
+    // 1. PRISM CANNON: Auto-lock kiting artillery + compact recoil micro-phase
     if (coreStyle === "cannon") {
       const target = findNearestTarget(player.x, player.y, 640);
       cannonLockTarget = target;
@@ -1359,7 +1752,6 @@
       fireCannonVolley(player.x, player.y, aimAngle);
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
-      // Compact recoil micro-phase away from locked threat (brief invulnerability to dodge lasers!)
       player.invulnTimer = Math.max(player.invulnTimer, 0.17);
       const rx = Math.cos(aimAngle);
       const ry = Math.sin(aimAngle);
@@ -1371,7 +1763,102 @@
       return;
     }
 
-    // PHASE DASH (Base, Phase Blade = fast aggressive cleave, Construct = defensive phase shift)
+    // 2. PULSE: Expanding Shockwave Nova + bullet reflection
+    if (coreStyle === "pulse") {
+      const baseR = 132;
+      player.dashCooldownMax = getActionCooldownMax();
+      player.dashCooldown = player.dashCooldownMax;
+      player.invulnTimer = Math.max(player.invulnTimer, 0.28);
+      audio.playEmp();
+      executePulseNova(player.x, player.y, baseR, false);
+      if (gameState !== STATE.PLAYING) return;
+      const echoLv = getLv("pulse_echo");
+      if (echoLv > 0) {
+        pendingNovas.push({
+          x: player.x,
+          y: player.y,
+          radius: baseR * (1.35 + echoLv * 0.2),
+          timer: 0.28
+        });
+      }
+      return;
+    }
+
+    // 3. TETHER: Instant Blink Teleport + slicing Laser Tether!
+    if (coreStyle === "tether") {
+      const reachLv = getLv("tether_reach");
+      const arcLv = getLv("tether_arc");
+      const triLv = getLv("tether_tri");
+      const snapLv = getLv("tether_snap");
+      const blinkDist = 265 * (1 + reachLv * 0.34);
+      const ox = player.x;
+      const oy = player.y;
+      const nx = clamp(ox + dx * blinkDist, 24, width - 24);
+      const ny = clamp(oy + dy * blinkDist, 24, height - 24);
+
+      player.angle = aimAngle;
+      player.prevX = ox;
+      player.prevY = oy;
+      player.x = nx;
+      player.y = ny;
+      player.vx = dx * 240;
+      player.vy = dy * 240;
+      player.invulnTimer = Math.max(player.invulnTimer, 0.24);
+      player.dashCooldownMax = getActionCooldownMax();
+      player.dashCooldown = player.dashCooldownMax;
+
+      audio.playDash();
+      addRing(ox, oy, palette.seeker, 44, 2);
+      addRing(nx, ny, palette.seeker, 54, 2.2);
+      addRipple(nx, ny, palette.seeker, 180, 10);
+
+      const sliceWidth = 18 + arcLv * 24;
+      const wireDmg = 1 + arcLv;
+      const hit = sliceAlongSegment(ox, oy, nx, ny, sliceWidth, wireDmg, "TETHER!");
+      if (hit) {
+        player.dashCooldown = 0;
+        player.readyFlash = 0.22;
+      }
+
+      tethers.push({
+        x1: ox,
+        y1: oy,
+        x2: nx,
+        y2: ny,
+        width: sliceWidth,
+        damage: wireDmg,
+        timer: 0.72,
+        maxTimer: 0.72,
+        snapPending: snapLv > 0,
+        snapTimer: 0.3
+      });
+
+      // Prism Triangle execution when chaining 2 Blinks!
+      if (triLv > 0 && lastBlinkAnchor && elapsed - lastBlinkAnchor.time < 2.6) {
+        const cx = (lastBlinkAnchor.x + ox + nx) / 3;
+        const cy = (lastBlinkAnchor.y + oy + ny) / 3;
+        const triR = Math.min(240, Math.max(115, Math.hypot(nx - lastBlinkAnchor.x, ny - lastBlinkAnchor.y) * 0.55 + triLv * 30));
+        tethers.push({
+          x1: lastBlinkAnchor.x,
+          y1: lastBlinkAnchor.y,
+          x2: nx,
+          y2: ny,
+          width: sliceWidth,
+          damage: wireDmg,
+          timer: 0.55,
+          maxTimer: 0.55,
+          snapPending: false,
+          snapTimer: 0
+        });
+        blastArea(cx, cy, triR, palette.seeker, "TRIANGLE!", 2 + triLv);
+        lastBlinkAnchor = null;
+      } else if (triLv > 0) {
+        lastBlinkAnchor = { x: ox, y: oy, time: elapsed };
+      }
+      return;
+    }
+
+    // 4. PHASE DASH (Blade = aggressive cleave, Construct = pure defensive shift, Prime = hybrid!)
     player.angle = aimAngle;
     player.dashDirX = dx;
     player.dashDirY = dy;
@@ -1383,19 +1870,22 @@
     player.dashHitCount = 0;
     player.dashReboundsLeft = getLv("ricochet_dash");
     player.aftershockTick = 0;
-    // Construct Phase Shift grants extra defensive invulnerability grace
     player.invulnTimer =
-      player.dashDuration + (coreStyle === "construct" ? 0.22 : 0.095);
+      player.dashDuration + (coreStyle === "construct" ? 0.24 : 0.095);
 
     audio.playDash();
     const dashColor =
-      coreStyle === "construct" ? palette.construct : palette.player;
-    addRing(player.x, player.y, dashColor, coreStyle === "blade" ? 72 : 52, 2.4);
+      coreStyle === "construct"
+        ? palette.construct
+        : coreStyle === "prime"
+          ? palette.mote
+          : palette.player;
+    addRing(player.x, player.y, dashColor, coreStyle === "blade" || coreStyle === "prime" ? 72 : 52, 2.4);
     addRipple(player.x, player.y, dashColor, 190, 11);
     spawnSparks(player.x, player.y, dashColor, 7);
 
-    // Construct Core: Phase Shift leaves a Taunt Decoy behind you & gently pushes close threats
-    if (coreStyle === "construct") {
+    // Construct Core: pure defensive Phase Shift drops a Taunt Decoy & pushes close threats back
+    if (coreStyle === "construct" || (coreStyle === "prime" && getLv("gravity_decoy") > 0)) {
       spawnDecoy(player.x, player.y);
       for (const e of enemies) {
         if (e.spawnTimer > 0) continue;
@@ -1406,6 +1896,18 @@
           e.vx += (ex / d) * 200;
           e.vy += (ey / d) * 200;
         }
+      }
+    }
+
+    // Prism Prime hybrid bonus: launches auto-aimed bolts on Dash!
+    if (coreStyle === "prime") {
+      const target = findNearestTarget(player.x, player.y, 580);
+      const boltAngle = target
+        ? Math.atan2(target.y - player.y, target.x - player.x)
+        : aimAngle;
+      fireCannonVolley(player.x, player.y, boltAngle);
+      if (getLv("pulse_echo") > 0 || getLv("pulse_pull") > 0 || getLv("pulse_shards") > 0 || getLv("pulse_flare") > 0) {
+        executePulseNova(player.x, player.y, 115, false);
       }
     }
   }
@@ -1662,6 +2164,11 @@
         addFloater(player.x, player.y - 34, "+1 SHIELD RESTORED", palette.player, 1.12);
       }
 
+      // Unlock PULSE class upon conquering the Stage 10 Boss!
+      if (stage >= 10) {
+        unlockClass("pulse");
+      }
+
       beginStageClear();
     }
   }
@@ -1681,6 +2188,10 @@
     bossBullets = [];
     beams = [];
     mines = [];
+    tethers = [];
+    flares = [];
+    pendingNovas = [];
+    lastBlinkAnchor = null;
     enemies = [];
 
     spawnTimer = stage === 1 ? 0.9 : 0.65;
@@ -1751,58 +2262,46 @@
     beams = [];
     bossBullets = [];
     mines = [];
+    tethers = [];
+    flares = [];
+    pendingNovas = [];
+    lastBlinkAnchor = null;
 
     const bannerTitle = isFinalClear
       ? "VICTORY!"
-      : stage === 5
-        ? "CHOOSE CORE STYLE"
-        : hasDraft
-          ? "MECHANIC UPGRADE"
-          : "CLEAR";
+      : hasDraft
+        ? "MECHANIC UPGRADE"
+        : "CLEAR";
     showStageBanner(
       isFinalClear ? "ALL 25 STAGES CLEARED" : `STAGE ${stage}`,
       bannerTitle,
-      hasDraft && stage > 5
+      hasDraft
     );
   }
 
   function rollUpgradeDraft() {
-    // Stage 5 Clear: Core Style milestone after mastering all 5 foundation stages!
-    if (stage === 5 && !coreStyle) {
-      return {
-        tier: "style",
-        options: CORE_STYLES.map((s) => ({
-          kind: "style",
-          id: s.id,
-          styleKey: s.styleKey,
-          path: s.path,
-          title: s.title,
-          badge: s.badge,
-          desc: s.desc,
-          footer: s.footer
-        }))
-      };
-    }
-
     const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
 
-    // Stages 10, 15, 20 (Boss Clears): 3 Archetype-Tailored Major Mechanic Upgrades!
-    const pathEligible = UPGRADE_CATALOG.filter(
-      (u) => u.path === coreStyle && getLv(u.id) < u.maxLevel
-    );
+    // Stages 5, 10, 15, 20: 4 Major Mechanic Evolution Drafts tailored to your chosen Class!
+    // Prism Prime drafts cross-class mechanics from ALL 5 class trees!
+    const pathEligible = UPGRADE_CATALOG.filter((u) => {
+      if (getLv(u.id) >= u.maxLevel) return false;
+      if (coreStyle === "prime") return u.path !== "core";
+      return u.path === coreStyle;
+    });
     const universalEligible = UPGRADE_CATALOG.filter(
       (u) => u.path === "core" && getLv(u.id) < u.maxLevel
     );
 
-    // Prefer brand-new mechanics first at Stage 10, then blend Tier-2 evolutions + new mechanics at 15 & 20
     const unownedPath = shuffle(pathEligible.filter((u) => getLv(u.id) === 0));
     const ownedPath = shuffle(pathEligible.filter((u) => getLv(u.id) > 0));
     const picks = [];
 
-    if (stage === 10) {
+    if (stage === 5) {
+      // First draft always offers 3 brand-new Lv.1 mechanics for your Class!
       while (picks.length < 3 && unownedPath.length > 0) picks.push(unownedPath.shift());
     } else {
-      // Offer at least 1 Tier-2 evolution if owned + remaining new path mechanics + optional Aegis Plating
+      // Later drafts offer at least 1 Lv.2 Evolution if owned + new mechanics + optional Aegis Plating
       if (ownedPath.length > 0) picks.push(ownedPath.shift());
       const rest = shuffle([...unownedPath, ...ownedPath, ...universalEligible]);
       while (picks.length < 3 && rest.length > 0) picks.push(rest.shift());
@@ -1854,19 +2353,16 @@
       upgradeModalEl.classList.add("major");
     }
 
-    if (draft.tier === "style") {
-      upgradeEyebrowEl.textContent = `STAGE 5 CLEAR · CORE ARCHETYPE`;
-      upgradeTitleEl.textContent = "CHOOSE YOUR PLAYSTYLE";
-      upgradeSubEl.textContent = "Mechanic upgrades unlock every 5 stages after each Boss.";
-    } else {
-      const milestoneNum = Math.floor((stage - 5) / 5);
-      upgradeEyebrowEl.textContent = `STAGE ${stage} BOSS DEFEATED · EVOLUTION ${milestoneNum}/3`;
-      upgradeTitleEl.textContent = "EVOLVE YOUR MECHANICS";
-      upgradeSubEl.textContent =
-        stage === 20
-          ? "Final evolution before the Stage 25 Final Boss."
-          : `Next Boss & Evolution at Stage ${stage + 5}.`;
-    }
+    const milestoneNum = Math.floor(stage / 5);
+    upgradeEyebrowEl.textContent =
+      stage === 5
+        ? `STAGE 5 CLEAR · EVOLUTION 1/4`
+        : `STAGE ${stage} BOSS DEFEATED · EVOLUTION ${milestoneNum}/4`;
+    upgradeTitleEl.textContent = `EVOLVE ${getStyleName()}`;
+    upgradeSubEl.textContent =
+      stage === 20
+        ? "Final evolution before the Stage 25 Final Boss."
+        : `Next Boss & Evolution at Stage ${stage + 5}.`;
 
     upgradeCardsEl.innerHTML = activeDraftOptions
       .map((opt, idx) => {
@@ -1901,16 +2397,11 @@
 
     audio.playUpgradePick();
 
-    if (opt.kind === "style") {
-      coreStyle = opt.styleKey;
-      syncMobileActionLabel();
-    } else if (opt.kind === "major") {
-      upgrades[opt.id] = (upgrades[opt.id] || 0) + 1;
-      if (opt.id === "aegis" || opt.id === "aegis_bastion") {
-        player.maxShields += 1;
-        player.shields = Math.min(player.maxShields, player.shields + 1);
-        syncShieldUI();
-      }
+    upgrades[opt.id] = (upgrades[opt.id] || 0) + 1;
+    if (opt.id === "aegis" || opt.id === "aegis_bastion") {
+      player.maxShields += 1;
+      player.shields = Math.min(player.maxShields, player.shields + 1);
+      syncShieldUI();
     }
 
     syncDroneCount();
@@ -1918,6 +2409,22 @@
     gameState = STATE.PLAYING;
     mobileDashBtn.hidden = !isTouchDevice;
     startStage(stage + 1);
+  }
+
+  function returnToClassSelect() {
+    gameState = STATE.MENU;
+    resetJoystick();
+    pauseOverlay.classList.remove("active");
+    gameOverOverlay.classList.remove("active");
+    upgradeOverlay.classList.remove("active");
+    pauseBtn.hidden = true;
+    mobileDashBtn.hidden = true;
+    shieldBarEl.hidden = true;
+    stageHudEl.hidden = true;
+    comboHudEl.hidden = true;
+    stageBannerEl.hidden = true;
+    renderClassSelector();
+    startOverlay.classList.add("active");
   }
 
   // ---------- Game Lifecycle ----------
@@ -1946,8 +2453,9 @@
     shakeMag = 0;
     flashAlpha = 0;
 
-    // Reset roguelite build
-    coreStyle = null;
+    // Reset run state while keeping the selected Class!
+    if (!isClassUnlocked(coreStyle)) coreStyle = "blade";
+    const cls = getClassDef(coreStyle);
     upgrades = {};
     runVictory = false;
     decoyCooldown = 0;
@@ -1955,6 +2463,7 @@
     bladeSurgeTimer = 0;
     bastionPulseTimer = 0;
     cannonLockTarget = null;
+    lastBlinkAnchor = null;
 
     enemies = [];
     boss = null;
@@ -1965,6 +2474,9 @@
     decoys = [];
     pylons = [];
     mines = [];
+    tethers = [];
+    flares = [];
+    pendingNovas = [];
     motes = [];
     particles = [];
     rings = [];
@@ -1977,8 +2489,8 @@
     player.prevY = player.y;
     player.vx = 0;
     player.vy = 0;
-    player.shields = 3;
-    player.maxShields = 3;
+    player.shields = cls.shields;
+    player.maxShields = cls.shields;
     player.dashActive = false;
     player.dashTimer = 0;
     player.dashCooldown = 0;
@@ -2090,6 +2602,7 @@
 
   function triggerVictory() {
     if (gameState !== STATE.STAGE_CLEAR) return;
+    unlockClass("prime");
     showEndScreen(true);
   }
 
@@ -2439,10 +2952,87 @@
     updatePylons(dt);
     updateMines(dt);
     if (gameState !== STATE.PLAYING) return;
+    updateTethers(dt);
+    if (gameState !== STATE.PLAYING) return;
+    updateFlares(dt);
+    if (gameState !== STATE.PLAYING) return;
+    updatePendingNovas(dt);
+    if (gameState !== STATE.PLAYING) return;
     updateBeams(dt);
     if (gameState !== STATE.PLAYING) return;
     updateMotes(dt);
     updateParticlesAndVfx(dt);
+  }
+
+  function updateTethers(dt) {
+    for (let i = tethers.length - 1; i >= 0; i--) {
+      const t = tethers[i];
+      t.timer -= dt;
+      if (t.snapPending) {
+        t.snapTimer -= dt;
+        if (t.snapTimer <= 0) {
+          t.snapPending = false;
+          audio.playArmorCrack();
+          sliceAlongSegment(t.x1, t.y1, t.x2, t.y2, t.width + 14, t.damage + 1, "SNAPBACK!");
+          if (gameState !== STATE.PLAYING) return;
+        }
+      } else {
+        // Active laser wire slices any enemy that walks into it!
+        sliceAlongSegment(t.x1, t.y1, t.x2, t.y2, Math.max(10, t.width * 0.65), t.damage, "WIRE");
+        if (gameState !== STATE.PLAYING) return;
+      }
+      if (t.timer <= 0) {
+        tethers.splice(i, 1);
+      }
+    }
+  }
+
+  function updateFlares(dt) {
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i];
+      f.timer -= dt;
+      f.tickCd -= dt;
+      if (f.tickCd <= 0) {
+        f.tickCd = 0.24;
+        const snap = enemies.slice();
+        for (let j = 0; j < snap.length; j++) {
+          if (gameState !== STATE.PLAYING) return;
+          const e = snap[j];
+          if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+          const d = Math.hypot(e.x - f.x, e.y - f.y);
+          if (Math.abs(d - f.radius) <= e.radius + 18) {
+            hitEnemy(e, {
+              fromDash: false,
+              damage: 1,
+              sourceX: f.x,
+              sourceY: f.y,
+              label: "FLARE"
+            });
+            if (gameState !== STATE.PLAYING) return;
+          }
+        }
+        if (boss && boss.spawnTimer <= 0) {
+          const d = Math.hypot(boss.x - f.x, boss.y - f.y);
+          if (Math.abs(d - f.radius) <= boss.radius + 18) {
+            damageBoss(0.9, boss.x, boss.y, "FLARE");
+            if (gameState !== STATE.PLAYING) return;
+          }
+        }
+      }
+      if (f.timer <= 0) flares.splice(i, 1);
+    }
+  }
+
+  function updatePendingNovas(dt) {
+    for (let i = pendingNovas.length - 1; i >= 0; i--) {
+      const pn = pendingNovas[i];
+      pn.timer -= dt;
+      if (pn.timer <= 0) {
+        pendingNovas.splice(i, 1);
+        executePulseNova(pn.x, pn.y, pn.radius, true);
+        if (gameState !== STATE.PLAYING) return;
+      }
+    }
   }
 
   function getEnemyTarget(e) {
@@ -2529,8 +3119,8 @@
       }
     }
 
-    // Player Dash collision with Boss
-    if (player.dashActive && boss.dashHitCd <= 0) {
+    // Player Dash collision with Boss (Construct Phase Shift is purely defensive — zero contact dmg!)
+    if (player.dashActive && coreStyle !== "construct" && boss.dashHitCd <= 0) {
       const hitR = boss.radius + getShatterHitRadius();
       const d2 = pointToSegmentDistSq(boss.x, boss.y, player.prevX, player.prevY, player.x, player.y);
       if (d2 <= hitR * hitR) {
@@ -2538,8 +3128,8 @@
         player.dashHitCount += 1;
         player.dashCooldown = 0;
         player.invulnTimer = Math.max(player.invulnTimer, 0.25);
-        const dmg = coreStyle === "blade" ? 3 : 2;
-        damageBoss(dmg, boss.x, boss.y, coreStyle === "blade" ? "CLEAVE" : "DASH");
+        const dmg = coreStyle === "blade" || coreStyle === "prime" ? 3 : 2;
+        damageBoss(dmg, boss.x, boss.y, coreStyle === "blade" || coreStyle === "prime" ? "CLEAVE" : "DASH");
         if (gameState === STATE.PLAYING && getLv("cleave_nova") > 0) {
           const novaLv = getLv("cleave_nova");
           bladeSurgeTimer = 1.8;
@@ -2695,19 +3285,21 @@
         e.y += e.vy * dt;
       }
 
-      // Collision with Player
+      // Collision with Player (Construct Phase Shift is purely defensive — zero direct contact damage!)
       if (player.dashActive) {
-        const shatterR = e.radius + shatterHitR;
-        const d2 = pointToSegmentDistSq(e.x, e.y, player.prevX, player.prevY, player.x, player.y);
-        if (d2 <= shatterR * shatterR) {
-          hitEnemy(e, {
-            fromDash: true,
-            damage: coreStyle === "blade" ? 2 : 1,
-            sourceX: player.x,
-            sourceY: player.y
-          });
-          if (gameState !== STATE.PLAYING) return;
-          continue;
+        if (coreStyle !== "construct") {
+          const shatterR = e.radius + shatterHitR;
+          const d2 = pointToSegmentDistSq(e.x, e.y, player.prevX, player.prevY, player.x, player.y);
+          if (d2 <= shatterR * shatterR) {
+            hitEnemy(e, {
+              fromDash: true,
+              damage: coreStyle === "blade" || coreStyle === "prime" ? 2 : 1,
+              sourceX: player.x,
+              sourceY: player.y
+            });
+            if (gameState !== STATE.PLAYING) return;
+            continue;
+          }
         }
       } else {
         const d2 = distSq(player.x, player.y, e.x, e.y);
@@ -3375,6 +3967,50 @@
       ctx.restore();
     }
 
+    // Solar Flare burning plasma rings (Pulse)
+    for (const f of flares) {
+      const alpha = clamp(f.timer / f.maxTimer, 0, 1);
+      ctx.save();
+      ctx.strokeStyle = palette.splitter;
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Laser Tethers (Tether)
+    for (const t of tethers) {
+      const alpha = clamp(t.timer / t.maxTimer, 0, 1);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = palette.seeker;
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.lineWidth = Math.max(10, t.width * 0.65) * alpha;
+      ctx.beginPath();
+      ctx.moveTo(t.x1, t.y1);
+      ctx.lineTo(t.x2, t.y2);
+      ctx.stroke();
+
+      ctx.globalAlpha = alpha * 0.95;
+      ctx.lineWidth = 4.5 * alpha;
+      ctx.beginPath();
+      ctx.moveTo(t.x1, t.y1);
+      ctx.lineTo(t.x2, t.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = palette.playerCore;
+      ctx.lineWidth = 1.8 * alpha;
+      ctx.beginPath();
+      ctx.moveTo(t.x1, t.y1);
+      ctx.lineTo(t.x2, t.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Prism Cannon Smart Auto-Lock Reticle
     if (coreStyle === "cannon" && cannonLockTarget && gameState === STATE.PLAYING) {
       const t = cannonLockTarget;
@@ -3736,7 +4372,13 @@
         ? palette.bolt
         : coreStyle === "construct"
           ? palette.construct
-          : palette.player;
+          : coreStyle === "pulse"
+            ? palette.splitter
+            : coreStyle === "tether"
+              ? palette.seeker
+              : coreStyle === "prime"
+                ? palette.mote
+                : palette.player;
 
     // Silk ribbon trail
     if (player.trail.length > 1) {
@@ -3800,11 +4442,11 @@
       ctx.globalAlpha = 1;
     }
 
-    // Phase Blade wide cleave aura while dashing
-    if (player.dashActive && coreStyle === "blade") {
+    // Phase Blade / Prime wide cleave aura while dashing
+    if (player.dashActive && (coreStyle === "blade" || coreStyle === "prime")) {
       ctx.save();
       ctx.rotate(player.angle);
-      ctx.strokeStyle = palette.blade;
+      ctx.strokeStyle = styleColor;
       ctx.globalAlpha = 0.72;
       ctx.lineWidth = 3.2;
       ctx.beginPath();
@@ -3843,22 +4485,98 @@
       ctx.restore();
     }
 
-    // Outer geometric prism
-    ctx.rotate(player.dashActive ? player.angle : player.spin * 0.6);
-    if (player.dashActive) {
-      ctx.scale(1.38, 0.76);
-    }
-
+    // Unique Geometric Ship Silhouette per Class
     ctx.shadowColor = styleColor;
     ctx.shadowBlur = player.dashActive ? 22 : 12;
-    ctx.fillStyle = styleColor;
-    drawPolygonPath(4, player.radius);
-    ctx.fill();
 
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = palette.playerCore;
-    drawPolygonPath(4, player.radius * 0.44);
-    ctx.fill();
+    if (coreStyle === "cannon") {
+      // Winged Artillery Chevron pointing along aim
+      ctx.rotate(player.angle);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.25, 0);
+      ctx.lineTo(-player.radius * 0.95, player.radius * 0.9);
+      ctx.lineTo(-player.radius * 0.45, 0);
+      ctx.lineTo(-player.radius * 0.95, -player.radius * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(2, 0, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (coreStyle === "construct") {
+      // Hollow Armored Hex Core
+      ctx.rotate(player.spin * 0.5);
+      ctx.strokeStyle = styleColor;
+      ctx.lineWidth = 3;
+      drawPolygonPath(6, player.radius * 1.05);
+      ctx.stroke();
+      ctx.fillStyle = styleColor;
+      ctx.globalAlpha = 0.25;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      drawPolygonPath(6, player.radius * 0.42);
+      ctx.fill();
+    } else if (coreStyle === "pulse") {
+      // Concentric Octa-Star
+      ctx.rotate(player.spin * 0.7);
+      ctx.fillStyle = styleColor;
+      drawPolygonPath(4, player.radius * 1.06);
+      ctx.fill();
+      ctx.rotate(Math.PI / 4);
+      drawPolygonPath(4, player.radius * 0.92);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (coreStyle === "tether") {
+      // Elongated Razor Twin-Kite
+      ctx.rotate(player.angle);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.45, 0);
+      ctx.lineTo(0, player.radius * 0.68);
+      ctx.lineTo(-player.radius * 1.15, 0);
+      ctx.lineTo(0, -player.radius * 0.68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      drawPolygonPath(4, 3.8);
+      ctx.fill();
+    } else if (coreStyle === "prime") {
+      // Crowned Dual-Rotating Radiant Star
+      ctx.rotate(player.dashActive ? player.angle : player.spin * 0.7);
+      if (player.dashActive) ctx.scale(1.32, 0.8);
+      ctx.fillStyle = palette.mote;
+      drawPolygonPath(4, player.radius * 1.12);
+      ctx.fill();
+      ctx.rotate(Math.PI / 4 - player.spin * 0.4);
+      ctx.strokeStyle = palette.player;
+      ctx.lineWidth = 2.4;
+      drawPolygonPath(4, player.radius * 0.96);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      drawPolygonPath(4, player.radius * 0.42);
+      ctx.fill();
+    } else {
+      // Blade: Sleek Rotated Diamond
+      ctx.rotate(player.dashActive ? player.angle : player.spin * 0.6);
+      if (player.dashActive) ctx.scale(1.38, 0.76);
+      ctx.fillStyle = styleColor;
+      drawPolygonPath(4, player.radius);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      drawPolygonPath(4, player.radius * 0.44);
+      ctx.fill();
+    }
 
     ctx.restore();
   }
@@ -3981,6 +4699,13 @@
     const rawDt = (now - lastTime) / 1000;
     lastTime = now;
     const dt = Math.min(rawDt, 0.05);
+
+    if (unlockToastTimer > 0) {
+      unlockToastTimer -= dt;
+      if (unlockToastTimer <= 0 && unlockToastEl) {
+        unlockToastEl.hidden = true;
+      }
+    }
 
     if (gameState === STATE.MENU) {
       updateAttract(dt);
@@ -4217,6 +4942,10 @@
           0.95
         );
       }
+    } else if (IS_LOCALHOST && e.code === "KeyU") {
+      debugUnlockAll = !debugUnlockAll;
+      syncUnlockAllUI();
+      renderClassSelector();
     }
   });
 
@@ -4230,6 +4959,21 @@
     }
   });
 
+  if (classGridEl) {
+    classGridEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest(".class-card");
+      if (!btn) return;
+      const cid = btn.dataset.classId;
+      if (!cid || !isClassUnlocked(cid)) return;
+      coreStyle = cid;
+      saveSelectedClass(cid);
+      audio.unlock();
+      audio.playUiPing();
+      renderClassSelector();
+    });
+  }
+
   playBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     startGame();
@@ -4238,6 +4982,16 @@
   startOverlay.addEventListener("click", (e) => {
     if (e.target === startOverlay) startGame();
   });
+
+  if (unlockAllBtn) {
+    unlockAllBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!IS_LOCALHOST) return;
+      debugUnlockAll = !debugUnlockAll;
+      syncUnlockAllUI();
+      renderClassSelector();
+    });
+  }
 
   if (invulnBtn) {
     invulnBtn.addEventListener("click", (e) => {
@@ -4264,7 +5018,9 @@
 
   resumeBtn.addEventListener("click", resumeGame);
   restartFromPauseBtn.addEventListener("click", startGame);
+  if (changeClassPauseBtn) changeClassPauseBtn.addEventListener("click", returnToClassSelect);
   retryBtn.addEventListener("click", startGame);
+  if (changeClassOverBtn) changeClassOverBtn.addEventListener("click", returnToClassSelect);
 
   themeBtn.addEventListener("click", () => {
     applyTheme(currentTheme === "dark" ? "light" : "dark");
