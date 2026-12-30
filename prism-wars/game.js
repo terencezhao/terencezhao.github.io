@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.35";
+  const GAME_VERSION = "v1.5.36";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -2171,7 +2171,7 @@
   function checkStageClear() {
     if (isBossStage || gameState !== STATE.PLAYING) return;
     if (stageKills < stageQuota) return;
-    if (enemies.length > 0) return;
+    if (enemies.length > 0 || splitterBombs.length > 0 || bossBullets.length > 0) return;
     beginStageClear();
   }
 
@@ -3040,7 +3040,7 @@
             ? 1.55
             : Math.max(0.55, 1.7 - (stage - 1) * 0.12);
       }
-      if (stage >= 4) {
+      if (stage >= 4 && stageKills < stageQuota) {
         beamTimer -= dt;
         if (beamTimer <= 0) {
           spawnBeam();
@@ -3433,6 +3433,7 @@
         onGraze(b.x, b.y, 20);
       }
     }
+    checkStageClear();
   }
 
   function onGraze(gx, gy, basePts = 20) {
