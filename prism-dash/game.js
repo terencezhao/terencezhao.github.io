@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.16";
+  const GAME_VERSION = "v1.5.17";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1592,7 +1592,6 @@
 
   function spawnBeam() {
     const horizontal = Math.random() < 0.5;
-    const reverse = Math.random() < 0.5;
     let x1, y1, x2, y2;
     if (horizontal) {
       const targetY = clamp(player.y + (Math.random() - 0.5) * 140, 70, height - 70);
@@ -1601,6 +1600,11 @@
       y1 = clamp(targetY - tilt, 40, height - 40);
       x2 = width + 28;
       y2 = clamp(targetY + tilt, 40, height - 40);
+      // Launch from the farther edge so the Red Striker never clips you point-blank!
+      if (player.x < width * 0.5) {
+        [x1, x2] = [x2, x1];
+        [y1, y2] = [y2, y1];
+      }
     } else {
       const targetX = clamp(player.x + (Math.random() - 0.5) * 140, 70, width - 70);
       const tilt = (Math.random() - 0.5) * 150;
@@ -1608,11 +1612,12 @@
       y1 = -28;
       x2 = clamp(targetX + tilt, 40, width - 40);
       y2 = height + 28;
+      if (player.y < height * 0.5) {
+        [x1, x2] = [x2, x1];
+        [y1, y2] = [y2, y1];
+      }
     }
-    if (reverse) {
-      [x1, x2] = [x2, x1];
-      [y1, y2] = [y2, y1];
-    }
+    audio.playBeamWarn();
     beams.push({
       x1,
       y1,
@@ -1620,10 +1625,10 @@
       y2,
       angle: Math.atan2(y2 - y1, x2 - x1),
       state: "warn",
-      timer: 1.15,
-      warnDuration: 1.15,
-      fireDuration: 0.44,
-      zipDuration: 0.25,
+      timer: 1.75,
+      warnDuration: 1.75,
+      fireDuration: 0.48,
+      zipDuration: 0.32,
       fadeDuration: 0.26,
       zipProgress: 0,
       sparkTick: 0,
@@ -4644,8 +4649,20 @@
       ctx.save();
       if (b.state === "warn") {
         const progress = 1 - b.timer / b.warnDuration;
-        ctx.strokeStyle = palette.beamWarn;
-        ctx.lineWidth = 1.5 + progress * 2;
+        const blink = progress > 0.7 ? 0.6 + 0.4 * Math.sin(elapsed * 38) : 1;
+
+        // Soft red danger lane ribbon so the beam path is immediately readable
+        ctx.strokeStyle = palette.beamHot;
+        ctx.globalAlpha = (0.06 + progress * 0.14) * blink;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = progress > 0.75 ? palette.beamHot : palette.beamWarn;
+        ctx.globalAlpha = (0.55 + progress * 0.45) * blink;
+        ctx.lineWidth = 1.8 + progress * 2.4;
         ctx.setLineDash([10, 8]);
         ctx.beginPath();
         ctx.moveTo(b.x1, b.y1);
@@ -4656,11 +4673,11 @@
         const nx = -(b.y2 - b.y1);
         const ny = b.x2 - b.x1;
         const len = Math.hypot(nx, ny) || 1;
-        const spread = (1 - progress) * 26;
+        const spread = (1 - progress) * 30;
         const ux = (nx / len) * spread;
         const uy = (ny / len) * spread;
-        ctx.globalAlpha = 0.25 + progress * 0.45;
-        ctx.lineWidth = 1;
+        ctx.globalAlpha = (0.3 + progress * 0.55) * blink;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(b.x1 + ux, b.y1 + uy);
         ctx.lineTo(b.x2 + ux, b.y2 + uy);
@@ -4668,13 +4685,13 @@
         ctx.lineTo(b.x2 - ux, b.y2 - uy);
         ctx.stroke();
 
-        // Red Striker Ship revving at the arena edge ready to zoom across!
-        const peekT = 0.032 + progress * 0.016;
-        const jitter = progress > 0.65 ? (Math.random() - 0.5) * 3 : 0;
+        // Red Striker Ship revving at the far arena edge ready to zoom across!
+        const peekT = 0.036 + progress * 0.018;
+        const jitter = progress > 0.6 ? (Math.random() - 0.5) * 3.5 : 0;
         const sx = b.x1 + (b.x2 - b.x1) * peekT + (nx / len) * jitter;
         const sy = b.y1 + (b.y2 - b.y1) * peekT + (ny / len) * jitter;
         ctx.restore();
-        drawRedStrikerShip(sx, sy, b.angle, 0.85 + progress * 0.2, 0.45 + progress * 0.55);
+        drawRedStrikerShip(sx, sy, b.angle, 0.92 + progress * 0.25, 0.6 + progress * 0.4);
         continue;
       } else {
         const isFading = b.state === "fade";

@@ -340,6 +340,25 @@
       });
     }
 
+    playBeamWarn() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.09 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.08);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.085);
+      });
+    }
+
     playLaserFire() {
       const ctx = this._ensure();
       if (!ctx) return;
