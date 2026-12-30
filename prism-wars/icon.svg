@@ -63,10 +63,10 @@
   <polygon points="247,88 265,88 260,176 252,176" fill="url(#beamTeal)"/>
 
   <!-- All 5 Rival Class Squadron Silhouettes -->
-  <!-- 1. Top-Center: CONSTRUCT (Teal Hollow Hex + White Inner Hex) -->
+  <!-- 1. Top-Center: CONSTRUCT (Solid Teal Hex + White Inner Hex) -->
   <g transform="translate(256,80)">
-    <polygon points="25,0 12.5,21.7 -12.5,21.7 -25,0 -12.5,-21.7 12.5,-21.7" fill="#2dd4bf" fill-opacity="0.28" stroke="#2dd4bf" stroke-width="6.5" stroke-linejoin="round"/>
-    <polygon points="10,0 5,8.7 -5,8.7 -10,0 -5,-8.7 5,-8.7" fill="#ffffff"/>
+    <polygon points="27,0 13.5,23.4 -13.5,23.4 -27,0 -13.5,-23.4 13.5,-23.4" fill="#2dd4bf"/>
+    <polygon points="11.5,0 5.75,10 -5.75,10 -11.5,0 -5.75,-10 5.75,-10" fill="#ffffff"/>
   </g>
   <!-- 2. Top-Left: BLADE (Cyan Diamond) -->
   <g transform="translate(116,144) rotate(42)">

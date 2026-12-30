@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.32";
+  const GAME_VERSION = "v1.5.33";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -182,7 +182,7 @@
     cannon:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.5,14 5.3,22.3 9.9,14 5.3,5.7" fill="currentColor"/><circle cx="15.5" cy="14" r="2.9" fill="#ffffff"/></svg>',
     construct:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.5,14 19.25,23.09 8.75,23.09 3.5,14 8.75,4.91 19.25,4.91" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><polygon points="18.2,14 16.1,17.64 11.9,17.64 9.8,14 11.9,10.36 16.1,10.36" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.8,14 19.4,23.35 8.6,23.35 3.2,14 8.6,4.65 19.4,4.65" fill="currentColor"/><polygon points="18.5,14 16.25,17.9 11.75,17.9 9.5,14 11.75,10.1 16.25,10.1" fill="#ffffff"/></svg>',
     pulse:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><circle cx="14" cy="14" r="3.8" fill="#ffffff"/></svg>',
     tether:
@@ -5207,19 +5207,14 @@
       ctx.arc(2, 0, 3.8, 0, Math.PI * 2);
       ctx.fill();
     } else if (coreStyle === "construct") {
-      // Hollow Armored Hex Core
+      // Solid Armored Hex Core
       ctx.rotate(player.spin * 0.5);
-      ctx.strokeStyle = styleColor;
-      ctx.lineWidth = 3;
-      drawPolygonPath(6, player.radius * 1.05);
-      ctx.stroke();
       ctx.fillStyle = styleColor;
-      ctx.globalAlpha = 0.25;
+      drawPolygonPath(6, player.radius * 1.06);
       ctx.fill();
-      ctx.globalAlpha = 1;
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      drawPolygonPath(6, player.radius * 0.42);
+      drawPolygonPath(6, player.radius * 0.44);
       ctx.fill();
     } else if (coreStyle === "pulse") {
       // Concentric Octa-Star
