@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.7";
+  const GAME_VERSION = "v1.8.8";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -7523,10 +7523,6 @@
     ctx.closePath();
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = palette.beamCore;
-    ctx.translate(-r * 0.14, 0);
-    drawPolygonPath(9, 3.8);
-    ctx.fill();
     ctx.restore();
   }
 
@@ -7811,7 +7807,7 @@
       ctx.rotate(e.angle);
 
       if (e.kind === "seeker") {
-        // Orange 4-sided Directional Diamond + Diamond-oriented Regular Square core
+        // Orange 4-sided Directional Diamond (no white core so player stands out!)
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(e.radius * 1.38, 0);
@@ -7820,50 +7816,28 @@
         ctx.lineTo(0, -e.radius * 0.78);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = palette.playerCore;
-        ctx.globalAlpha = 0.92;
-        ctx.save();
-        ctx.translate(e.radius * 0.06, 0);
-        drawPolygonPath(4, e.radius * 0.38);
-        ctx.fill();
-        ctx.restore();
       } else if (e.kind === "lancer") {
-        // Red 3-sided Razor Delta + White Regular Triangle core
+        // Red 3-sided Razor Delta
         ctx.fillStyle = color;
         drawCurvedTri3Path(e.radius);
         ctx.fill();
-        ctx.fillStyle = palette.playerCore;
-        ctx.save();
-        ctx.translate(e.radius * 0.04, 0);
-        drawPolygonPath(3, e.radius * 0.36);
-        ctx.fill();
-        ctx.restore();
       } else if (e.kind === "splitter") {
-        // Indigo 8-point Concentric Octa-Star + White Regular Octagon core
+        // Indigo 8-point Concentric Octa-Star
         ctx.fillStyle = color;
         drawPolygonPath(4, e.radius * 1.08);
         ctx.fill();
         ctx.rotate(Math.PI / 4);
         drawPolygonPath(4, e.radius * 0.94);
         ctx.fill();
-        ctx.fillStyle = palette.playerCore;
-        ctx.save();
-        ctx.rotate(Math.PI / 8);
-        drawPolygonPath(8, e.radius * 0.38);
-        ctx.fill();
-        ctx.restore();
       } else if (e.kind === "sentinel") {
-        // Green 6-sided Armored Hexagon + White Regular Hexagon core
+        // Green 6-sided Armored Hexagon
         const pulse = 1 + Math.sin(elapsed * 6) * 0.07;
         ctx.scale(pulse, pulse);
         ctx.fillStyle = color;
         drawPolygonPath(6, e.radius * 1.05);
         ctx.fill();
-        ctx.fillStyle = palette.playerCore;
-        drawPolygonPath(6, e.radius * 0.44);
-        ctx.fill();
       } else if (e.kind === "striker") {
-        // Violet 9-sided Winged Lance + White Regular Nonagon core
+        // Violet 9-sided Winged Lance
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = e.phase === "charge" ? 16 : 10;
@@ -7880,14 +7854,8 @@
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = palette.playerCore;
-        ctx.save();
-        ctx.translate(-e.radius * 0.14, 0);
-        drawPolygonPath(9, e.radius * 0.32);
-        ctx.fill();
-        ctx.restore();
       } else if (e.kind === "spinner") {
-        // Yellow 5-Curved-Side Star + White Regular Pentagon core
+        // Yellow 5-Curved-Side Star
         ctx.rotate(-e.angle + (e.spin || elapsed * 4.5));
         ctx.fillStyle = color;
         ctx.shadowColor = color;
@@ -7895,14 +7863,8 @@
         drawCurvedStar5Path(e.radius * 1.28);
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = palette.playerCore;
-        ctx.save();
-        ctx.rotate(-Math.PI / 2);
-        drawPolygonPath(5, e.radius * 0.36);
-        ctx.fill();
-        ctx.restore();
       } else if (e.kind === "coil") {
-        // Blue 7-sided Twin-Prong Coil w/ Center Tip + White Regular Heptagon core
+        // Blue 7-sided Twin-Prong Coil w/ Center Tip
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = 10;
@@ -7917,12 +7879,6 @@
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = palette.playerCore;
-        ctx.save();
-        ctx.translate(-e.radius * 0.26, 0);
-        drawPolygonPath(7, e.radius * 0.32);
-        ctx.fill();
-        ctx.restore();
       } else if (e.kind === "mini") {
         ctx.fillStyle = color;
         drawPolygonPath(3, e.radius * 1.15);
