@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.18";
+  const GAME_VERSION = "v1.5.19";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1415,6 +1415,11 @@
         angle: Math.random() * Math.PI * 2,
         rotSpeed: 1.6,
         radius: 19 * sizeBoost,
+        pulseCd: 2.0 + Math.random() * 1.3,
+        pulseCharge: 0,
+        pulseChargeMax: 0.95,
+        pulseRadius: 88,
+        pulseResetBase: Math.max(2.4, 3.8 - diff * 1.1),
         spawnTimer: 0.58,
         stunTimer: 0,
         grazeCd: 0,
@@ -3547,13 +3552,45 @@
           }
         }
       } else if (e.kind === "splitter") {
-        e.angle += e.rotSpeed * dt;
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
+        const charging = e.pulseCharge > 0;
+        const speedMult = charging ? 0.55 : 1;
+        e.angle += (charging ? e.rotSpeed * 2.4 : e.rotSpeed) * dt;
+        e.x += e.vx * speedMult * dt;
+        e.y += e.vy * speedMult * dt;
         if (e.x < e.radius && e.vx < 0) e.vx *= -1;
         if (e.x > width - e.radius && e.vx > 0) e.vx *= -1;
         if (e.y < e.radius && e.vy < 0) e.vy *= -1;
         if (e.y > height - e.radius && e.vy > 0) e.vy *= -1;
+
+        if (e.pulseCharge > 0) {
+          e.pulseCharge -= dt;
+          if (e.pulseCharge <= 0) {
+            e.pulseCharge = 0;
+            e.pulseCd = (e.pulseResetBase || 3.2) + Math.random() * 0.9;
+            const r = e.pulseRadius || 88;
+            audio.playEmp();
+            addShake(4.2);
+            addRing(e.x, e.y, palette.splitter, r, 2.8);
+            addRipple(e.x, e.y, palette.splitter, r + 55, 12);
+            spawnShatterParticles(e.x, e.y, palette.splitter, 12, 230);
+
+            const pd2 = distSq(player.x, player.y, e.x, e.y);
+            const pHitR = r + player.hurtRadius * 0.5;
+            if (pd2 <= pHitR * pHitR) {
+              if (!player.dashActive && player.invulnTimer <= 0) {
+                damagePlayer(e.x, e.y);
+                if (gameState !== STATE.PLAYING) return;
+              }
+            } else if (pd2 <= (r + 34) ** 2) {
+              onGraze(player.x, player.y - 10, 22);
+            }
+          }
+        } else {
+          e.pulseCd -= dt;
+          if (e.pulseCd <= 0) {
+            e.pulseCharge = e.pulseChargeMax || 0.95;
+          }
+        }
       } else if (e.kind === "sentinel") {
         e.angle += 1.4 * dt;
         e.x += e.vx * dt;
@@ -4230,6 +4267,9 @@
         ctx.beginPath();
         ctx.arc(0, 0, s.size * 0.42, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (s.kind === "seeker") {
+        drawPolygonPath(4, s.size);
+        ctx.stroke();
       } else {
         drawPolygonPath(3, s.size);
         ctx.stroke();
@@ -4798,21 +4838,48 @@
         ctx.restore();
       }
 
+      if (e.kind === "splitter" && e.pulseCharge > 0 && e.stunTimer <= 0) {
+        const progress = clamp(1 - e.pulseCharge / Math.max(0.01, e.pulseChargeMax || 0.95), 0, 1);
+        const pr = e.pulseRadius || 88;
+        ctx.save();
+        ctx.fillStyle = palette.splitter;
+        ctx.globalAlpha = 0.05 + progress * 0.12;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = palette.splitter;
+        ctx.globalAlpha = 0.4 + progress * 0.5;
+        ctx.lineWidth = 1.4 + progress * 1.1;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, pr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.globalAlpha = 0.65 + progress * 0.35;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius + progress * (pr - e.radius), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.rotate(e.angle);
 
       if (e.kind === "seeker") {
+        // Blade-style stretched melee diamond with bright inner core
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.moveTo(e.radius * 1.25, 0);
-        ctx.lineTo(-e.radius * 0.9, e.radius * 0.85);
-        ctx.lineTo(-e.radius * 0.4, 0);
-        ctx.lineTo(-e.radius * 0.9, -e.radius * 0.85);
+        ctx.moveTo(e.radius * 1.28, 0);
+        ctx.lineTo(0, e.radius * 0.82);
+        ctx.lineTo(-e.radius * 0.96, 0);
+        ctx.lineTo(0, -e.radius * 0.82);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
-        ctx.globalAlpha = 0.85;
-        ctx.beginPath();
-        ctx.arc(1.5, 0, 2.5, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.88;
+        drawPolygonPath(4, e.radius * 0.36);
         ctx.fill();
       } else if (e.kind === "lancer") {
         ctx.fillStyle = color;

@@ -4,7 +4,7 @@
    cache fallback so updates load when online and flights/subways work 100%.
    ========================================================================== */
 
-const CACHE_NAME = "prism-dash-v1.5.18";
+const CACHE_NAME = "prism-dash-v1.5.19";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
