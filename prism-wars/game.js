@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.49";
+  const GAME_VERSION = "v1.5.50";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1595,7 +1595,7 @@
       "PRISM MONOLITH",
       "APEX OCTAGON",
       "HYPER ARCHITECT",
-      "SOLAR SOVEREIGN"
+      "APEX PRIME"
     ];
     const hpTable = [18, 30, 44, 62];
     const name = names[tier - 1];
@@ -1611,17 +1611,29 @@
       y: by,
       vx: Math.min(160, 78 + tier * 18),
       vy: Math.min(120, 52 + tier * 14),
-      radius: stage === MAX_STAGE ? 42 : 36,
+      radius: stage === MAX_STAGE ? 44 : 36,
       hp: maxHp,
       maxHp,
       rot: 0,
       hitFlash: 0,
       dashHitCd: 0,
       spawnTimer: 0.85,
-      attackTimer: 1.5,
+      attackTimer: 1.45,
       attackIndex: 0,
       chargeTimer: 0,
-      charging: false
+      chargeMax: 0.68,
+      charging: false,
+      primeMode: null,
+      aimAngle: Math.atan2(player.y - by, player.x - bx),
+      zipStartX: bx,
+      zipStartY: by,
+      zipEndX: bx,
+      zipEndY: by,
+      zipTimer: 0,
+      zipDuration: 0.26,
+      zipKind: null,
+      sparkTick: 0,
+      afterimages: []
     };
 
     audio.playBossSpawn();
@@ -3664,68 +3676,307 @@
 
   function updateBoss(dt) {
     if (!boss) return;
-    boss.rot += dt * (boss.charging ? 3.8 : 1.1);
+    boss.rot += dt * (boss.charging ? 3.4 : 1.1);
     if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
     if (boss.dashHitCd > 0) boss.dashHitCd = Math.max(0, boss.dashHitCd - dt);
+    if (boss.afterimages) {
+      for (let i = boss.afterimages.length - 1; i >= 0; i--) {
+        boss.afterimages[i].life -= dt;
+        if (boss.afterimages[i].life <= 0) boss.afterimages.splice(i, 1);
+      }
+    }
 
     if (boss.spawnTimer > 0) {
       boss.spawnTimer = Math.max(0, boss.spawnTimer - dt);
       return;
     }
 
-    // Drift smoothly around arena bounds
     const pad = 74;
-    boss.x += boss.vx * dt;
-    boss.y += boss.vy * dt;
-    if (boss.x < pad && boss.vx < 0) boss.vx *= -1;
-    if (boss.x > width - pad && boss.vx > 0) boss.vx *= -1;
-    if (boss.y < pad + 40 && boss.vy < 0) boss.vy *= -1;
-    if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
 
-    // Boss attack cycle
-    if (boss.charging) {
-      boss.chargeTimer -= dt;
-      if (boss.chargeTimer <= 0) {
-        boss.charging = false;
-        const count = Math.min(14, 6 + boss.tier * 2);
-        const baseA = boss.rot;
-        for (let i = 0; i < count; i++) {
-          const a = baseA + (i / count) * Math.PI * 2;
-          const sp = Math.min(410, 230 + boss.tier * 30);
-          bossBullets.push({
-            x: boss.x + Math.cos(a) * (boss.radius + 8),
-            y: boss.y + Math.sin(a) * (boss.radius + 8),
-            vx: Math.cos(a) * sp,
-            vy: Math.sin(a) * sp,
-            radius: 7,
-            grazed: false
+    // Final Boss (APEX PRIME): Combines all 5 faction abilities!
+    if (boss.isFinal) {
+      const enraged = boss.hp <= boss.maxHp * 0.5;
+      if (boss.zipTimer > 0) {
+        // High-speed Striker Laser Zoom or Blade Cleave Lunge inside arena bounds
+        boss.zipTimer -= dt;
+        const p = clamp(1 - boss.zipTimer / Math.max(0.01, boss.zipDuration), 0, 1);
+        boss.x = boss.zipStartX + (boss.zipEndX - boss.zipStartX) * p;
+        boss.y = boss.zipStartY + (boss.zipEndY - boss.zipStartY) * p;
+        boss.sparkTick -= dt;
+        if (boss.sparkTick <= 0) {
+          boss.sparkTick = 0.025;
+          const zColor = boss.zipKind === "blade" ? palette.blade : palette.beamHot;
+          spawnSparks(boss.x, boss.y, zColor, 3);
+          boss.afterimages.push({
+            x: boss.x,
+            y: boss.y,
+            rot: boss.aimAngle,
+            color: zColor,
+            life: 0.22,
+            maxLife: 0.22
           });
         }
-        addRing(boss.x, boss.y, palette.boss, 120, 2.8);
-        audio.playLaserFire();
+        if (boss.zipTimer <= 0) {
+          boss.x = clamp(boss.zipEndX, pad, width - pad);
+          boss.y = clamp(boss.zipEndY, pad + 30, height - pad);
+          if (boss.zipKind === "blade") {
+            addRing(boss.x, boss.y, palette.blade, 95, 2.8);
+            addShake(5);
+          } else {
+            addRing(boss.x, boss.y, palette.beamHot, 72, 2.4);
+          }
+          boss.zipKind = null;
+          boss.attackTimer = enraged ? 1.3 : 1.65;
+        }
+      } else if (boss.charging) {
+        // Slow/freeze while telegraphing a faction attack
+        if (boss.primeMode !== "striker" && boss.primeMode !== "blade") {
+          boss.x += boss.vx * 0.3 * dt;
+          boss.y += boss.vy * 0.3 * dt;
+          if (boss.x < pad && boss.vx < 0) boss.vx *= -1;
+          if (boss.x > width - pad && boss.vx > 0) boss.vx *= -1;
+          if (boss.y < pad + 40 && boss.vy < 0) boss.vy *= -1;
+          if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
+        }
+
+        const lockWindow = boss.primeMode === "striker" ? 0.38 : 0.18;
+        if (boss.chargeTimer > lockWindow) {
+          const targetA = Math.atan2(player.y - boss.y, player.x - boss.x);
+          let diffA = targetA - boss.aimAngle;
+          while (diffA > Math.PI) diffA -= Math.PI * 2;
+          while (diffA < -Math.PI) diffA += Math.PI * 2;
+          boss.aimAngle += diffA * Math.min(1, dt * 7);
+        }
+
+        if (boss.primeMode === "striker" || boss.primeMode === "blade") {
+          const maxDist = boss.primeMode === "striker" ? Math.min(680, Math.max(width, height) * 0.72) : 340;
+          const endPt = clipRayToArena(boss.x, boss.y, Math.cos(boss.aimAngle), Math.sin(boss.aimAngle), maxDist, pad);
+          boss.zipStartX = boss.x;
+          boss.zipStartY = boss.y;
+          boss.zipEndX = endPt.x;
+          boss.zipEndY = endPt.y;
+        }
+
+        boss.chargeTimer -= dt;
+        if (boss.chargeTimer <= 0) {
+          boss.charging = false;
+          const mode = boss.primeMode;
+          boss.primeMode = null;
+
+          if (mode === "nova") {
+            // 1. NOVA: Expanding violet shockwave + 10-way radial violet dart burst!
+            const novaR = 155;
+            audio.playEmp();
+            addShake(6.5);
+            addRing(boss.x, boss.y, palette.splitter, novaR, 3.4);
+            addRipple(boss.x, boss.y, palette.splitter, novaR + 80, 16);
+            spawnShatterParticles(boss.x, boss.y, palette.splitter, 18, 280);
+            const pd2 = distSq(player.x, player.y, boss.x, boss.y);
+            if (pd2 <= (novaR + player.hurtRadius * 0.5) ** 2) {
+              if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
+                damagePlayer(boss.x, boss.y);
+                if (gameState !== STATE.PLAYING) return;
+              }
+            } else if (pd2 <= (novaR + 36) ** 2) {
+              onGraze(player.x, player.y - 10, 28);
+            }
+            const count = enraged ? 12 : 10;
+            const sp = enraged ? 335 : 300;
+            for (let i = 0; i < count; i++) {
+              const a = boss.rot + (i / count) * Math.PI * 2;
+              bossBullets.push({
+                x: boss.x + Math.cos(a) * (boss.radius + 6),
+                y: boss.y + Math.sin(a) * (boss.radius + 6),
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                radius: 6,
+                grazed: false,
+                color: palette.splitter,
+                isDart: true
+              });
+            }
+          } else if (mode === "cannon") {
+            // 2. CANNON: Aimed 5-bolt golden artillery spread fan!
+            const shots = enraged ? 7 : 5;
+            const step = 0.17;
+            const half = (shots - 1) / 2;
+            const sp = enraged ? 440 : 395;
+            audio.playBolt();
+            addRing(boss.x, boss.y, palette.lancer, 68, 2.2);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              bossBullets.push({
+                x: boss.x + Math.cos(a) * (boss.radius + 8),
+                y: boss.y + Math.sin(a) * (boss.radius + 8),
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                radius: 6.5,
+                grazed: false,
+                color: palette.lancer,
+                isDart: true
+              });
+            }
+          } else if (mode === "sentinel") {
+            // 3. SENTINEL: Deploys 4 timed mines around itself + 2 escort ships!
+            audio.playPickup();
+            addRing(boss.x, boss.y, palette.sentinel, 120, 2.6);
+            for (let i = 0; i < 4; i++) {
+              const a = boss.rot + (i / 4) * Math.PI * 2;
+              const mx = clamp(boss.x + Math.cos(a) * 105, 44, width - 44);
+              const my = clamp(boss.y + Math.sin(a) * 105, 54, height - 44);
+              if (enemyMines.length >= 6) enemyMines.shift();
+              enemyMines.push({
+                x: mx,
+                y: my,
+                timer: 2.3,
+                maxTimer: 2.3,
+                armTimer: 0.4,
+                radius: 76,
+                triggered: false,
+                grazed: false
+              });
+              spawnSparks(mx, my, palette.sentinel, 4);
+            }
+            if (enemies.length < 4) {
+              spawnEnemy("seeker");
+              spawnEnemy("lancer");
+            }
+          } else if (mode === "striker") {
+            // 4. STRIKER: High-speed zoom across the arena leaving an armed red Laser Beam!
+            const dist = Math.hypot(boss.zipEndX - boss.zipStartX, boss.zipEndY - boss.zipStartY);
+            const zipDur = clamp(dist / 2100, 0.16, 0.3);
+            boss.zipDuration = zipDur;
+            boss.zipTimer = zipDur;
+            boss.zipKind = "striker";
+            boss.sparkTick = 0;
+            audio.playLaserFire();
+            addShake(5.5);
+            beams.push({
+              x1: boss.zipStartX,
+              y1: boss.zipStartY,
+              x2: boss.zipEndX,
+              y2: boss.zipEndY,
+              angle: boss.aimAngle,
+              state: "fire",
+              timer: zipDur + 0.34,
+              warnDuration: 0,
+              fireDuration: zipDur + 0.34,
+              zipDuration: zipDur,
+              fadeDuration: 0.28,
+              zipProgress: 0,
+              sparkTick: 0,
+              noShipDraw: true,
+              phased: false,
+              grazed: false
+            });
+          } else if (mode === "blade") {
+            // 5. BLADE: High-speed cyan cleave lunge!
+            const dist = Math.hypot(boss.zipEndX - boss.zipStartX, boss.zipEndY - boss.zipStartY);
+            const zipDur = clamp(dist / 1650, 0.14, 0.24);
+            boss.zipDuration = zipDur;
+            boss.zipTimer = zipDur;
+            boss.zipKind = "blade";
+            boss.sparkTick = 0;
+            audio.playDash();
+            addRing(boss.x, boss.y, palette.blade, 84, 2.6);
+          }
+          if (boss.zipTimer <= 0) {
+            boss.attackTimer = enraged ? 1.4 : 1.75;
+          }
+        }
+      } else {
+        // Drift smoothly between faction attacks
+        boss.x += boss.vx * dt;
+        boss.y += boss.vy * dt;
+        if (boss.x < pad && boss.vx < 0) boss.vx *= -1;
+        if (boss.x > width - pad && boss.vx > 0) boss.vx *= -1;
+        if (boss.y < pad + 40 && boss.vy < 0) boss.vy *= -1;
+        if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
+
+        boss.attackTimer -= dt;
+        if (boss.attackTimer <= 0) {
+          const modes = ["nova", "cannon", "sentinel", "striker", "blade"];
+          const mode = modes[boss.attackIndex % modes.length];
+          boss.attackIndex += 1;
+          boss.charging = true;
+          boss.primeMode = mode;
+          boss.aimAngle = Math.atan2(player.y - boss.y, player.x - boss.x);
+          boss.chargeMax =
+            mode === "striker"
+              ? (enraged ? 1.05 : 1.2)
+              : mode === "nova"
+                ? 0.92
+                : 0.68;
+          boss.chargeTimer = boss.chargeMax;
+          if (mode === "striker") {
+            audio.playBeamWarn();
+          } else {
+            const cueColor =
+              mode === "nova"
+                ? palette.splitter
+                : mode === "cannon"
+                  ? palette.lancer
+                  : mode === "sentinel"
+                    ? palette.sentinel
+                    : palette.blade;
+            addRing(boss.x, boss.y, cueColor, 95, 2.2);
+          }
+        }
       }
     } else {
-      boss.attackTimer -= dt;
-      if (boss.attackTimer <= 0) {
-        const pattern = boss.attackIndex % 3;
-        boss.attackIndex += 1;
-        if (pattern === 0) {
-          // Radial projectile star burst
-          boss.charging = true;
-          boss.chargeTimer = 0.68;
-          addRing(boss.x, boss.y, palette.bossAccent, 88, 2);
-        } else if (pattern === 1) {
-          // Summon escort shapes (great for chaining!)
-          const count = Math.min(3, 1 + boss.tier);
+      // Standard Stage 10 / 15 / 20 Boss behavior
+      boss.x += boss.vx * dt;
+      boss.y += boss.vy * dt;
+      if (boss.x < pad && boss.vx < 0) boss.vx *= -1;
+      if (boss.x > width - pad && boss.vx > 0) boss.vx *= -1;
+      if (boss.y < pad + 40 && boss.vy < 0) boss.vy *= -1;
+      if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
+
+      if (boss.charging) {
+        boss.chargeTimer -= dt;
+        if (boss.chargeTimer <= 0) {
+          boss.charging = false;
+          const count = Math.min(14, 6 + boss.tier * 2);
+          const baseA = boss.rot;
           for (let i = 0; i < count; i++) {
-            spawnEnemy(i % 2 === 0 ? "seeker" : "lancer");
+            const a = baseA + (i / count) * Math.PI * 2;
+            const sp = Math.min(410, 230 + boss.tier * 30);
+            bossBullets.push({
+              x: boss.x + Math.cos(a) * (boss.radius + 8),
+              y: boss.y + Math.sin(a) * (boss.radius + 8),
+              vx: Math.cos(a) * sp,
+              vy: Math.sin(a) * sp,
+              radius: 7,
+              grazed: false
+            });
           }
-        } else {
-          // Crimson Prism Beam
-          spawnBeam();
-          if (boss.tier >= 2) spawnBeam();
+          addRing(boss.x, boss.y, palette.boss, 120, 2.8);
+          audio.playLaserFire();
         }
-        boss.attackTimer = Math.max(1.85, 3.1 - boss.tier * 0.25);
+      } else {
+        boss.attackTimer -= dt;
+        if (boss.attackTimer <= 0) {
+          const pattern = boss.attackIndex % 3;
+          boss.attackIndex += 1;
+          if (pattern === 0) {
+            // Radial projectile star burst
+            boss.charging = true;
+            boss.chargeMax = 0.68;
+            boss.chargeTimer = 0.68;
+            addRing(boss.x, boss.y, palette.bossAccent, 88, 2);
+          } else if (pattern === 1) {
+            // Summon escort shapes (great for chaining!)
+            const count = Math.min(3, 1 + boss.tier);
+            for (let i = 0; i < count; i++) {
+              spawnEnemy(i % 2 === 0 ? "seeker" : "lancer");
+            }
+          } else {
+            // Crimson Prism Beam
+            spawnBeam();
+            if (boss.tier >= 2) spawnBeam();
+          }
+          boss.attackTimer = Math.max(1.85, 3.1 - boss.tier * 0.25);
+        }
       }
     }
 
@@ -5294,17 +5545,234 @@
 
   function drawBoss() {
     if (boss) {
+      // Apex Prime Dash / Striker Zoom afterimages
+      if (boss.isFinal && boss.afterimages && boss.afterimages.length > 0) {
+        for (const ai of boss.afterimages) {
+          const a = clamp(ai.life / ai.maxLife, 0, 1);
+          ctx.save();
+          ctx.translate(ai.x, ai.y);
+          ctx.rotate(ai.rot);
+          ctx.globalAlpha = a * 0.35;
+          ctx.fillStyle = ai.color;
+          drawPolygonPath(4, boss.radius * 1.05);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
       ctx.save();
       ctx.translate(boss.x, boss.y);
 
       if (boss.spawnTimer > 0) {
         const t = boss.spawnTimer / 0.85;
-        ctx.strokeStyle = palette.boss;
+        ctx.strokeStyle = boss.isFinal ? palette.mote : palette.boss;
         ctx.globalAlpha = 0.85 - t * 0.4;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(0, 0, boss.radius + t * 65, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
+      } else if (boss.isFinal) {
+        // Stage 25 Final Boss: APEX PRIME — colossal 5-faction crowned Prism crest!
+        const r = boss.radius;
+
+        // Telegraph overlays for each of the 5 faction abilities
+        if (boss.charging && boss.primeMode) {
+          const p = clamp(1 - boss.chargeTimer / Math.max(0.01, boss.chargeMax || 0.7), 0, 1);
+          if (boss.primeMode === "nova") {
+            const nr = 155;
+            ctx.save();
+            ctx.fillStyle = palette.splitter;
+            ctx.globalAlpha = 0.06 + p * 0.14;
+            ctx.beginPath();
+            ctx.arc(0, 0, nr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = palette.splitter;
+            ctx.globalAlpha = 0.45 + p * 0.5;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, nr, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 0.7 + p * 0.3;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + p * (nr - r), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (boss.primeMode === "cannon") {
+            const shots = boss.hp <= boss.maxHp * 0.5 ? 7 : 5;
+            const step = 0.17;
+            const half = (shots - 1) / 2;
+            ctx.save();
+            ctx.strokeStyle = palette.lancer;
+            ctx.globalAlpha = 0.25 + p * 0.5;
+            ctx.lineWidth = 1.4 + p * 0.9;
+            ctx.setLineDash([7, 7]);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+              ctx.lineTo(Math.cos(a) * 320, Math.sin(a) * 320);
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "sentinel") {
+            ctx.save();
+            ctx.strokeStyle = palette.sentinel;
+            ctx.globalAlpha = 0.35 + p * 0.55;
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 105, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "striker" || boss.primeMode === "blade") {
+            const isLaser = boss.primeMode === "striker";
+            const tColor = isLaser ? palette.beamHot : palette.blade;
+            const dxL = boss.zipEndX - boss.x;
+            const dyL = boss.zipEndY - boss.y;
+            const lenL = Math.hypot(dxL, dyL) || 1;
+            const nxL = -dyL / lenL;
+            const nyL = dxL / lenL;
+            const spread = (1 - p) * 28;
+            ctx.save();
+            ctx.strokeStyle = tColor;
+            ctx.globalAlpha = 0.08 + p * 0.16;
+            ctx.lineWidth = isLaser ? 18 : 22;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(dxL, dyL);
+            ctx.stroke();
+
+            ctx.globalAlpha = 0.55 + p * 0.45;
+            ctx.lineWidth = 2 + p * 2;
+            ctx.setLineDash([9, 7]);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(dxL, dyL);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (isLaser) {
+              ctx.globalAlpha = 0.3 + p * 0.5;
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(nxL * spread, nyL * spread);
+              ctx.lineTo(dxL + nxL * spread, dyL + nyL * spread);
+              ctx.moveTo(-nxL * spread, -nyL * spread);
+              ctx.lineTo(dxL - nxL * spread, dyL - nyL * spread);
+              ctx.stroke();
+            }
+
+            ctx.translate(dxL, dyL);
+            ctx.rotate(boss.aimAngle);
+            ctx.globalAlpha = 0.75 + p * 0.25;
+            ctx.lineWidth = 2;
+            drawPolygonPath(4, 10 + p * 4);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Outer tactical dashed ring + counter-rotating Sentinel Teal Hex Halo
+        ctx.save();
+        ctx.rotate(-boss.rot * 0.5);
+        ctx.strokeStyle = palette.construct;
+        ctx.globalAlpha = 0.78;
+        ctx.lineWidth = 2.6;
+        drawPolygonPath(6, r * 1.25);
+        ctx.stroke();
+        ctx.rotate(boss.rot * 0.3);
+        ctx.strokeStyle = palette.playerCore;
+        ctx.globalAlpha = 0.24;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Central 4-faction faceted diamond crest
+        ctx.rotate(boss.zipTimer > 0 ? boss.aimAngle : boss.rot * 0.65);
+        if (boss.zipTimer > 0) ctx.scale(1.22, 0.85);
+        const dR = r * 1.1;
+        ctx.shadowColor = boss.hitFlash > 0 ? palette.playerCore : palette.mote;
+        ctx.shadowBlur = 24;
+
+        if (boss.hitFlash > 0) {
+          ctx.fillStyle = palette.playerCore;
+          drawPolygonPath(4, dR);
+          ctx.fill();
+        } else {
+          // Top-Left: Blade Cyan
+          ctx.fillStyle = palette.blade;
+          ctx.beginPath();
+          ctx.moveTo(0, -dR);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(-dR, 0);
+          ctx.closePath();
+          ctx.fill();
+          // Top-Right: Cannon Gold
+          ctx.fillStyle = palette.bolt;
+          ctx.beginPath();
+          ctx.moveTo(0, -dR);
+          ctx.lineTo(dR, 0);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+          // Bottom-Left: Nova Violet
+          ctx.fillStyle = palette.splitter;
+          ctx.beginPath();
+          ctx.moveTo(-dR, 0);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(0, dR);
+          ctx.closePath();
+          ctx.fill();
+          // Bottom-Right: Striker Coral
+          ctx.fillStyle = palette.tether;
+          ctx.beginPath();
+          ctx.moveTo(dR, 0);
+          ctx.lineTo(0, dR);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // White glass rim & rotated square crown
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = palette.playerCore;
+        ctx.globalAlpha = 0.94;
+        ctx.lineWidth = 2.6;
+        drawPolygonPath(4, dR);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.52;
+        ctx.lineWidth = 2;
+        const sq = dR * 0.52;
+        ctx.strokeRect(-sq, -sq, sq * 2, sq * 2);
+
+        // Radiant White 4-Point Clash Starburst Core
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = palette.playerCore;
+        const outS = r * 0.56;
+        const inS = r * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -outS);
+        ctx.lineTo(inS, -inS);
+        ctx.lineTo(outS, 0);
+        ctx.lineTo(inS, inS);
+        ctx.lineTo(0, outS);
+        ctx.lineTo(-inS, inS);
+        ctx.lineTo(-outS, 0);
+        ctx.lineTo(-inS, -inS);
+        ctx.closePath();
+        ctx.fill();
+
         ctx.restore();
       } else {
         if (boss.charging) {
@@ -5319,21 +5787,12 @@
 
         const bodyColor = boss.hitFlash > 0 ? palette.playerCore : palette.boss;
         ctx.rotate(boss.rot);
-        ctx.shadowColor = boss.isFinal ? palette.bossAccent : palette.boss;
-        ctx.shadowBlur = boss.isFinal ? 26 : 18;
+        ctx.shadowColor = palette.boss;
+        ctx.shadowBlur = 18;
         ctx.strokeStyle = bodyColor;
-        ctx.lineWidth = boss.isFinal ? 4 : 3.5;
-        drawPolygonPath(boss.isFinal ? 10 : boss.tier === 1 ? 6 : 8, boss.radius);
+        ctx.lineWidth = 3.5;
+        drawPolygonPath(boss.tier === 1 ? 6 : 8, boss.radius);
         ctx.stroke();
-
-        if (boss.isFinal) {
-          ctx.strokeStyle = palette.bossAccent;
-          ctx.lineWidth = 2;
-          ctx.globalAlpha = 0.7;
-          drawPolygonPath(5, boss.radius + 11);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
 
         ctx.fillStyle = bodyColor;
         ctx.globalAlpha = 0.22;
