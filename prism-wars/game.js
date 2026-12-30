@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.10.3";
+  const GAME_VERSION = "v1.10.4";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -247,7 +247,7 @@
       actionLabel: "CHAKRAM",
       starter: true,
       unlockHint: "",
-      desc: "Yellow 5-point star boomeranger (100 HP). Launches a bullet-slicing Solar Chakram that ricochets from enemy to enemy and whips back in a supercharged sweep — catching triggers a defensive Catch Pulse & instant relaunch."
+      desc: "Yellow 5-point star boomeranger (100 HP). Launches a bullet-slicing Solar Chakram that rebounds between walls & foes before whipping back — click mid-flight to recall, and catch to clear close bullets & relaunch immediately."
     },
     {
       id: "construct",
@@ -2241,11 +2241,11 @@
     const maxActive = getSolarMaxChakrams();
     if (chakrams.length >= maxActive) return;
     const ricoLv = getLv("solar_ricochet");
-    const speed = 880 + ricoLv * 65;
-    const baseR = 22 + ricoLv * 2.5;
+    const speed = 840 + ricoLv * 60;
+    const baseR = 19 + ricoLv * 2.5;
     const bounces = isPrime ? 2 : 2 + ricoLv * 2;
-    const enemyBounces = isPrime ? 2 : 3 + ricoLv * 2;
-    const baseDmg = 2.5 + ricoLv * 0.55;
+    const enemyBounces = isPrime ? 1 : 1 + ricoLv;
+    const baseDmg = 2.0 + ricoLv * 0.45;
 
     let launchAngle = aimAngle;
     if (!isPrime) {
@@ -2254,8 +2254,8 @@
         oy,
         Math.cos(aimAngle),
         Math.sin(aimAngle),
-        560,
-        0.72
+        480,
+        0.84
       );
       if (lock) {
         launchAngle = Math.atan2(lock.y - oy, lock.x - ox);
@@ -4527,11 +4527,11 @@
 
         if (bounced) {
           c.bouncesLeft -= 1;
-          c.radius = Math.min(40, c.radius + (ricoLv > 0 ? 3.2 : 2.0));
-          c.damage += ricoLv >= 2 ? 0.8 : ricoLv === 1 ? 0.55 : 0.4;
+          c.radius = Math.min(36, c.radius + (ricoLv > 0 ? 3.0 : 1.6));
+          c.damage += ricoLv >= 2 ? 0.7 : ricoLv === 1 ? 0.45 : 0.3;
           c.hitCooldowns.clear();
           c.bossHitCd = 0;
-          const wallTarget = findNearestTarget(c.x, c.y, 520);
+          const wallTarget = findNearestTarget(c.x, c.y, 380);
           if (wallTarget) {
             const ta = Math.atan2(wallTarget.y - c.y, wallTarget.x - c.x);
             c.vx = Math.cos(ta) * c.speed;
@@ -4555,23 +4555,22 @@
         const dx = player.x - c.x;
         const dy = player.y - c.y;
         const d = Math.hypot(dx, dy) || 1;
-        const baseMult = c.recalled ? 1.42 : 1.28;
-        const retSpeed = c.speed * (baseMult + Math.min(1.3, c.returnTime * 0.7));
-        const steer = Math.min(1, dt * ((c.recalled ? 19 : 15) + c.returnTime * 11));
+        const baseMult = c.recalled ? 1.38 : 1.24;
+        const retSpeed = c.speed * (baseMult + Math.min(1.2, c.returnTime * 0.65));
+        const steer = Math.min(1, dt * ((c.recalled ? 18 : 14) + c.returnTime * 11));
         c.vx += ((dx / d) * retSpeed - c.vx) * steer;
         c.vy += ((dy / d) * retSpeed - c.vy) * steer;
         c.x += c.vx * dt;
         c.y += c.vy * dt;
 
-        if (d <= player.radius + c.radius + 22 || c.returnTime > 3.0) {
-          // Catch returning Chakram: instant relaunch + protective Catch Pulse!
+        if (d <= player.radius + c.radius + 20 || c.returnTime > 3.0) {
+          // Catch returning Chakram: instant relaunch + bullet-clearing Catch Pulse!
           chakrams.splice(i, 1);
           if (coreStyle === "solar") {
             player.dashCooldown = 0;
-            player.readyFlash = 0.28;
-            player.invulnTimer = Math.max(player.invulnTimer, 0.24);
-            // Defensive Solar Catch Pulse: slices close bullets & pushes back crowding foes
-            const catchR = 78;
+            player.readyFlash = 0.26;
+            player.invulnTimer = Math.max(player.invulnTimer, 0.16);
+            const catchR = 64;
             for (let bi = bossBullets.length - 1; bi >= 0; bi--) {
               const bb = bossBullets[bi];
               if (distSq(player.x, player.y, bb.x, bb.y) <= (catchR + bb.radius) ** 2) {
@@ -4579,29 +4578,13 @@
                 bossBullets.splice(bi, 1);
               }
             }
-            const closeSnap = enemies.slice();
-            for (let ci = 0; ci < closeSnap.length; ci++) {
-              if (gameState !== STATE.PLAYING) return;
-              const ce = closeSnap[ci];
-              if (!ce || ce.spawnTimer > 0 || enemies.indexOf(ce) === -1) continue;
-              if (distSq(player.x, player.y, ce.x, ce.y) <= (catchR + ce.radius) ** 2) {
-                hitEnemy(ce, {
-                  fromDash: false,
-                  damage: 1.5,
-                  sourceX: player.x,
-                  sourceY: player.y,
-                  label: "CATCH!"
-                });
-                if (gameState !== STATE.PLAYING) return;
-              }
-            }
-            addRing(player.x, player.y, palette.solar, catchR, 2.3);
+            addRing(player.x, player.y, palette.solar, catchR, 2.1);
           } else if (player.dashCooldown > 0) {
             player.dashCooldown = Math.max(0, player.dashCooldown - 0.34);
           }
           audio.playPickup();
-          addRing(player.x, player.y, palette.solar, 46, 2.1);
-          spawnSparks(player.x, player.y, palette.solar, 9);
+          addRing(player.x, player.y, palette.solar, 44, 2.1);
+          spawnSparks(player.x, player.y, palette.solar, 8);
           if (haloLv > 0) {
             solarHaloTimer = 2.8 + haloLv * 0.9;
           }
@@ -4615,7 +4598,7 @@
       // Slice enemy projectiles along the Chakram's path
       for (let bi = bossBullets.length - 1; bi >= 0; bi--) {
         const bb = bossBullets[bi];
-        const sliceR = c.radius + bb.radius + 4;
+        const sliceR = c.radius + bb.radius + 3;
         if (distSq(c.x, c.y, bb.x, bb.y) <= sliceR * sliceR) {
           spawnSparks(bb.x, bb.y, palette.solar, 4);
           bossBullets.splice(bi, 1);
@@ -4639,14 +4622,14 @@
         }
       }
 
-      // Supercharged return damage (+40% auto-return, +60% snap-recall)
+      // Return sweep bonus (+25% auto-return, +35% snap-recall)
       const hitDamage =
         c.phase === "return"
-          ? c.damage * (c.recalled ? 1.6 : 1.4)
+          ? c.damage * (c.recalled ? 1.35 : 1.25)
           : c.damage;
       const hitLabel = c.phase === "return" ? "RETURN!" : "CHAKRAM";
 
-      // Slice enemies + ricochet from enemy to enemy while outbound!
+      // Slice enemies + short enemy-to-enemy bounce while outbound
       const snap = enemies.slice();
       for (let j = 0; j < snap.length; j++) {
         if (gameState !== STATE.PLAYING) return;
@@ -4655,7 +4638,7 @@
         if (c.hitCooldowns.has(e.id)) continue;
         const hitR = c.radius + e.radius;
         if (distSq(c.x, c.y, e.x, e.y) <= hitR * hitR) {
-          c.hitCooldowns.set(e.id, 0.2);
+          c.hitCooldowns.set(e.id, 0.22);
           c.hitsCount = (c.hitsCount || 0) + 1;
           const hitId = e.id;
           hitEnemy(e, {
@@ -4667,11 +4650,10 @@
           });
           if (gameState !== STATE.PLAYING) return;
 
-          // Enemy-to-enemy pinball ricochet while outbound!
           if (c.phase === "out") {
             let nextTarget = null;
             if ((c.enemyBouncesLeft || 0) > 0) {
-              let bestD2 = 380 * 380;
+              let bestD2 = 260 * 260;
               for (const other of enemies) {
                 if (!other || other.spawnTimer > 0 || other.id === hitId) continue;
                 if (c.hitCooldowns.has(other.id)) continue;
@@ -4694,33 +4676,31 @@
               const na = Math.atan2(nextTarget.y - c.y, nextTarget.x - c.x);
               c.vx = Math.cos(na) * c.speed;
               c.vy = Math.sin(na) * c.speed;
-              c.outTimer = Math.max(c.outTimer, 0.36);
-              c.radius = Math.min(40, c.radius + 1.5);
-              c.damage += 0.25;
-              addRing(c.x, c.y, palette.solar, c.radius + 14, 1.8);
-              spawnSparks(c.x, c.y, palette.solar, 5);
+              c.outTimer = Math.max(c.outTimer, 0.3);
+              addRing(c.x, c.y, palette.solar, c.radius + 12, 1.7);
+              spawnSparks(c.x, c.y, palette.solar, 4);
             } else {
-              // No other enemy nearby — snap right into supercharged return!
+              // No nearby follow-up target — return cleanly to player
               c.phase = "return";
               c.hitCooldowns.clear();
               c.bossHitCd = 0;
-              addRing(c.x, c.y, palette.solar, c.radius + 16, 1.8);
+              addRing(c.x, c.y, palette.solar, c.radius + 14, 1.7);
             }
           }
           break;
         }
       }
 
-      // Slice Boss (full 1.0x damage + snappy turnaround for clean double-hit)
+      // Slice Boss
       if (boss && boss.spawnTimer <= 0 && c.bossHitCd <= 0) {
         const hitR = c.radius + boss.radius;
         if (distSq(c.x, c.y, boss.x, boss.y) <= hitR * hitR) {
-          c.bossHitCd = 0.18;
+          c.bossHitCd = 0.24;
           c.hitsCount = (c.hitsCount || 0) + 1;
-          damageBoss(hitDamage, c.x, c.y, hitLabel);
+          damageBoss(hitDamage * 0.85, c.x, c.y, hitLabel);
           if (gameState !== STATE.PLAYING) return;
           if (c.phase === "out") {
-            c.outTimer = Math.min(c.outTimer, 0.16);
+            c.outTimer = Math.min(c.outTimer, 0.18);
           }
         }
       }
