@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.0";
+  const GAME_VERSION = "v1.5.1";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -218,12 +218,12 @@
     {
       id: "construct",
       name: "CONSTRUCT",
-      role: "Drone Swarm",
+      role: "Timed Bombs",
       shields: 4,
-      actionLabel: "SHIFT",
+      actionLabel: "BOMB",
       starter: true,
       unlockHint: "",
-      desc: "4 Shields and 2 autonomous Hunter Drones. Phase Shift deals zero direct damage (drops a Taunt Decoy instead) — graze enemies to overclock your Drones."
+      desc: "4 Shields. Drops timed Taunt Bombs without dashing — lure enemies into blasts, graze to overclock constructs, and unlock Hunter Drones & Turrets."
     },
     {
       id: "pulse",
@@ -238,12 +238,12 @@
     {
       id: "tether",
       name: "TETHER",
-      role: "Blink Wire",
+      role: "Laser Tripwire",
       shields: 2,
       actionLabel: "BLINK",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield assassin. Instant Blink leaves a razor Laser Tether slicing every foe and boss between your start and landing points."
+      desc: "Fragile 2-shield trapper. Blinks forward leaving an armed Laser Line — deals no damage on blink, slicing foes and bosses that cross the wire."
     },
     {
       id: "prime",
@@ -324,9 +324,9 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Every shot also launches 2 tracking Prism Missiles that curve into targets and detonate in splash blasts."
-          : "Launches a 4-missile homing salvo with wider explosive splash blasts on impact.",
-      footer: "Tracking Ordnance"
+          ? "Launches 1 tracking Prism Missile on a 2.2s cooldown that curves into targets and detonates."
+          : "Launches 2 tracking Prism Missiles per salvo (2.2s cooldown) with wider splash blasts.",
+      footer: "+1 Missile · 2.2s CD"
     },
     {
       id: "ricochet_rail",
@@ -355,12 +355,12 @@
     {
       id: "drone_swarm",
       path: "construct",
-      title: "Drone Swarm",
+      title: "Hunter Drones",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Deploys +2 Hunter Drones (4 total) with longer seek range and armor-cracking strikes."
-          : "Deploys +2 more Hunter Drones (6 total!) that relentlessly swarm enemies and bosses.",
+          ? "Deploys 2 autonomous Hunter Drones that orbit you and dart out to shatter threats."
+          : "Deploys 4 autonomous Hunter Drones with longer seek range and armor-cracking strikes.",
       footer: "Autonomous Fleet"
     },
     {
@@ -377,13 +377,13 @@
     {
       id: "gravity_decoy",
       path: "construct",
-      title: "Gravity Decoy",
+      title: "Gravity Bomb",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Your Phase Shift drops a Gravity Taunt Decoy that pulls foes together, freezes them, and detonates."
-          : "Massive Gravity Decoy pulls threats in tightly, unleashes an EMP freeze, and obliterates shields.",
-      footer: "Vortex Taunt"
+          ? "Your Timed Bombs pull nearby foes inward, freeze them with an EMP pulse, and detonate wider."
+          : "Massive Gravity Bombs drag packs tightly together, EMP freeze, and obliterate armored shields.",
+      footer: "Vortex Bomb"
     },
     {
       id: "aegis_bastion",
@@ -462,20 +462,20 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Anchors your last Blink — chaining 2 Blinks closes a Laser Triangle that detonates inside."
-          : "Massive Prism Triangle detonation with wide shatter blast and Boss bonus damage.",
-      footer: "Geometric Execution"
+          ? "Chaining 2 Blinks closes a 3rd Laser Wire automatically, forming a deadly geometric trap."
+          : "Closing a Laser Triangle also triggers a delayed inner pulse shattering foes trapped inside.",
+      footer: "Laser Cage"
     },
     {
-      id: "tether_snap",
+      id: "tether_web",
       path: "tether",
-      title: "Phase Snapback",
+      title: "Persistent Web",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "After blinking, a delayed shockwave surges back along the Tether for a double strike."
-          : "Explosive Snapback pulse surges back along the wire, shattering armored elites and Bosses.",
-      footer: "Double-Strike Wire"
+          ? "Laser Lines stay armed much longer (4.2s) with up to 4 active tripwires across the arena."
+          : "Laser Lines endure for 6.0s with up to 6 overlapping tripwires forming a lethal web.",
+      footer: "Enduring Wires"
     },
     {
       id: "tether_reach",
@@ -526,6 +526,7 @@
   let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
   let decoyCooldown = 0;
+  let missileCooldown = 0;
   let pylonSpawnTimer = 4.0;
   let droneOverclockTimer = 0;
   let bladeSurgeTimer = 0;
@@ -701,7 +702,7 @@
   function getActionCooldownMax() {
     if (coreStyle === "cannon") return 0.34;
     if (coreStyle === "blade") return 0.72;
-    if (coreStyle === "construct") return 0.76;
+    if (coreStyle === "construct") return 0.62;
     if (coreStyle === "pulse") return 0.82;
     if (coreStyle === "tether") return Math.max(0.46, 0.74 - getLv("tether_reach") * 0.12);
     if (coreStyle === "prime") return 0.64;
@@ -1055,8 +1056,7 @@
 
   // ---------- Roguelite Build Entities (Drones, Decoys, Pylons, Bolts/Missiles) ----------
   function syncDroneCount() {
-    const base =
-      coreStyle === "construct" ? 2 : coreStyle === "prime" ? 1 : 0;
+    const base = coreStyle === "prime" ? 1 : 0;
     const desired = base + getLv("drone_swarm") * 2;
     while (drones.length < desired) {
       drones.push({
@@ -1125,23 +1125,23 @@
       });
     }
 
-    // 2. Homing Missiles evolution: launches 2 (or 4) arcing tracking missiles!
-    if (missileLv > 0) {
-      const mCount = missileLv * 2;
+    // 2. Homing Missiles evolution: +1 tracking missile per upgrade on a 2.2s salvo cooldown!
+    if (missileLv > 0 && missileCooldown <= 0) {
+      missileCooldown = 2.2;
+      const mCount = missileLv; // Lv1 = 1 missile, Lv2 = 2 missiles
       for (let m = 0; m < mCount; m++) {
-        const side = m % 2 === 0 ? -1 : 1;
-        const arc = (0.55 + Math.floor(m / 2) * 0.35) * side;
+        const arc = mCount === 1 ? (Math.random() < 0.5 ? -0.45 : 0.45) : (m === 0 ? -0.55 : 0.55);
         const a = baseAngle + arc;
         spawnBolt(originX + Math.cos(a) * 12, originY + Math.sin(a) * 12, a, {
-          speed: 590,
-          radius: 7.5,
+          speed: 560,
+          radius: 7.2,
           pierce: 1,
           bounces: 0,
-          damage: 1.35 + missileLv * 0.35,
+          damage: 1.2 + missileLv * 0.25,
           homing: true,
           isMissile: true,
-          splashRadius: 58 + missileLv * 18,
-          knockback: repulsorLv > 0 ? 180 : 0,
+          splashRadius: 46 + missileLv * 12,
+          knockback: repulsorLv > 0 ? 160 : 0,
           color: palette.seeker
         });
       }
@@ -1170,13 +1170,13 @@
   function spawnDecoy(x, y) {
     const gravLv = getLv("gravity_decoy");
     if (coreStyle !== "construct" && gravLv <= 0) return;
-    if (decoys.length >= 3) decoys.shift();
+    if (decoys.length >= 4) decoys.shift();
     decoys.push({
       x,
       y,
-      timer: 2.3,
-      maxTimer: 2.3,
-      blastRadius: 96 + gravLv * 34,
+      timer: 1.85,
+      maxTimer: 1.85,
+      blastRadius: 102 + gravLv * 32,
       gravity: gravLv > 0,
       gravityStrength: 180 + gravLv * 120,
       empOnPop: gravLv > 0,
@@ -1694,46 +1694,6 @@
     }
   }
 
-  function sliceAlongSegment(x1, y1, x2, y2, widthR, damage, label = "TETHER") {
-    const snap = enemies.slice();
-    let hitAny = false;
-    for (let i = 0; i < snap.length; i++) {
-      if (gameState !== STATE.PLAYING) return hitAny;
-      const e = snap[i];
-      if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
-      const hitR = e.radius + widthR;
-      if (pointToSegmentDistSq(e.x, e.y, x1, y1, x2, y2) <= hitR * hitR) {
-        hitAny = true;
-        hitEnemy(e, {
-          fromDash: false,
-          resetCooldown: true,
-          damage,
-          sourceX: (x1 + x2) * 0.5,
-          sourceY: (y1 + y2) * 0.5,
-          label
-        });
-        if (gameState !== STATE.PLAYING) return hitAny;
-      }
-    }
-    if (boss && boss.spawnTimer <= 0) {
-      const hitR = boss.radius + widthR;
-      if (pointToSegmentDistSq(boss.x, boss.y, x1, y1, x2, y2) <= hitR * hitR) {
-        hitAny = true;
-        damageBoss(damage + 0.5, boss.x, boss.y, label);
-      }
-    }
-    if (getLv("tether_reach") > 0) {
-      for (let i = bossBullets.length - 1; i >= 0; i--) {
-        const bb = bossBullets[i];
-        if (pointToSegmentDistSq(bb.x, bb.y, x1, y1, x2, y2) <= (widthR + bb.radius) ** 2) {
-          spawnSparks(bb.x, bb.y, palette.seeker, 4);
-          bossBullets.splice(i, 1);
-        }
-      }
-    }
-    return hitAny;
-  }
-
   function tryExecuteAction() {
     if (player.dashActive || player.dashCooldown > 0) return;
 
@@ -1784,12 +1744,36 @@
       return;
     }
 
-    // 3. TETHER: Instant Blink Teleport + slicing Laser Tether!
+    // 3. CONSTRUCT: Drops a Timed Taunt Bomb in place (no dash!)
+    if (coreStyle === "construct") {
+      spawnDecoy(player.x, player.y);
+      player.dashCooldownMax = getActionCooldownMax();
+      player.dashCooldown = player.dashCooldownMax;
+      player.invulnTimer = Math.max(player.invulnTimer, 0.22);
+      audio.playPickup();
+      addRing(player.x, player.y, palette.construct, 68, 2.2);
+      addRipple(player.x, player.y, palette.construct, 160, 10);
+      spawnSparks(player.x, player.y, palette.construct, 7);
+      // Gentle safety push on immediate contact enemies while planting
+      for (const e of enemies) {
+        if (e.spawnTimer > 0) continue;
+        const ex = e.x - player.x;
+        const ey = e.y - player.y;
+        const d = Math.hypot(ex, ey) || 1;
+        if (d < 88) {
+          e.vx += (ex / d) * 180;
+          e.vy += (ey / d) * 180;
+        }
+      }
+      return;
+    }
+
+    // 4. TETHER: Blinks forward creating an armed Laser Tripwire — NO instant damage on blink, NO dash back!
     if (coreStyle === "tether") {
       const reachLv = getLv("tether_reach");
       const arcLv = getLv("tether_arc");
       const triLv = getLv("tether_tri");
-      const snapLv = getLv("tether_snap");
+      const webLv = getLv("tether_web");
       const blinkDist = 265 * (1 + reachLv * 0.34);
       const ox = player.x;
       const oy = player.y;
@@ -1801,25 +1785,23 @@
       player.prevY = oy;
       player.x = nx;
       player.y = ny;
-      player.vx = dx * 240;
-      player.vy = dy * 240;
+      player.vx = dx * 180;
+      player.vy = dy * 180;
       player.invulnTimer = Math.max(player.invulnTimer, 0.24);
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
 
       audio.playDash();
-      addRing(ox, oy, palette.seeker, 44, 2);
-      addRing(nx, ny, palette.seeker, 54, 2.2);
-      addRipple(nx, ny, palette.seeker, 180, 10);
+      addRing(ox, oy, palette.seeker, 36, 1.8);
+      addRing(nx, ny, palette.seeker, 48, 2.2);
+      addRipple(nx, ny, palette.seeker, 160, 9);
 
-      const sliceWidth = 18 + arcLv * 24;
+      const sliceWidth = 10 + arcLv * 18;
       const wireDmg = 1 + arcLv;
-      const hit = sliceAlongSegment(ox, oy, nx, ny, sliceWidth, wireDmg, "TETHER!");
-      if (hit) {
-        player.dashCooldown = 0;
-        player.readyFlash = 0.22;
-      }
+      const wireDuration = webLv === 0 ? 2.4 : webLv === 1 ? 4.2 : 6.0;
+      const maxWires = webLv === 0 ? 2 : webLv === 1 ? 4 : 6;
 
+      while (tethers.length >= maxWires) tethers.shift();
       tethers.push({
         x1: ox,
         y1: oy,
@@ -1827,17 +1809,14 @@
         y2: ny,
         width: sliceWidth,
         damage: wireDmg,
-        timer: 0.72,
-        maxTimer: 0.72,
-        snapPending: snapLv > 0,
-        snapTimer: 0.3
+        armTimer: 0.18, // Brief arming delay so blink itself deals zero instant damage!
+        timer: wireDuration,
+        maxTimer: wireDuration,
+        bossHitCd: 0
       });
 
-      // Prism Triangle execution when chaining 2 Blinks!
-      if (triLv > 0 && lastBlinkAnchor && elapsed - lastBlinkAnchor.time < 2.6) {
-        const cx = (lastBlinkAnchor.x + ox + nx) / 3;
-        const cy = (lastBlinkAnchor.y + oy + ny) / 3;
-        const triR = Math.min(240, Math.max(115, Math.hypot(nx - lastBlinkAnchor.x, ny - lastBlinkAnchor.y) * 0.55 + triLv * 30));
+      // Prism Triangle: closing 2 chained Blinks lays a 3rd Laser Wire automatically!
+      if (triLv > 0 && lastBlinkAnchor && elapsed - lastBlinkAnchor.time < 3.4) {
         tethers.push({
           x1: lastBlinkAnchor.x,
           y1: lastBlinkAnchor.y,
@@ -1845,12 +1824,26 @@
           y2: ny,
           width: sliceWidth,
           damage: wireDmg,
-          timer: 0.55,
-          maxTimer: 0.55,
-          snapPending: false,
-          snapTimer: 0
+          armTimer: 0.18,
+          timer: wireDuration,
+          maxTimer: wireDuration,
+          bossHitCd: 0
         });
-        blastArea(cx, cy, triR, palette.seeker, "TRIANGLE!", 2 + triLv);
+        if (triLv >= 2) {
+          const cx = (lastBlinkAnchor.x + ox + nx) / 3;
+          const cy = (lastBlinkAnchor.y + oy + ny) / 3;
+          const triR = Math.min(220, Math.max(105, Math.hypot(nx - lastBlinkAnchor.x, ny - lastBlinkAnchor.y) * 0.5));
+          mines.push({
+            x: cx,
+            y: cy,
+            timer: 0.35,
+            maxTimer: 0.35,
+            radius: triR,
+            pull: false,
+            damage: 2 + triLv,
+            color: palette.seeker
+          });
+        }
         lastBlinkAnchor = null;
       } else if (triLv > 0) {
         lastBlinkAnchor = { x: ox, y: oy, time: elapsed };
@@ -1858,7 +1851,7 @@
       return;
     }
 
-    // 4. PHASE DASH (Blade = aggressive cleave, Construct = pure defensive shift, Prime = hybrid!)
+    // 5. PHASE DASH (Blade = aggressive cleave, Prime = hybrid!)
     player.angle = aimAngle;
     player.dashDirX = dx;
     player.dashDirY = dy;
@@ -2459,6 +2452,7 @@
     upgrades = {};
     runVictory = false;
     decoyCooldown = 0;
+    missileCooldown = 0;
     droneOverclockTimer = 0;
     bladeSurgeTimer = 0;
     bastionPulseTimer = 0;
@@ -2666,6 +2660,7 @@
 
     elapsed += dt;
     if (decoyCooldown > 0) decoyCooldown = Math.max(0, decoyCooldown - dt);
+    if (missileCooldown > 0) missileCooldown = Math.max(0, missileCooldown - dt);
     if (droneOverclockTimer > 0) droneOverclockTimer = Math.max(0, droneOverclockTimer - dt);
     if (bladeSurgeTimer > 0) bladeSurgeTimer = Math.max(0, bladeSurgeTimer - dt);
     if (coreStyle === "cannon") {
@@ -2967,20 +2962,55 @@
   function updateTethers(dt) {
     for (let i = tethers.length - 1; i >= 0; i--) {
       const t = tethers[i];
+      if (t.bossHitCd > 0) t.bossHitCd = Math.max(0, t.bossHitCd - dt);
+
+      if (t.armTimer > 0) {
+        // Arming phase after blink — zero damage until the wire is live!
+        t.armTimer -= dt;
+        continue;
+      }
+
       t.timer -= dt;
-      if (t.snapPending) {
-        t.snapTimer -= dt;
-        if (t.snapTimer <= 0) {
-          t.snapPending = false;
-          audio.playArmorCrack();
-          sliceAlongSegment(t.x1, t.y1, t.x2, t.y2, t.width + 14, t.damage + 1, "SNAPBACK!");
+
+      // Live armed laser wire: damages any enemy or Boss that hits/crosses it!
+      const snap = enemies.slice();
+      for (let j = 0; j < snap.length; j++) {
+        if (gameState !== STATE.PLAYING) return;
+        const e = snap[j];
+        if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+        const hitR = e.radius + t.width;
+        if (pointToSegmentDistSq(e.x, e.y, t.x1, t.y1, t.x2, t.y2) <= hitR * hitR) {
+          hitEnemy(e, {
+            fromDash: false,
+            resetCooldown: true,
+            damage: t.damage,
+            sourceX: (t.x1 + t.x2) * 0.5,
+            sourceY: (t.y1 + t.y2) * 0.5,
+            label: "WIRE"
+          });
           if (gameState !== STATE.PLAYING) return;
         }
-      } else {
-        // Active laser wire slices any enemy that walks into it!
-        sliceAlongSegment(t.x1, t.y1, t.x2, t.y2, Math.max(10, t.width * 0.65), t.damage, "WIRE");
-        if (gameState !== STATE.PLAYING) return;
       }
+
+      if (boss && boss.spawnTimer <= 0 && t.bossHitCd <= 0) {
+        const hitR = boss.radius + t.width;
+        if (pointToSegmentDistSq(boss.x, boss.y, t.x1, t.y1, t.x2, t.y2) <= hitR * hitR) {
+          t.bossHitCd = 0.36;
+          damageBoss(t.damage + 0.5, boss.x, boss.y, "WIRE");
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+
+      if (getLv("tether_reach") > 0) {
+        for (let bIdx = bossBullets.length - 1; bIdx >= 0; bIdx--) {
+          const bb = bossBullets[bIdx];
+          if (pointToSegmentDistSq(bb.x, bb.y, t.x1, t.y1, t.x2, t.y2) <= (t.width + bb.radius) ** 2) {
+            spawnSparks(bb.x, bb.y, palette.seeker, 4);
+            bossBullets.splice(bIdx, 1);
+          }
+        }
+      }
+
       if (t.timer <= 0) {
         tethers.splice(i, 1);
       }
@@ -3982,32 +4012,52 @@
       ctx.restore();
     }
 
-    // Laser Tethers (Tether)
+    // Laser Tethers (Tether — dashed while arming, solid bright laser when live!)
     for (const t of tethers) {
-      const alpha = clamp(t.timer / t.maxTimer, 0, 1);
       ctx.save();
       ctx.lineCap = "round";
-      ctx.strokeStyle = palette.seeker;
-      ctx.globalAlpha = alpha * 0.35;
-      ctx.lineWidth = Math.max(10, t.width * 0.65) * alpha;
-      ctx.beginPath();
-      ctx.moveTo(t.x1, t.y1);
-      ctx.lineTo(t.x2, t.y2);
-      ctx.stroke();
+      if (t.armTimer > 0) {
+        ctx.strokeStyle = palette.seeker;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(t.x1, t.y1);
+        ctx.lineTo(t.x2, t.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        const alpha = clamp(t.timer / Math.min(0.6, t.maxTimer), 0, 1);
+        ctx.strokeStyle = palette.seeker;
+        ctx.globalAlpha = alpha * 0.3;
+        ctx.lineWidth = Math.max(10, t.width * 0.9) * alpha;
+        ctx.beginPath();
+        ctx.moveTo(t.x1, t.y1);
+        ctx.lineTo(t.x2, t.y2);
+        ctx.stroke();
 
-      ctx.globalAlpha = alpha * 0.95;
-      ctx.lineWidth = 4.5 * alpha;
-      ctx.beginPath();
-      ctx.moveTo(t.x1, t.y1);
-      ctx.lineTo(t.x2, t.y2);
-      ctx.stroke();
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.lineWidth = 4.5 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(t.x1, t.y1);
+        ctx.lineTo(t.x2, t.y2);
+        ctx.stroke();
 
-      ctx.strokeStyle = palette.playerCore;
-      ctx.lineWidth = 1.8 * alpha;
-      ctx.beginPath();
-      ctx.moveTo(t.x1, t.y1);
-      ctx.lineTo(t.x2, t.y2);
-      ctx.stroke();
+        ctx.strokeStyle = palette.playerCore;
+        ctx.lineWidth = 1.8 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(t.x1, t.y1);
+        ctx.lineTo(t.x2, t.y2);
+        ctx.stroke();
+
+        // Anchor nodes at both wire ends
+        ctx.fillStyle = palette.seeker;
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.beginPath();
+        ctx.arc(t.x1, t.y1, 4.5, 0, Math.PI * 2);
+        ctx.arc(t.x2, t.y2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
