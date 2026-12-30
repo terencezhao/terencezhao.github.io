@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="44%" r="72%">
+    <radialGradient id="bg" cx="50%" cy="52%" r="72%">
       <stop offset="0%" stop-color="#171e30"/>
       <stop offset="100%" stop-color="#070a10"/>
     </radialGradient>
-    <radialGradient id="clashGlow" cx="50%" cy="48%" r="50%">
+    <radialGradient id="clashGlow" cx="50%" cy="52%" r="50%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
       <stop offset="38%" stop-color="#38bdf8" stop-opacity="0.22"/>
       <stop offset="72%" stop-color="#fb7185" stop-opacity="0.12"/>
@@ -24,7 +24,7 @@
       <stop offset="58%" stop-color="#fb7185" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="beamTeal" x1="50%" y1="100%" x2="50%" y2="0%">
+    <linearGradient id="beamTeal" x1="50%" y1="0%" x2="50%" y2="100%">
       <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.92"/>
       <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
     </linearGradient>
@@ -51,55 +51,55 @@
   <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#94a3b8" stroke-opacity="0.16" stroke-width="4"/>
 
   <!-- Clash Ambient Glow -->
-  <circle cx="256" cy="244" r="210" fill="url(#clashGlow)"/>
+  <circle cx="256" cy="268" r="210" fill="url(#clashGlow)"/>
 
   <!-- Tactical Construct Hex Arena Frame -->
-  <polygon points="414,244 335,381 177,381 98,244 177,107 335,107" fill="none" stroke="#2dd4bf" stroke-opacity="0.3" stroke-width="6" stroke-linejoin="round"/>
-  <circle cx="256" cy="244" r="184" fill="none" stroke="#94a3b8" stroke-opacity="0.18" stroke-width="3" stroke-dasharray="28 18"/>
+  <polygon points="414,268 335,405 177,405 98,268 177,131 335,131" fill="none" stroke="#2dd4bf" stroke-opacity="0.3" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="256" cy="268" r="184" fill="none" stroke="#94a3b8" stroke-opacity="0.18" stroke-width="3" stroke-dasharray="28 18"/>
 
-  <!-- Crossed Clash Beams (Cyan Blade vs. Coral Tether) + Teal Construct Anchor Beam -->
-  <polygon points="80,86 98,68 432,402 414,420" fill="url(#slashCyan)"/>
-  <polygon points="80,402 414,68 432,86 98,420" fill="url(#slashCoral)"/>
-  <polygon points="247,424 265,424 260,336 252,336" fill="url(#beamTeal)"/>
+  <!-- Crossed Clash Beams (Cyan Blade vs. Coral Tether) + Top Teal Construct Beam -->
+  <polygon points="80,110 98,92 432,426 414,444" fill="url(#slashCyan)"/>
+  <polygon points="80,426 414,92 432,110 98,444" fill="url(#slashCoral)"/>
+  <polygon points="247,88 265,88 260,176 252,176" fill="url(#beamTeal)"/>
 
   <!-- All 5 Rival Class Squadron Silhouettes -->
-  <!-- 1. Top-Left: BLADE (Cyan Diamond) -->
-  <g transform="translate(116,120) rotate(42)">
+  <!-- 1. Top-Center: CONSTRUCT (Teal Hollow Hex + White Inner Hex) -->
+  <g transform="translate(256,80)">
+    <polygon points="25,0 12.5,21.7 -12.5,21.7 -25,0 -12.5,-21.7 12.5,-21.7" fill="#2dd4bf" fill-opacity="0.28" stroke="#2dd4bf" stroke-width="6.5" stroke-linejoin="round"/>
+    <polygon points="10,0 5,8.7 -5,8.7 -10,0 -5,-8.7 5,-8.7" fill="#ffffff"/>
+  </g>
+  <!-- 2. Top-Left: BLADE (Cyan Diamond) -->
+  <g transform="translate(116,144) rotate(42)">
     <polygon points="28,0 0,18 -22,0 0,-18" fill="#38bdf8"/>
     <polygon points="10,0 0,7 -8,0 0,-7" fill="#ffffff"/>
   </g>
-  <!-- 2. Top-Right: TETHER (Coral Razor Kite) -->
-  <g transform="translate(396,120) rotate(138)">
+  <!-- 3. Top-Right: TETHER (Coral Razor Kite) -->
+  <g transform="translate(396,144) rotate(138)">
     <polygon points="32,0 0,14 -24,0 0,-14" fill="#fb7185"/>
     <polygon points="9,0 0,6 -7,0 0,-6" fill="#ffffff"/>
   </g>
-  <!-- 3. Bottom-Left: CANNON (Gold Winged Chevron) -->
-  <g transform="translate(116,368) rotate(-42)">
+  <!-- 4. Bottom-Left: CANNON (Gold Winged Chevron) -->
+  <g transform="translate(116,392) rotate(-42)">
     <polygon points="28,0 -20,20 -9,0 -20,-20" fill="#fbbf24"/>
     <circle cx="4" cy="0" r="6" fill="#ffffff"/>
   </g>
-  <!-- 4. Bottom-Right: PULSE (Violet Octa-Star) -->
-  <g transform="translate(396,368)">
+  <!-- 5. Bottom-Right: PULSE (Violet Octa-Star) -->
+  <g transform="translate(396,392)">
     <polygon points="24,0 0,24 -24,0 0,-24" fill="#a78bfa"/>
     <rect x="-15" y="-15" width="30" height="30" fill="#a78bfa"/>
     <circle cx="0" cy="0" r="8" fill="#ffffff"/>
   </g>
-  <!-- 5. Bottom-Center: CONSTRUCT (Teal Hollow Hex + White Inner Hex) -->
-  <g transform="translate(256,432)">
-    <polygon points="25,0 12.5,21.7 -12.5,21.7 -25,0 -12.5,-21.7 12.5,-21.7" fill="#2dd4bf" fill-opacity="0.28" stroke="#2dd4bf" stroke-width="6.5" stroke-linejoin="round"/>
-    <polygon points="10,0 5,8.7 -5,8.7 -10,0 -5,-8.7 5,-8.7" fill="#ffffff"/>
-  </g>
 
   <!-- Central Faceted Battle Prism Crest -->
-  <polygon points="256,116 256,244 148,244" fill="url(#crestTL)"/>
-  <polygon points="256,116 364,244 256,244" fill="url(#crestTR)"/>
-  <polygon points="148,244 256,244 256,372" fill="url(#crestBL)"/>
-  <polygon points="364,244 256,372 256,244" fill="url(#crestBR)"/>
+  <polygon points="256,140 256,268 148,268" fill="url(#crestTL)"/>
+  <polygon points="256,140 364,268 256,268" fill="url(#crestTR)"/>
+  <polygon points="148,268 256,268 256,396" fill="url(#crestBL)"/>
+  <polygon points="364,268 256,396 256,268" fill="url(#crestBR)"/>
 
   <!-- Prime Crowned Frame & Facet Ridges -->
-  <polygon points="256,116 364,244 256,372 148,244" fill="none" stroke="#f8fafc" stroke-opacity="0.9" stroke-width="6" stroke-linejoin="round"/>
-  <rect x="185" y="173" width="142" height="142" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="4"/>
+  <polygon points="256,140 364,268 256,396 148,268" fill="none" stroke="#f8fafc" stroke-opacity="0.9" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="185" y="197" width="142" height="142" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="4"/>
 
   <!-- White Core Starburst -->
-  <polygon points="256,186 274,226 314,244 274,262 256,302 238,262 198,244 238,226" fill="#ffffff"/>
+  <polygon points="256,210 274,250 314,268 274,286 256,326 238,286 198,268 238,250" fill="#ffffff"/>
 </svg>
