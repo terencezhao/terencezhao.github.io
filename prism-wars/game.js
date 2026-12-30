@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.28";
+  const GAME_VERSION = "v1.5.29";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -225,7 +225,7 @@
       actionLabel: "BOMB",
       starter: true,
       unlockHint: "",
-      desc: "4 Shields. Drops timed Taunt Bombs without dashing — lure enemies into blasts, graze to overclock constructs, and unlock Hunter Drones & Turrets."
+      desc: "4 Shields. Drops timed Bombs without dashing — lure enemies into blasts, graze to overclock constructs, and unlock Hunter Drones & Turrets."
     },
     {
       id: "pulse",
@@ -3315,20 +3315,7 @@
     }
   }
 
-  function getEnemyTarget(e) {
-    // Active Holo Decoys / Taunt Bombs attract Seekers and Minis (Lancers ignore bombs and track the player!)
-    if (decoys.length > 0 && (e.kind === "seeker" || e.kind === "mini")) {
-      let best = decoys[0];
-      let bestD2 = distSq(e.x, e.y, best.x, best.y);
-      for (let i = 1; i < decoys.length; i++) {
-        const d2 = distSq(e.x, e.y, decoys[i].x, decoys[i].y);
-        if (d2 < bestD2) {
-          bestD2 = d2;
-          best = decoys[i];
-        }
-      }
-      return best;
-    }
+  function getEnemyTarget() {
     return player;
   }
 
