@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.27";
+  const GAME_VERSION = "v1.5.28";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -3316,8 +3316,8 @@
   }
 
   function getEnemyTarget(e) {
-    // Active Holo Decoys taunt Seekers, Lancers, and Minis!
-    if (decoys.length > 0 && (e.kind === "seeker" || e.kind === "lancer" || e.kind === "mini")) {
+    // Active Holo Decoys / Taunt Bombs attract Seekers and Minis (Lancers ignore bombs and track the player!)
+    if (decoys.length > 0 && (e.kind === "seeker" || e.kind === "mini")) {
       let best = decoys[0];
       let bestD2 = distSq(e.x, e.y, best.x, best.y);
       for (let i = 1; i < decoys.length; i++) {
@@ -3528,13 +3528,9 @@
           const ny = dyT / distT;
           const tx = -ny * e.strafeDir;
           const ty = nx * e.strafeDir;
-          const isTaunted = target !== player;
-          const radial = isTaunted
-            ? distT > 42 ? 0.78 : 0.08
-            : distT > 260 ? 0.68 : 0.14;
-          const strafe = isTaunted ? 0.35 : 0.58;
-          const desiredVx = (nx * radial + tx * strafe) * e.moveSpeed;
-          const desiredVy = (ny * radial + ty * strafe) * e.moveSpeed;
+          const radial = distT > 260 ? 0.68 : 0.14;
+          const desiredVx = (nx * radial + tx * 0.58) * e.moveSpeed;
+          const desiredVy = (ny * radial + ty * 0.58) * e.moveSpeed;
           e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
           e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
           e.x += e.vx * dt;
