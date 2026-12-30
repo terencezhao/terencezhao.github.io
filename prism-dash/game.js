@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.15";
+  const GAME_VERSION = "v1.5.16";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -629,6 +629,7 @@
   let decoys = [];
   let pylons = [];
   let mines = [];
+  let splitterBombs = [];
   let motes = [];
   let particles = [];
   let rings = [];
@@ -1516,7 +1517,7 @@
     if (isBossStage) return 0;
     let activeVal = 0;
     for (const e of enemies) {
-      activeVal += e.kind === "splitter" ? 3 : 1;
+      if (e.kind !== "mini") activeVal += 1;
     }
     return Math.max(0, stageQuota - stageKills - activeVal);
   }
@@ -1539,20 +1540,15 @@
               : stage === 5
                 ? 9
                 : Math.min(16, Math.floor(8 + (stage - 5) * 0.45));
-    if (enemies.length >= maxActive) return;
+    const realActive = enemies.reduce((n, e) => n + (e.kind !== "mini" ? 1 : 0), 0);
+    if (realActive >= maxActive) return;
 
+    let spawnedNow = 0;
     const trySpawn = (kind) => {
-      if (enemies.length >= maxActive || slots <= 0) return;
-      const cost = kind === "splitter" ? 3 : 1;
-      if (slots < cost) {
-        if (kind === "splitter" && slots >= 1) {
-          spawnEnemy(Math.random() < 0.5 ? "seeker" : "lancer");
-          slots -= 1;
-        }
-        return;
-      }
+      if (realActive + spawnedNow >= maxActive || slots <= 0) return;
       spawnEnemy(kind);
-      slots -= cost;
+      slots -= 1;
+      spawnedNow += 1;
     };
 
     const r = Math.random();
@@ -2115,12 +2111,14 @@
     // Special enemy shatter behaviors
     if (e.kind === "splitter") {
       spawnMotes(e.x, e.y, 3);
-      for (let k = 0; k < 2; k++) {
-        spawnEnemy("mini", {
-          x: e.x + (Math.random() - 0.5) * 18,
-          y: e.y + (Math.random() - 0.5) * 18
-        });
-      }
+      splitterBombs.push({
+        x: e.x,
+        y: e.y,
+        timer: 0.92,
+        maxTimer: 0.92,
+        radius: 102,
+        grazed: false
+      });
     } else if (e.kind === "sentinel") {
       triggerEmpPulse(e.x, e.y, 260);
       addFloater(e.x, e.y - 30, "EMP PULSE!", palette.sentinel, 1.2);
@@ -2129,8 +2127,8 @@
       spawnMotes(e.x, e.y, e.kind === "mini" ? 1 : 2);
     }
 
-    // Stage progress
-    if (!isBossStage && gameState === STATE.PLAYING) {
+    // Stage progress (Splitters' spawned minions do NOT count toward stage kill quota!)
+    if (!isBossStage && e.kind !== "mini" && gameState === STATE.PLAYING) {
       stageKills += 1;
       syncStageUI();
       if (stageKills >= stageQuota) {
@@ -2208,6 +2206,7 @@
     bossBullets = [];
     beams = [];
     mines = [];
+    splitterBombs = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2288,6 +2287,7 @@
     beams = [];
     bossBullets = [];
     mines = [];
+    splitterBombs = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2507,6 +2507,7 @@
     decoys = [];
     pylons = [];
     mines = [];
+    splitterBombs = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2987,7 +2988,7 @@
 
     // Spawners (natural progression: Beams start Stage 4, Sentinels start Stage 3)
     if (!isBossStage) {
-      if (enemies.length === 0 && getRemainingSpawnSlots() > 0) {
+      if (!enemies.some((e) => e.kind !== "mini") && getRemainingSpawnSlots() > 0) {
         spawnTimer = Math.min(spawnTimer, 0.22);
       }
       spawnTimer -= dt;
@@ -3037,6 +3038,8 @@
     if (gameState !== STATE.PLAYING) return;
     updatePylons(dt);
     updateMines(dt);
+    if (gameState !== STATE.PLAYING) return;
+    updateSplitterBombs(dt);
     if (gameState !== STATE.PLAYING) return;
     updateTethers(dt);
     if (gameState !== STATE.PLAYING) return;
@@ -3942,6 +3945,43 @@
     }
   }
 
+  function updateSplitterBombs(dt) {
+    for (let i = splitterBombs.length - 1; i >= 0; i--) {
+      const sb = splitterBombs[i];
+      sb.timer -= dt;
+      if (sb.timer <= 0) {
+        splitterBombs.splice(i, 1);
+        audio.playEmp();
+        addShake(6);
+        addRing(sb.x, sb.y, palette.splitter, sb.radius, 3.2);
+        addRipple(sb.x, sb.y, palette.splitter, sb.radius + 70, 15);
+        spawnShatterParticles(sb.x, sb.y, palette.splitter, 18, 280);
+
+        // Hazardous purple death-pulse — dash or step outside before detonation!
+        const d2 = distSq(player.x, player.y, sb.x, sb.y);
+        const hitR = sb.radius + player.hurtRadius * 0.55;
+        if (d2 <= hitR * hitR) {
+          if (!player.dashActive && player.invulnTimer <= 0) {
+            damagePlayer(sb.x, sb.y);
+            if (gameState !== STATE.PLAYING) return;
+          }
+        } else if (!sb.grazed && d2 <= (sb.radius + 36) ** 2) {
+          sb.grazed = true;
+          onGraze(player.x, player.y - 10, 25);
+        }
+
+        // Spawn 2 purple minions from the blast (excluded from stage kill count)
+        for (let k = 0; k < 2; k++) {
+          const a = Math.random() * Math.PI * 2;
+          spawnEnemy("mini", {
+            x: clamp(sb.x + Math.cos(a) * 20, 26, width - 26),
+            y: clamp(sb.y + Math.sin(a) * 20, 26, height - 26)
+          });
+        }
+      }
+    }
+  }
+
   function updateBeams(dt) {
     for (let i = beams.length - 1; i >= 0; i--) {
       const b = beams[i];
@@ -4207,6 +4247,46 @@
       ctx.setLineDash([]);
       ctx.fillStyle = m.color;
       drawPolygonPath(4, 6 + progress * 5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Volatile Purple Splitter Death-Detonations (telegraphed ring -> blast + 2 minions)
+    for (const sb of splitterBombs) {
+      const progress = clamp(1 - sb.timer / Math.max(0.01, sb.maxTimer), 0, 1);
+      const jitter = progress > 0.65 ? (Math.random() - 0.5) * 3.5 : 0;
+      ctx.save();
+      ctx.translate(sb.x + jitter, sb.y + jitter);
+
+      // Soft pulsing danger zone fill
+      ctx.fillStyle = palette.splitter;
+      ctx.globalAlpha = 0.06 + progress * 0.14;
+      ctx.beginPath();
+      ctx.arc(0, 0, sb.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dashed outer detonation perimeter
+      ctx.strokeStyle = palette.splitter;
+      ctx.globalAlpha = 0.45 + progress * 0.5;
+      ctx.lineWidth = 1.6 + progress * 1.2;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, sb.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Expanding inner charge wave reaching the perimeter at detonation
+      ctx.globalAlpha = 0.65 + progress * 0.35;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10 + progress * (sb.radius - 10), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Unstable glowing core hex
+      ctx.rotate(elapsed * (3 + progress * 8));
+      ctx.fillStyle = progress > 0.78 && Math.sin(elapsed * 45) > 0 ? palette.playerCore : palette.splitter;
+      ctx.globalAlpha = 0.92;
+      drawPolygonPath(6, 9 + progress * 5);
       ctx.fill();
       ctx.restore();
     }
