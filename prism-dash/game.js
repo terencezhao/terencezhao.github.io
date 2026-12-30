@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.11";
+  const GAME_VERSION = "v1.5.12";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -525,6 +525,8 @@
   let unlockedClasses = loadUnlockedClasses();
   let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
+  const SHIELD_REPAIR_COST = 16;
+  let shieldRepairMotes = 0;
   let decoyCooldown = 0;
   let missileCooldown = 0;
   let pylonSpawnTimer = 4.0;
@@ -870,10 +872,24 @@
   }
 
   function syncShieldUI() {
+    if (player.shields >= player.maxShields) {
+      shieldRepairMotes = 0;
+    }
     shieldBarEl.innerHTML = "";
     for (let i = 0; i < player.maxShields; i++) {
       const pip = document.createElement("span");
-      pip.className = "shield-pip" + (i >= player.shields ? " empty" : "");
+      const isCharging =
+        i === player.shields &&
+        player.shields < player.maxShields &&
+        shieldRepairMotes > 0;
+      pip.className =
+        "shield-pip" +
+        (i >= player.shields ? " empty" : "") +
+        (isCharging ? " charging" : "");
+      if (isCharging) {
+        const pct = Math.round((shieldRepairMotes / SHIELD_REPAIR_COST) * 100);
+        pip.style.setProperty("--repair-pct", `${pct}%`);
+      }
       shieldBarEl.appendChild(pip);
     }
   }
@@ -2432,6 +2448,7 @@
     const cls = getClassDef(coreStyle);
     upgrades = {};
     runVictory = false;
+    shieldRepairMotes = 0;
     decoyCooldown = 0;
     missileCooldown = 0;
     droneOverclockTimer = 0;
@@ -2601,6 +2618,39 @@
     }
   }
 
+  function collectMote(m, duringStageClear = false) {
+    addScore(25 * combo);
+    if (!duringStageClear) {
+      refreshComboTimer(0.7);
+      if (player.dashCooldown > 0) {
+        player.dashCooldown = Math.max(0, player.dashCooldown - 0.11);
+        if (player.dashCooldown === 0) {
+          player.readyFlash = 0.28;
+          addRing(player.x, player.y, palette.player, 34, 1.8);
+        }
+      }
+    }
+
+    if (player.shields < player.maxShields) {
+      shieldRepairMotes += 1;
+      if (shieldRepairMotes >= SHIELD_REPAIR_COST) {
+        shieldRepairMotes = 0;
+        player.shields = Math.min(player.maxShields, player.shields + 1);
+        audio.playUpgradePick();
+        addRing(player.x, player.y, palette.mote, 96, 2.8);
+        spawnSparks(player.x, player.y, palette.mote, 12);
+        addFloater(player.x, player.y - 26, "+1 SHIELD!", palette.mote, 1.15);
+      } else {
+        audio.playPickup();
+      }
+      syncShieldUI();
+    } else {
+      audio.playPickup();
+    }
+
+    spawnSparks(m.x, m.y, palette.mote, 4);
+  }
+
   function updateStageClear(dt) {
     stageClearTimer -= dt;
     // Vacuum all motes rapidly into the player!
@@ -2613,8 +2663,7 @@
       m.y += (dy / dist) * 950 * dt;
       if (dist < 24) {
         motes.splice(i, 1);
-        addScore(25 * combo);
-        audio.playPickup();
+        collectMote(m, true);
       }
     }
     displayScore += (score - displayScore) * Math.min(1, dt * 16);
@@ -3879,10 +3928,7 @@
 
       if (d2 < 24 * 24) {
         motes.splice(i, 1);
-        addScore(25 * combo);
-        refreshComboTimer(0.7);
-        spawnSparks(m.x, m.y, palette.mote, 4);
-        audio.playPickup();
+        collectMote(m, false);
       }
     }
   }
@@ -4568,13 +4614,21 @@
   }
 
   function drawMotes() {
+    const needsShield = player.shields < player.maxShields;
     for (const m of motes) {
       ctx.save();
       ctx.translate(m.x, m.y);
       ctx.rotate(m.rot);
-      ctx.globalAlpha = clamp(m.life, 0, 1);
+      const fadeAlpha = m.life < 1.4
+        ? clamp(m.life / 1.4, 0, 1) * (0.55 + 0.45 * Math.sin(elapsed * 22))
+        : 1;
+      ctx.globalAlpha = fadeAlpha;
+      if (needsShield) {
+        ctx.shadowColor = palette.mote;
+        ctx.shadowBlur = 10;
+      }
       ctx.fillStyle = palette.mote;
-      drawPolygonPath(4, 5.5);
+      drawPolygonPath(4, needsShield ? 6.2 : 5.5);
       ctx.fill();
       ctx.restore();
     }

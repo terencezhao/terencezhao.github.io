@@ -146,6 +146,19 @@ body {
   transform: rotate(45deg) scale(0.84);
 }
 
+.shield-pip.empty.charging {
+  opacity: 0.96;
+  border-color: var(--gold);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.42);
+  background: linear-gradient(
+    to top left,
+    var(--gold) 0%,
+    var(--gold) var(--repair-pct, 0%),
+    transparent var(--repair-pct, 0%)
+  );
+  transform: rotate(45deg) scale(0.94);
+}
+
 .hud-center-stack {
   grid-column: 2;
   justify-self: center;
