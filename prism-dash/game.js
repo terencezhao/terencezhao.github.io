@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.7";
+  const GAME_VERSION = "v1.5.8";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -213,7 +213,7 @@
       actionLabel: "FIRE",
       starter: true,
       unlockHint: "",
-      desc: "Fragile 2-shield kiter with auto-locking ranged Prism Shots (+13% speed) and a brief invulnerable recoil hop. Evolves into spread & homing missiles."
+      desc: "Fragile 2-shield kiter with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
     },
     {
       id: "construct",
@@ -1721,9 +1721,9 @@
     let aimAngle = Math.atan2(dy, dx);
     dashBufferTimer = 0;
 
-    // 1. PRISM CANNON: Auto-lock kiting artillery + compact recoil hop
+    // 1. PRISM CANNON: Forward-cone auto-lock kiting artillery + compact recoil hop
     if (coreStyle === "cannon") {
-      const target = findNearestTarget(player.x, player.y, 640);
+      const target = findForwardTarget(player.x, player.y, dx, dy, 640, 0.6);
       cannonLockTarget = target;
       if (target) {
         aimAngle = Math.atan2(target.y - player.y, target.x - player.x);
@@ -1843,9 +1843,9 @@
       }
     }
 
-    // Prime hybrid bonus: launches auto-aimed bolts on Dash!
+    // Prime hybrid bonus: launches forward-aimed bolts on Dash!
     if (coreStyle === "prime") {
-      const target = findNearestTarget(player.x, player.y, 580);
+      const target = findForwardTarget(player.x, player.y, dx, dy, 580, 0.5);
       const boltAngle = target
         ? Math.atan2(target.y - player.y, target.x - player.x)
         : aimAngle;
@@ -2642,7 +2642,8 @@
     if (droneOverclockTimer > 0) droneOverclockTimer = Math.max(0, droneOverclockTimer - dt);
     if (bladeSurgeTimer > 0) bladeSurgeTimer = Math.max(0, bladeSurgeTimer - dt);
     if (coreStyle === "cannon") {
-      cannonLockTarget = findNearestTarget(player.x, player.y, 640);
+      const aim = getAimDirection();
+      cannonLockTarget = findForwardTarget(player.x, player.y, aim.dx, aim.dy, 640, 0.6);
     } else {
       cannonLockTarget = null;
     }
@@ -3469,6 +3470,36 @@
     return best;
   }
 
+  function findForwardTarget(x, y, dirX, dirY, maxRange = 640, minDot = 0.6) {
+    let best = null;
+    let bestScore = Infinity;
+    const maxR2 = maxRange * maxRange;
+
+    const consider = (cand) => {
+      const dx = cand.x - x;
+      const dy = cand.y - y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > maxR2 || d2 < 1) return;
+      const dist = Math.sqrt(d2);
+      const dot = (dx * dirX + dy * dirY) / dist;
+      if (dot < minDot) return;
+      const score = d2 * (1.35 - 0.35 * dot);
+      if (score < bestScore) {
+        bestScore = score;
+        best = cand;
+      }
+    };
+
+    for (const e of enemies) {
+      if (e.spawnTimer > 0) continue;
+      consider(e);
+    }
+    if (boss && boss.spawnTimer <= 0) {
+      consider(boss);
+    }
+    return best;
+  }
+
   function updateBolts(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i];
@@ -4169,7 +4200,22 @@
       ctx.restore();
     }
 
-    // Prism Cannon Smart Auto-Lock Reticle
+    // Prism Cannon Forward-Cone Lock-On Arc & Reticle
+    if (coreStyle === "cannon" && gameState === STATE.PLAYING) {
+      const aim = getAimDirection();
+      const aimAng = Math.atan2(aim.dy, aim.dx);
+      const halfCone = Math.acos(0.6); // ~53 deg forward half-cone
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.strokeStyle = palette.bolt;
+      ctx.globalAlpha = cannonLockTarget ? 0.24 : 0.13;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, aimAng - halfCone, aimAng + halfCone);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (coreStyle === "cannon" && cannonLockTarget && gameState === STATE.PLAYING) {
       const t = cannonLockTarget;
       const r = (t.radius || 16) + 12;
