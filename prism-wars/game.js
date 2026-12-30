@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.47";
+  const GAME_VERSION = "v1.5.48";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -255,7 +255,7 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "Victory reward chassis. Every action unleashes all 5 class abilities at once (Blade Dash, Cannon Volley, Sentinel Bomb, Nova Blast & Striker Trail) and drafts from every tree."
+      desc: "Victory reward chassis. Tap for Blade Dash + Cannon Volley + Sentinel Bomb + Nova Blast; hold to freeze & charge Striker's Laser Zoom. Drafts from every tree."
     }
   ];
 
@@ -539,6 +539,9 @@
   let unlockToastTimer = 0;
   let actionHeld = false;
   let actionTouchId = null;
+  let primeHolding = false;
+  let primeHoldTimer = 0;
+  const PRIME_HOLD_THRESHOLD = 0.15;
   let tetherCharging = false;
   let tetherChargeTime = 0;
   let tetherChargeAngle = 0;
@@ -723,8 +726,12 @@
     return getClassDef(coreStyle).name;
   }
 
+  function canChargeStriker() {
+    return coreStyle === "tether" || coreStyle === "prime";
+  }
+
   function isTetherSurging() {
-    return (coreStyle === "tether" && tetherZip !== null) || (coreStyle === "prime" && tetherActiveTimer > 0);
+    return canChargeStriker() && tetherZip !== null;
   }
 
   function getTetherChargeMax() {
@@ -1818,12 +1825,70 @@
   function releaseAction() {
     actionHeld = false;
     actionTouchId = null;
-    if (coreStyle === "tether" && tetherCharging && gameState === STATE.PLAYING) {
+    if (coreStyle === "prime" && primeHolding && gameState === STATE.PLAYING) {
+      primeHolding = false;
+      primeHoldTimer = 0;
+      const { dx, dy } = getAimDirection();
+      executePrimeTapDash(dx, dy, Math.atan2(dy, dx));
+    } else if (canChargeStriker() && tetherCharging && gameState === STATE.PLAYING) {
       releaseTetherZip();
     } else {
+      primeHolding = false;
+      primeHoldTimer = 0;
       tetherCharging = false;
       tetherChargeTime = 0;
     }
+  }
+
+  function triggerPrimeOriginAbilities(ox, oy, dx, dy, aimAngle) {
+    // Sentinel: drop Timed Bomb at origin
+    spawnDecoy(ox, oy);
+
+    // Cannon: fire forward-cone locking Prism Volley
+    const target = findForwardTarget(ox, oy, dx, dy, 640, 0.6);
+    cannonLockTarget = target;
+    const boltAngle = target
+      ? Math.atan2(target.y - oy, target.x - ox)
+      : aimAngle;
+    fireCannonVolley(ox, oy, boltAngle);
+
+    // Nova: unleash Shockwave Blast (+ Resonance Echo if drafted)
+    const primeNovaR = 112;
+    executePulseNova(ox, oy, primeNovaR, false);
+    if (gameState !== STATE.PLAYING) return;
+    const echoLv = getLv("pulse_echo");
+    if (echoLv > 0) {
+      pendingNovas.push({
+        x: ox,
+        y: oy,
+        radius: primeNovaR * (1.35 + echoLv * 0.2),
+        timer: 0.28
+      });
+    }
+  }
+
+  function executePrimeTapDash(dx, dy, aimAngle) {
+    const ox = player.x;
+    const oy = player.y;
+    player.angle = aimAngle;
+    player.dashDirX = dx;
+    player.dashDirY = dy;
+    player.dashOriginX = ox;
+    player.dashOriginY = oy;
+    player.dashActive = true;
+    player.dashDuration = getDashDuration();
+    player.dashTimer = player.dashDuration;
+    player.dashHitCount = 0;
+    player.dashReboundsLeft = getLv("ricochet_dash");
+    player.aftershockTick = 0;
+    player.invulnTimer = player.dashDuration + 0.095;
+
+    audio.playDash();
+    addRing(ox, oy, palette.mote, 72, 2.4);
+    addRipple(ox, oy, palette.mote, 190, 11);
+    spawnSparks(ox, oy, palette.mote, 7);
+
+    triggerPrimeOriginAbilities(ox, oy, dx, dy, aimAngle);
   }
 
   function releaseTetherZip() {
@@ -1833,15 +1898,17 @@
     tetherCharging = false;
     tetherChargeTime = 0;
 
+    const ox = player.x;
+    const oy = player.y;
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     const desiredDist = getTetherChargeDistance(chargeFrac);
-    const target = clipRayToArena(player.x, player.y, dx, dy, desiredDist, 24);
+    const target = clipRayToArena(ox, oy, dx, dy, desiredDist, 24);
     const zipDur = clamp(target.dist / 2600, 0.08, 0.22);
 
     tetherZip = {
-      startX: player.x,
-      startY: player.y,
+      startX: ox,
+      startY: oy,
       endX: target.x,
       endY: target.y,
       angle,
@@ -1853,9 +1920,13 @@
     player.angle = angle;
     audio.playLaserFire();
     addShake(3.5 + chargeFrac * 2.5);
-    addRing(player.x, player.y, palette.tether, 44 + chargeFrac * 24, 2.2);
-    addRipple(player.x, player.y, palette.tether, 150, 9);
-    spawnSparks(player.x, player.y, palette.tether, 9);
+    addRing(ox, oy, palette.tether, 44 + chargeFrac * 24, 2.2);
+    addRipple(ox, oy, palette.tether, 150, 9);
+    spawnSparks(ox, oy, palette.tether, 9);
+
+    if (coreStyle === "prime") {
+      triggerPrimeOriginAbilities(ox, oy, dx, dy, angle);
+    }
   }
 
   function executePulseNova(x, y, radius, isEcho = false, cascadeDepth = 0) {
@@ -1945,7 +2016,9 @@
     if (
       player.dashActive ||
       player.dashCooldown > 0 ||
-      (coreStyle === "tether" && (tetherCharging || tetherZip !== null))
+      tetherCharging ||
+      tetherZip !== null ||
+      primeHolding
     ) {
       return;
     }
@@ -2020,7 +2093,7 @@
       return;
     }
 
-    // 4. TETHER: Hold to freeze & charge dotted laser aim line; release to zoom across leaving an armed Laser Beam!
+    // 4. STRIKER: Hold to freeze & charge dotted laser aim line; release to zoom across leaving an armed Laser Beam!
     if (coreStyle === "tether") {
       tetherCharging = true;
       tetherChargeTime = 0;
@@ -2036,7 +2109,18 @@
       return;
     }
 
-    // 5. PHASE DASH (Blade = aggressive cleave, Prime = hybrid!)
+    // 5. PRIME: Quick tap = Blade Dash + Cannon Volley + Sentinel Bomb + Nova Blast; Hold = charge Striker Laser Zoom!
+    if (coreStyle === "prime") {
+      if (actionHeld) {
+        primeHolding = true;
+        primeHoldTimer = 0;
+      } else {
+        executePrimeTapDash(dx, dy, aimAngle);
+      }
+      return;
+    }
+
+    // 6. PHASE DASH (Blade = aggressive cleave!)
     player.angle = aimAngle;
     player.dashDirX = dx;
     player.dashDirY = dy;
@@ -2048,59 +2132,12 @@
     player.dashHitCount = 0;
     player.dashReboundsLeft = getLv("ricochet_dash");
     player.aftershockTick = 0;
-    player.invulnTimer =
-      player.dashDuration + (coreStyle === "construct" ? 0.24 : 0.095);
+    player.invulnTimer = player.dashDuration + 0.095;
 
     audio.playDash();
-    const dashColor =
-      coreStyle === "construct"
-        ? palette.construct
-        : coreStyle === "prime"
-          ? palette.mote
-          : palette.player;
-    addRing(player.x, player.y, dashColor, coreStyle === "blade" || coreStyle === "prime" ? 72 : 52, 2.4);
-    addRipple(player.x, player.y, dashColor, 190, 11);
-    spawnSparks(player.x, player.y, dashColor, 7);
-
-    // Prime Apex Hybrid: unleashes ALL 5 class click abilities at once!
-    // (1) Blade Cleave Dash (above) + (2) Construct Bomb + (3) Cannon Volley + (4) Tether Surge Trail + (5) Pulse Nova!
-    if (coreStyle === "prime") {
-      const ox = player.dashOriginX;
-      const oy = player.dashOriginY;
-
-      // Construct: drop Timed Bomb at origin
-      spawnDecoy(ox, oy);
-
-      // Cannon: fire forward-cone locking Prism Volley
-      const target = findForwardTarget(ox, oy, dx, dy, 640, 0.6);
-      cannonLockTarget = target;
-      const boltAngle = target
-        ? Math.atan2(target.y - oy, target.x - ox)
-        : aimAngle;
-      fireCannonVolley(ox, oy, boltAngle);
-
-      // Tether: ignite high-speed Surge Laser Trail behind movement
-      tetherActiveMax = 0.95 + getLv("tether_web") * 0.35;
-      tetherActiveTimer = tetherActiveMax;
-      tetherRibbonId += 1;
-      tetherSeq = 0;
-      tetherLastX = ox;
-      tetherLastY = oy;
-
-      // Pulse: unleash Shockwave Nova (+ Resonance Echo if drafted)
-      const primeNovaR = 112;
-      executePulseNova(ox, oy, primeNovaR, false);
-      if (gameState !== STATE.PLAYING) return;
-      const echoLv = getLv("pulse_echo");
-      if (echoLv > 0) {
-        pendingNovas.push({
-          x: ox,
-          y: oy,
-          radius: primeNovaR * (1.35 + echoLv * 0.2),
-          timer: 0.28
-        });
-      }
-    }
+    addRing(player.x, player.y, palette.player, 72, 2.4);
+    addRipple(player.x, player.y, palette.player, 190, 11);
+    spawnSparks(player.x, player.y, palette.player, 7);
   }
 
   // ---------- Damage, Shatter & Boss Combat ----------
@@ -2407,6 +2444,8 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
+    primeHolding = false;
+    primeHoldTimer = 0;
     tetherCharging = false;
     tetherChargeTime = 0;
     tetherZip = null;
@@ -2494,6 +2533,8 @@
     pendingNovas = [];
     actionHeld = false;
     actionTouchId = null;
+    primeHolding = false;
+    primeHoldTimer = 0;
     tetherCharging = false;
     tetherChargeTime = 0;
     tetherZip = null;
@@ -2701,6 +2742,8 @@
     cannonLockTarget = null;
     actionHeld = false;
     actionTouchId = null;
+    primeHolding = false;
+    primeHoldTimer = 0;
     tetherCharging = false;
     tetherChargeTime = 0;
     tetherZip = null;
@@ -2775,6 +2818,8 @@
     gameState = STATE.PAUSED;
     actionHeld = false;
     actionTouchId = null;
+    primeHolding = false;
+    primeHoldTimer = 0;
     tetherCharging = false;
     tetherChargeTime = 0;
     resetJoystick();
@@ -3011,14 +3056,42 @@
       }
     }
 
+    // Prime Tap-vs-Hold detector: quick tap -> Blade Dash; hold >= 0.15s -> Striker Laser Charge!
+    if (coreStyle === "prime" && primeHolding) {
+      if (!actionHeld) {
+        primeHolding = false;
+        primeHoldTimer = 0;
+        const { dx, dy } = getAimDirection();
+        executePrimeTapDash(dx, dy, Math.atan2(dy, dx));
+        if (gameState !== STATE.PLAYING) return;
+      } else {
+        primeHoldTimer += dt;
+        if (primeHoldTimer >= PRIME_HOLD_THRESHOLD) {
+          primeHolding = false;
+          primeHoldTimer = 0;
+          tetherCharging = true;
+          tetherChargeTime = 0;
+          const aim = getAimDirection();
+          tetherChargeAngle = Math.atan2(aim.dy, aim.dx);
+          player.angle = tetherChargeAngle;
+          player.vx = 0;
+          player.vy = 0;
+          audio.playBeamWarn();
+          addRing(player.x, player.y, palette.tether, 36, 1.8);
+        }
+      }
+    }
+
     if (dashBufferTimer > 0) {
       dashBufferTimer -= dt;
       tryExecuteAction();
     } else if (
       actionHeld &&
-      coreStyle === "tether" &&
+      canChargeStriker() &&
+      !primeHolding &&
       !tetherCharging &&
       !tetherZip &&
+      !player.dashActive &&
       player.dashCooldown <= 0
     ) {
       tryExecuteAction();
@@ -3026,8 +3099,8 @@
 
     // Mobile action button cooldown / charge progress ring
     if (isTouchDevice) {
-      const isChargingTether = coreStyle === "tether" && tetherCharging;
-      const isZippingTether = coreStyle === "tether" && tetherZip !== null;
+      const isChargingTether = canChargeStriker() && tetherCharging;
+      const isZippingTether = canChargeStriker() && tetherZip !== null;
       const onCooldown = player.dashCooldown > 0 && !player.dashActive && !isChargingTether && !isZippingTether;
       mobileDashBtn.classList.toggle("cooldown", onCooldown);
       if (mobileDashRing) {
@@ -3045,7 +3118,7 @@
     }
 
     // Movement
-    if (coreStyle === "tether" && tetherZip) {
+    if (canChargeStriker() && tetherZip) {
       // Blazing straight-line Laser Zoom!
       tetherZip.timer -= dt;
       const frac = clamp(1 - tetherZip.timer / Math.max(0.01, tetherZip.duration), 0, 1);
@@ -3084,7 +3157,7 @@
         commitTetherBeam(finished.startX, finished.startY, finished.endX, finished.endY);
         if (gameState !== STATE.PLAYING) return;
       }
-    } else if (coreStyle === "tether" && tetherCharging) {
+    } else if (canChargeStriker() && tetherCharging) {
       // Frozen in place while charging — cursor / WASD / thumbstick aims the dotted line 360°!
       player.vx = 0;
       player.vy = 0;
@@ -5042,8 +5115,8 @@
       ctx.restore();
     }
 
-    // Tether Hold-to-Charge Dotted Aim Line & Target Reticle
-    if (coreStyle === "tether" && tetherCharging && gameState === STATE.PLAYING) {
+    // Striker & Prime Hold-to-Charge Dotted Aim Line & Target Reticle
+    if (canChargeStriker() && tetherCharging && gameState === STATE.PLAYING) {
       const chargeFrac = clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1);
       const dx = Math.cos(tetherChargeAngle);
       const dy = Math.sin(tetherChargeAngle);
@@ -5095,8 +5168,8 @@
       ctx.restore();
     }
 
-    // Live laser beam painting behind Tether while mid-zoom!
-    if (coreStyle === "tether" && tetherZip && gameState === STATE.PLAYING) {
+    // Live laser beam painting behind Striker / Prime while mid-zoom!
+    if (canChargeStriker() && tetherZip && gameState === STATE.PLAYING) {
       ctx.save();
       ctx.lineCap = "round";
       ctx.strokeStyle = palette.tether;
@@ -5813,7 +5886,7 @@
 
     // Diegetic Action Active / Charge / Cooldown / Ready Ring
     const ringR = player.radius + 11;
-    if (coreStyle === "tether" && tetherCharging) {
+    if (canChargeStriker() && tetherCharging) {
       const chargeFrac = clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1);
       ctx.strokeStyle = styleColor;
       ctx.globalAlpha = 0.28;
@@ -5831,7 +5904,7 @@
       ctx.globalAlpha = 1;
     } else if (isTetherSurging()) {
       const remain =
-        coreStyle === "tether" && tetherZip
+        canChargeStriker() && tetherZip
           ? clamp(tetherZip.timer / Math.max(0.01, tetherZip.duration), 0, 1)
           : clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1);
       // Translucent phase shield aura while invulnerable during Surge
@@ -6196,13 +6269,13 @@
 
   window.addEventListener("mouseup", (e) => {
     if (e.button !== 0 || performance.now() - lastTouchTime < 600) return;
-    if (actionHeld || tetherCharging) {
+    if (actionHeld || tetherCharging || primeHolding) {
       releaseAction();
     }
   });
 
   window.addEventListener("blur", () => {
-    if (actionHeld || tetherCharging) {
+    if (actionHeld || tetherCharging || primeHolding) {
       releaseAction();
     }
   });
@@ -6414,7 +6487,7 @@
   window.addEventListener("keyup", (e) => {
     keys.delete(e.code);
     if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
-      if (actionHeld || tetherCharging) {
+      if (actionHeld || tetherCharging || primeHolding) {
         releaseAction();
       }
     }
