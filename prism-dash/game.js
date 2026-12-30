@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.2";
+  const GAME_VERSION = "v1.5.3";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -238,12 +238,12 @@
     {
       id: "tether",
       name: "TETHER",
-      role: "Laser Tripwire",
+      role: "Laser Trail",
       shields: 2,
-      actionLabel: "BLINK",
+      actionLabel: "TRAIL",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield trapper. Blinks forward leaving an armed Laser Line — deals no damage on blink, slicing foes and bosses that cross the wire."
+      desc: "Fragile 2-shield light-cycle weaver. Activates a glowing Laser Trail behind your movement before going on cooldown — lure foes and bosses into your line."
     },
     {
       id: "prime",
@@ -443,7 +443,7 @@
       footer: "Plasma Perimeter"
     },
 
-    // ---- TETHER (High-Skill Blink Laser Assassin) ----
+    // ---- TETHER (Light-Cycle Laser Trail Weaver) ----
     {
       id: "tether_arc",
       path: "tether",
@@ -451,42 +451,42 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Laser Tethers crackle with wide electric arcs (+30px slice width) cracking 2 shields at once."
-          : "Supercharged +52px Arc Tether that stuns nearby threats and tears through Boss armor.",
-      footer: "Wide Electric Wire"
+          ? "Your Laser Trail crackles with wider electric arcs (+14px width) cracking 2 shields at once."
+          : "Supercharged +28px Arc Trail that slices wider swaths and shreds armored shields.",
+      footer: "Wide Electric Trail"
     },
     {
-      id: "tether_tri",
+      id: "tether_loop",
       path: "tether",
-      title: "Prism Triangle",
+      title: "Closed Loop",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Chaining 2 Blinks closes a 3rd Laser Wire automatically, forming a deadly geometric trap."
-          : "Closing a Laser Triangle also triggers a delayed inner pulse shattering foes trapped inside.",
-      footer: "Laser Cage"
+          ? "Crossing your own Laser Trail closes a loop and detonates everything trapped inside."
+          : "Closing a Laser Loop unleashes a massive blast that tears through Bosses and armored packs.",
+      footer: "Loop Detonation"
     },
     {
       id: "tether_web",
       path: "tether",
-      title: "Persistent Web",
+      title: "Persistent Ribbon",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Laser Lines stay armed much longer (4.2s) with up to 4 active tripwires across the arena."
-          : "Laser Lines endure for 6.0s with up to 6 overlapping tripwires forming a lethal web.",
-      footer: "Enduring Wires"
+          ? "Longer trail duration (2.0s) and painted laser segments stay armed for 3.8s."
+          : "Extended 2.7s weaving window with laser ribbons enduring 5.4s across the arena.",
+      footer: "Enduring Trail"
     },
     {
       id: "tether_reach",
       path: "tether",
-      title: "Quantum Reach",
+      title: "Overdrive Weave",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "+35% Blink distance, faster cooldown, and Laser Tethers erase all Boss bullets they touch."
-          : "+65% Blink reach across the arena with razor-fast cooldown and bullet slicing.",
-      footer: "Long-Range Blink"
+          ? "+22% speed while painting your trail, shorter cooldown, and your laser erases Boss bullets."
+          : "+40% overdrive weaving speed, rapid cooldown, and complete Boss bullet slicing.",
+      footer: "Weave Speed & Slice"
     },
 
     // ---- UNIVERSAL DEFENSIVE WILDCARD ----
@@ -533,7 +533,14 @@
   let bastionPulseTimer = 0;
   let cannonLockTarget = null;
   let unlockToastTimer = 0;
-  let lastBlinkAnchor = null;
+  let tetherActiveTimer = 0;
+  let tetherActiveMax = 1.35;
+  let tetherRibbonId = 0;
+  let tetherSeq = 0;
+  let tetherLastX = 0;
+  let tetherLastY = 0;
+  let tetherLoopCd = 0;
+  let tetherBossHitCd = 0;
   let tethers = [];
   let flares = [];
   let pendingNovas = [];
@@ -704,7 +711,7 @@
     if (coreStyle === "blade") return 0.72;
     if (coreStyle === "construct") return 0.62;
     if (coreStyle === "pulse") return 0.82;
-    if (coreStyle === "tether") return Math.max(0.46, 0.74 - getLv("tether_reach") * 0.12);
+    if (coreStyle === "tether") return Math.max(0.7, 1.35 - getLv("tether_reach") * 0.28);
     if (coreStyle === "prime") return 0.64;
     return 0.76;
   }
@@ -713,7 +720,12 @@
     let base = 480;
     if (coreStyle === "cannon") base = 545;
     if (coreStyle === "construct") base = 525;
-    if (coreStyle === "tether") base = 535;
+    if (coreStyle === "tether") {
+      base = 525;
+      if (tetherActiveTimer > 0) {
+        base *= 1.16 + getLv("tether_reach") * 0.14;
+      }
+    }
     if (coreStyle === "prime") base = 520;
     if (bladeSurgeTimer > 0) base *= 1.24;
     return base;
@@ -1695,7 +1707,13 @@
   }
 
   function tryExecuteAction() {
-    if (player.dashActive || player.dashCooldown > 0) return;
+    if (
+      player.dashActive ||
+      player.dashCooldown > 0 ||
+      (coreStyle === "tether" && tetherActiveTimer > 0)
+    ) {
+      return;
+    }
 
     const { dx, dy } = getAimDirection();
     let aimAngle = Math.atan2(dy, dx);
@@ -1768,86 +1786,20 @@
       return;
     }
 
-    // 4. TETHER: Blinks forward creating an armed Laser Tripwire — NO instant damage on blink, NO dash back!
+    // 4. TETHER: Activates a continuous Laser Trail streaming behind your movement! (No blink!)
     if (coreStyle === "tether") {
-      const reachLv = getLv("tether_reach");
-      const arcLv = getLv("tether_arc");
-      const triLv = getLv("tether_tri");
       const webLv = getLv("tether_web");
-      const blinkDist = 265 * (1 + reachLv * 0.34);
-      const ox = player.x;
-      const oy = player.y;
-      const nx = clamp(ox + dx * blinkDist, 24, width - 24);
-      const ny = clamp(oy + dy * blinkDist, 24, height - 24);
-
-      player.angle = aimAngle;
-      player.prevX = ox;
-      player.prevY = oy;
-      player.x = nx;
-      player.y = ny;
-      player.vx = dx * 180;
-      player.vy = dy * 180;
-      player.invulnTimer = Math.max(player.invulnTimer, 0.24);
+      tetherActiveMax = 1.35 + webLv * 0.68;
+      tetherActiveTimer = tetherActiveMax;
+      tetherRibbonId += 1;
+      tetherSeq = 0;
+      tetherLastX = player.x;
+      tetherLastY = player.y;
       player.dashCooldownMax = getActionCooldownMax();
-      player.dashCooldown = player.dashCooldownMax;
-
-      audio.playDash();
-      addRing(ox, oy, palette.seeker, 36, 1.8);
-      addRing(nx, ny, palette.seeker, 48, 2.2);
-      addRipple(nx, ny, palette.seeker, 160, 9);
-
-      const sliceWidth = 10 + arcLv * 18;
-      const wireDmg = 1 + arcLv;
-      const wireDuration = webLv === 0 ? 2.4 : webLv === 1 ? 4.2 : 6.0;
-      const maxWires = webLv === 0 ? 2 : webLv === 1 ? 4 : 6;
-
-      while (tethers.length >= maxWires) tethers.shift();
-      tethers.push({
-        x1: ox,
-        y1: oy,
-        x2: nx,
-        y2: ny,
-        width: sliceWidth,
-        damage: wireDmg,
-        armTimer: 0.18, // Brief arming delay so blink itself deals zero instant damage!
-        timer: wireDuration,
-        maxTimer: wireDuration,
-        bossHitCd: 0
-      });
-
-      // Prism Triangle: closing 2 chained Blinks lays a 3rd Laser Wire automatically!
-      if (triLv > 0 && lastBlinkAnchor && elapsed - lastBlinkAnchor.time < 3.4) {
-        tethers.push({
-          x1: lastBlinkAnchor.x,
-          y1: lastBlinkAnchor.y,
-          x2: nx,
-          y2: ny,
-          width: sliceWidth,
-          damage: wireDmg,
-          armTimer: 0.18,
-          timer: wireDuration,
-          maxTimer: wireDuration,
-          bossHitCd: 0
-        });
-        if (triLv >= 2) {
-          const cx = (lastBlinkAnchor.x + ox + nx) / 3;
-          const cy = (lastBlinkAnchor.y + oy + ny) / 3;
-          const triR = Math.min(220, Math.max(105, Math.hypot(nx - lastBlinkAnchor.x, ny - lastBlinkAnchor.y) * 0.5));
-          mines.push({
-            x: cx,
-            y: cy,
-            timer: 0.35,
-            maxTimer: 0.35,
-            radius: triR,
-            pull: false,
-            damage: 2 + triLv,
-            color: palette.seeker
-          });
-        }
-        lastBlinkAnchor = null;
-      } else if (triLv > 0) {
-        lastBlinkAnchor = { x: ox, y: oy, time: elapsed };
-      }
+      audio.playPhase();
+      addRing(player.x, player.y, palette.seeker, 52, 2.2);
+      addRipple(player.x, player.y, palette.seeker, 150, 9);
+      spawnSparks(player.x, player.y, palette.seeker, 7);
       return;
     }
 
@@ -1901,6 +1853,14 @@
       fireCannonVolley(player.x, player.y, boltAngle);
       if (getLv("pulse_echo") > 0 || getLv("pulse_pull") > 0 || getLv("pulse_shards") > 0 || getLv("pulse_flare") > 0) {
         executePulseNova(player.x, player.y, 115, false);
+      }
+      if (getLv("tether_arc") > 0 || getLv("tether_loop") > 0 || getLv("tether_web") > 0 || getLv("tether_reach") > 0) {
+        tetherActiveMax = 0.85 + getLv("tether_web") * 0.45;
+        tetherActiveTimer = tetherActiveMax;
+        tetherRibbonId += 1;
+        tetherSeq = 0;
+        tetherLastX = player.x;
+        tetherLastY = player.y;
       }
     }
   }
@@ -2187,7 +2147,9 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
-    lastBlinkAnchor = null;
+    tetherActiveTimer = 0;
+    tetherBossHitCd = 0;
+    tetherLoopCd = 0;
     enemies = [];
 
     spawnTimer = stage === 1 ? 0.9 : 0.65;
@@ -2261,7 +2223,9 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
-    lastBlinkAnchor = null;
+    tetherActiveTimer = 0;
+    tetherBossHitCd = 0;
+    tetherLoopCd = 0;
 
     const bannerTitle = isFinalClear
       ? "VICTORY!"
@@ -2460,7 +2424,9 @@
     bladeSurgeTimer = 0;
     bastionPulseTimer = 0;
     cannonLockTarget = null;
-    lastBlinkAnchor = null;
+    tetherActiveTimer = 0;
+    tetherBossHitCd = 0;
+    tetherLoopCd = 0;
 
     enemies = [];
     boss = null;
@@ -2732,14 +2698,17 @@
       tryExecuteAction();
     }
 
-    // Mobile action button cooldown ring
+    // Mobile action button cooldown / active trail ring
     if (isTouchDevice) {
-      const onCooldown = player.dashCooldown > 0 && !player.dashActive;
+      const isWeaving = coreStyle === "tether" && tetherActiveTimer > 0;
+      const onCooldown = player.dashCooldown > 0 && !player.dashActive && !isWeaving;
       mobileDashBtn.classList.toggle("cooldown", onCooldown);
       if (mobileDashRing) {
-        const progress = onCooldown
-          ? clamp(1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax), 0, 1)
-          : 1;
+        const progress = isWeaving
+          ? clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1)
+          : onCooldown
+            ? clamp(1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax), 0, 1)
+            : 1;
         mobileDashRing.style.strokeDashoffset = String(
           DASH_RING_CIRCUMFERENCE * (1 - progress)
         );
@@ -2962,20 +2931,105 @@
     updateParticlesAndVfx(dt);
   }
 
+  function addTetherSegment(x1, y1, x2, y2) {
+    const arcLv = getLv("tether_arc");
+    const webLv = getLv("tether_web");
+    const loopLv = getLv("tether_loop");
+    const sliceWidth = 9 + arcLv * 12;
+    const wireDmg = 1 + arcLv;
+    const wireDuration = webLv === 0 ? 2.2 : webLv === 1 ? 3.8 : 5.4;
+
+    const seg = {
+      x1,
+      y1,
+      x2,
+      y2,
+      width: sliceWidth,
+      damage: wireDmg,
+      armTimer: 0.16,
+      timer: wireDuration,
+      maxTimer: wireDuration,
+      ribbonId: tetherRibbonId,
+      seq: tetherSeq++
+    };
+    tethers.push(seg);
+    if (tethers.length > 96) tethers.shift();
+
+    // Closed Loop Detonation: crossing your own Laser Trail detonates everything inside the loop!
+    if (loopLv > 0 && tetherLoopCd <= 0 && seg.seq >= 5) {
+      for (let k = tethers.length - 2; k >= 0; k--) {
+        const prev = tethers[k];
+        if (prev.ribbonId !== seg.ribbonId || prev.seq > seg.seq - 4) continue;
+        if (segmentsIntersect(seg.x1, seg.y1, seg.x2, seg.y2, prev.x1, prev.y1, prev.x2, prev.y2)) {
+          let sumX = 0;
+          let sumY = 0;
+          let count = 0;
+          const pts = [];
+          for (let m = k; m < tethers.length; m++) {
+            const s = tethers[m];
+            if (s.ribbonId !== seg.ribbonId) continue;
+            sumX += s.x2;
+            sumY += s.y2;
+            pts.push({ x: s.x2, y: s.y2 });
+            count += 1;
+          }
+          if (count >= 4) {
+            const cx = sumX / count;
+            const cy = sumY / count;
+            let maxD = 85;
+            for (const pt of pts) {
+              const d = Math.hypot(pt.x - cx, pt.y - cy);
+              if (d > maxD) maxD = d;
+            }
+            const blastR = clamp(maxD + loopLv * 24, 95, 250);
+            tetherLoopCd = 0.65;
+            audio.playEmp();
+            blastArea(cx, cy, blastR, palette.seeker, "LOOP BLAST!", 2 + loopLv);
+            break;
+          }
+        }
+      }
+    }
+  }
+
   function updateTethers(dt) {
+    if (tetherBossHitCd > 0) tetherBossHitCd = Math.max(0, tetherBossHitCd - dt);
+    if (tetherLoopCd > 0) tetherLoopCd = Math.max(0, tetherLoopCd - dt);
+
+    // Active laser ribbon extrusion streaming behind player movement!
+    if (tetherActiveTimer > 0) {
+      tetherActiveTimer -= dt;
+      const dist = Math.hypot(player.x - tetherLastX, player.y - tetherLastY);
+      if (dist >= 18) {
+        addTetherSegment(tetherLastX, tetherLastY, player.x, player.y);
+        tetherLastX = player.x;
+        tetherLastY = player.y;
+        if (gameState !== STATE.PLAYING) return;
+      }
+      if (tetherActiveTimer <= 0) {
+        tetherActiveTimer = 0;
+        if (Math.hypot(player.x - tetherLastX, player.y - tetherLastY) >= 6) {
+          addTetherSegment(tetherLastX, tetherLastY, player.x, player.y);
+          if (gameState !== STATE.PLAYING) return;
+        }
+        if (coreStyle === "tether") {
+          player.dashCooldownMax = getActionCooldownMax();
+          player.dashCooldown = player.dashCooldownMax;
+        }
+      }
+    }
+
     for (let i = tethers.length - 1; i >= 0; i--) {
       const t = tethers[i];
-      if (t.bossHitCd > 0) t.bossHitCd = Math.max(0, t.bossHitCd - dt);
 
       if (t.armTimer > 0) {
-        // Arming phase after blink — zero damage until the wire is live!
         t.armTimer -= dt;
         continue;
       }
 
       t.timer -= dt;
 
-      // Live armed laser wire: damages any enemy or Boss that hits/crosses it!
+      // Live armed laser segment: slices any enemy or Boss crossing the trail!
       const snap = enemies.slice();
       for (let j = 0; j < snap.length; j++) {
         if (gameState !== STATE.PLAYING) return;
@@ -2985,21 +3039,21 @@
         if (pointToSegmentDistSq(e.x, e.y, t.x1, t.y1, t.x2, t.y2) <= hitR * hitR) {
           hitEnemy(e, {
             fromDash: false,
-            resetCooldown: true,
+            resetCooldown: false,
             damage: t.damage,
             sourceX: (t.x1 + t.x2) * 0.5,
             sourceY: (t.y1 + t.y2) * 0.5,
-            label: "WIRE"
+            label: "TRAIL"
           });
           if (gameState !== STATE.PLAYING) return;
         }
       }
 
-      if (boss && boss.spawnTimer <= 0 && t.bossHitCd <= 0) {
+      if (boss && boss.spawnTimer <= 0 && tetherBossHitCd <= 0) {
         const hitR = boss.radius + t.width;
         if (pointToSegmentDistSq(boss.x, boss.y, t.x1, t.y1, t.x2, t.y2) <= hitR * hitR) {
-          t.bossHitCd = 0.36;
-          damageBoss(t.damage + 0.5, boss.x, boss.y, "WIRE");
+          tetherBossHitCd = 0.34;
+          damageBoss(t.damage + 0.5, boss.x, boss.y, "TRAIL");
           if (gameState !== STATE.PLAYING) return;
         }
       }
@@ -4015,52 +4069,56 @@
       ctx.restore();
     }
 
-    // Laser Tethers (Tether — dashed while arming, solid bright laser when live!)
+    // Laser Trail Ribbon (Tether — continuous light-cycle laser streaming behind movement!)
     for (const t of tethers) {
       ctx.save();
       ctx.lineCap = "round";
       if (t.armTimer > 0) {
         ctx.strokeStyle = palette.seeker;
         ctx.globalAlpha = 0.45;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(t.x1, t.y1);
         ctx.lineTo(t.x2, t.y2);
         ctx.stroke();
-        ctx.setLineDash([]);
       } else {
         const alpha = clamp(t.timer / Math.min(0.6, t.maxTimer), 0, 1);
         ctx.strokeStyle = palette.seeker;
-        ctx.globalAlpha = alpha * 0.3;
-        ctx.lineWidth = Math.max(10, t.width * 0.9) * alpha;
+        ctx.globalAlpha = alpha * 0.28;
+        ctx.lineWidth = Math.max(9, t.width * 1.1) * alpha;
         ctx.beginPath();
         ctx.moveTo(t.x1, t.y1);
         ctx.lineTo(t.x2, t.y2);
         ctx.stroke();
 
         ctx.globalAlpha = alpha * 0.95;
-        ctx.lineWidth = 4.5 * alpha;
+        ctx.lineWidth = 4.2 * alpha;
         ctx.beginPath();
         ctx.moveTo(t.x1, t.y1);
         ctx.lineTo(t.x2, t.y2);
         ctx.stroke();
 
         ctx.strokeStyle = palette.playerCore;
-        ctx.lineWidth = 1.8 * alpha;
+        ctx.lineWidth = 1.6 * alpha;
         ctx.beginPath();
         ctx.moveTo(t.x1, t.y1);
         ctx.lineTo(t.x2, t.y2);
         ctx.stroke();
-
-        // Anchor nodes at both wire ends
-        ctx.fillStyle = palette.seeker;
-        ctx.globalAlpha = alpha * 0.9;
-        ctx.beginPath();
-        ctx.arc(t.x1, t.y1, 4.5, 0, Math.PI * 2);
-        ctx.arc(t.x2, t.y2, 4.5, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.restore();
+    }
+
+    // Live connector from last ribbon node directly to ship tail while weaving!
+    if (tetherActiveTimer > 0 && gameState === STATE.PLAYING) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = palette.seeker;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(tetherLastX, tetherLastY);
+      ctx.lineTo(player.x, player.y);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -4470,9 +4528,24 @@
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Diegetic Action Cooldown / Ready Ring
+    // Diegetic Action Active / Cooldown / Ready Ring
     const ringR = player.radius + 11;
-    if (player.dashCooldown > 0) {
+    if (coreStyle === "tether" && tetherActiveTimer > 0) {
+      const remain = clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1);
+      ctx.strokeStyle = styleColor;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.95;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + remain * Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (player.dashCooldown > 0) {
       const progress = 1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax);
       ctx.strokeStyle = palette.cooldownRing;
       ctx.lineWidth = 2;
