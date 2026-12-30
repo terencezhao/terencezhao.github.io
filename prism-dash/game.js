@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.1";
+  const GAME_VERSION = "v1.5.2";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1961,13 +1961,14 @@
     if (idx === -1) return;
 
     const fromDash = opts.fromDash !== undefined ? opts.fromDash : true;
-    if (fromDash && e.hitCd > 0) return;
+    // Prevent same-frame multi-pellet or continuous wire hits from bypassing shields
+    if (e.hitCd > 0) return;
 
-    // Armored / Shielded enemy check!
+    // Armored / Shielded enemy: shields absorb the hit so the enemy survives until shields are stripped!
     if (e.shields > 0) {
-      const armorDmg = Math.max(1, Math.round(opts.damage || 1));
+      const armorDmg = Math.max(1, Math.floor(opts.damage || 1));
       e.shields = Math.max(0, e.shields - armorDmg);
-      e.hitFlash = 0.18;
+      e.hitFlash = 0.2;
       e.hitCd = 0.22;
 
       if (fromDash) {
@@ -1978,28 +1979,30 @@
         player.dashCooldown = 0;
       }
 
-      if (e.shields > 0) {
-        // Shield cracked — knock back, stun briefly, reward combo & reset so player can finish it!
-        const sx = opts.sourceX !== undefined ? opts.sourceX : player.x;
-        const sy = opts.sourceY !== undefined ? opts.sourceY : player.y;
-        const dx = e.x - sx;
-        const dy = e.y - sy;
-        const d = Math.hypot(dx, dy) || 1;
-        e.vx = (dx / d) * 260;
-        e.vy = (dy / d) * 260;
-        e.stunTimer = Math.max(e.stunTimer, 0.34);
+      const sx = opts.sourceX !== undefined ? opts.sourceX : player.x;
+      const sy = opts.sourceY !== undefined ? opts.sourceY : player.y;
+      const dx = e.x - sx;
+      const dy = e.y - sy;
+      const d = Math.hypot(dx, dy) || 1;
+      e.vx = (dx / d) * 260;
+      e.vy = (dy / d) * 260;
+      e.stunTimer = Math.max(e.stunTimer, 0.36);
 
-        addScore(40 * combo);
-        refreshComboTimer(1.2);
-        audio.playArmorCrack();
-        spawnSparks(e.x, e.y, palette.playerCore, 8);
-        addRing(e.x, e.y, palette.player, e.radius + 26, 2.2);
-        addShake(4.2);
-        addFloater(e.x, e.y - 16, "SHIELD CRACK!", palette.player, 0.94);
-        return;
-      }
-      // Shields hit 0 — fall through to full shatter!
+      const broken = e.shields === 0;
+      addScore((broken ? 60 : 40) * combo);
+      refreshComboTimer(1.3);
       audio.playArmorCrack();
+      spawnSparks(e.x, e.y, broken ? palette.mote : palette.playerCore, broken ? 12 : 8);
+      addRing(e.x, e.y, broken ? palette.mote : palette.player, e.radius + (broken ? 34 : 24), 2.4);
+      addShake(broken ? 5.2 : 3.8);
+      addFloater(
+        e.x,
+        e.y - 16,
+        broken ? "SHIELD BROKEN!" : "SHIELD CRACK!",
+        broken ? palette.mote : palette.player,
+        broken ? 1.0 : 0.92
+      );
+      return;
     }
 
     shatterEnemy(e, idx, opts);
