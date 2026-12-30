@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.8";
+  const GAME_VERSION = "v1.8.9";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -7946,7 +7946,8 @@
         ctx.shadowBlur = 11;
       }
       ctx.fillStyle = palette.moteOrb;
-      drawPolygonPath(4, needsHeal ? 6.4 : 5.4);
+      ctx.beginPath();
+      ctx.arc(0, 0, needsHeal ? 5.6 : 4.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.strokeStyle = palette.moteRim;
