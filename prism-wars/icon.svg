@@ -52,25 +52,25 @@
     <polygon points="26,0 13,22.5 -13,22.5 -26,0 -13,-22.5 13,-22.5" fill="#2dd4bf"/>
     <polygon points="11,0 5.5,9.5 -5.5,9.5 -11,0 -5.5,-9.5 5.5,-9.5" fill="#ffffff"/>
   </g>
-  <!-- 2. Upper-Left: Red BLADE (3 sides) -->
+  <!-- 2. Upper-Left: Red CANNON (3 sides) -->
   <g transform="translate(116,138) rotate(36)">
     <polygon points="28,0 -20,19 -20,-19" fill="#fb7185"/>
-    <polygon points="12,0 -9.5,8 -9.5,-8" fill="#ffffff"/>
+    <circle cx="-2.5" cy="0" r="6" fill="#ffffff"/>
   </g>
   <!-- 3. Upper-Right: Violet STRIKER (9 sides) -->
   <g transform="translate(396,138) rotate(144)">
     <polygon points="31,0 7.5,7.5 2.8,23 -10,9.2 -23.5,14 -23.5,-14 -10,-9.2 2.8,-23 7.5,-7.5" fill="#c084fc"/>
     <polygon points="10.5,0 1.8,6 -7,0 1.8,-6" fill="#ffffff"/>
   </g>
-  <!-- 4. Mid-Left: Orange CANNON (4 sides) -->
+  <!-- 4. Mid-Left: Orange BLADE (4-sided Diamond) -->
   <g transform="translate(72,268)">
-    <polygon points="27,0 -19,19 -8.5,0 -19,-19" fill="#fb923c"/>
-    <circle cx="4" cy="0" r="5.5" fill="#ffffff"/>
+    <polygon points="25,0 0,25 -25,0 0,-25" fill="#fb923c"/>
+    <polygon points="11,0 0,11 -11,0 0,-11" fill="#ffffff"/>
   </g>
-  <!-- 5. Mid-Right: Yellow SOLAR (5 sides) -->
-  <g transform="translate(440,268) rotate(180)">
-    <polygon points="27,0 3.5,22.5 -20.5,13.5 -20.5,-13.5 3.5,-22.5" fill="#fbbf24"/>
-    <circle cx="-1" cy="0" r="7.2" fill="#ffffff"/>
+  <!-- 5. Mid-Right: Yellow SOLAR (5-point Star) -->
+  <g transform="translate(440,268)">
+    <polygon points="0,-27 6.9,-9.5 25.7,-8.3 11.2,3.6 15.9,21.8 0,11.8 -15.9,21.8 -11.2,3.6 -25.7,-8.3 -6.9,-9.5" fill="#fbbf24"/>
+    <circle cx="0" cy="0" r="6.8" fill="#ffffff"/>
   </g>
   <!-- 6. Lower-Left: Blue FLUX (7 sides) -->
   <g transform="translate(116,396) rotate(-36)">
