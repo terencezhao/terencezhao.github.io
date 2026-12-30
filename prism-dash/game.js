@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.8";
+  const GAME_VERSION = "v1.5.9";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -423,13 +423,13 @@
     {
       id: "pulse_shards",
       path: "pulse",
-      title: "Reflective Surge",
+      title: "Shatter Cascade",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Every Nova launches 4 homing Prism Shards outward and resets Nova cooldown on multi-shatter."
-          : "Launches 8 radial homing Prism Shards per Nova and trims cooldown on every hit.",
-      footer: "Radial Shards"
+          ? "Enemies shattered by your Nova erupt in smaller 74px secondary blasts shortly after."
+          : "Wider 98px shield-cracking secondary blasts that can chain into one extra cascade wave.",
+      footer: "Chain Mini-Blasts"
     },
     {
       id: "pulse_flare",
@@ -1247,18 +1247,22 @@
   }
 
   function blastArea(x, y, radius, color, sourceLabel = "BLAST", damage = 2) {
-    addRing(x, y, color, radius, 3);
-    addRipple(x, y, color, radius + 80, 16);
-    spawnShatterParticles(x, y, color, 16, 290);
-    addShake(6);
+    const isSmall = radius < 100;
+    addRing(x, y, color, radius, isSmall ? 2.2 : 3);
+    addRipple(x, y, color, radius + (isSmall ? 45 : 80), isSmall ? 10 : 16);
+    spawnShatterParticles(x, y, color, isSmall ? 9 : 16, isSmall ? 210 : 290);
+    addShake(isSmall ? 3 : 6);
 
+    const killed = [];
     const snapshot = enemies.slice();
     for (let i = 0; i < snapshot.length; i++) {
-      if (gameState !== STATE.PLAYING) return;
+      if (gameState !== STATE.PLAYING) return killed;
       const e = snapshot[i];
       if (!e || e.spawnTimer > 0) continue;
       if (enemies.indexOf(e) === -1) continue;
       if (distSq(x, y, e.x, e.y) <= (radius + e.radius) * (radius + e.radius)) {
+        const ex = e.x;
+        const ey = e.y;
         hitEnemy(e, {
           fromDash: false,
           damage,
@@ -1266,12 +1270,17 @@
           sourceY: y,
           label: sourceLabel
         });
+        if (gameState !== STATE.PLAYING) return killed;
+        if (enemies.indexOf(e) === -1) {
+          killed.push({ x: ex, y: ey });
+        }
       }
     }
-    if (gameState !== STATE.PLAYING) return;
+    if (gameState !== STATE.PLAYING) return killed;
     if (boss && distSq(x, y, boss.x, boss.y) <= (radius + boss.radius) * (radius + boss.radius)) {
-      damageBoss(Math.max(1.5, damage), x, y, sourceLabel);
+      damageBoss(damage, x, y, sourceLabel);
     }
+    return killed;
   }
 
   // ---------- Enemy & Boss Spawning ----------
@@ -1629,12 +1638,12 @@
     tryExecuteAction();
   }
 
-  function executePulseNova(x, y, radius, isEcho = false) {
+  function executePulseNova(x, y, radius, isEcho = false, cascadeDepth = 0) {
     const pullLv = getLv("pulse_pull");
-    const shardsLv = getLv("pulse_shards");
+    const cascadeLv = getLv("pulse_shards");
     const flareLv = getLv("pulse_flare");
 
-    if (!isEcho && pullLv > 0) {
+    if (!isEcho && cascadeDepth === 0 && pullLv > 0) {
       const pullR = radius * (1.55 + pullLv * 0.35);
       for (const e of enemies) {
         if (e.spawnTimer > 0) continue;
@@ -1649,54 +1658,55 @@
       }
     }
 
-    // Reflect Boss bullets right back as lethal player bolts!
-    for (let i = bossBullets.length - 1; i >= 0; i--) {
-      const bb = bossBullets[i];
-      if (distSq(x, y, bb.x, bb.y) <= (radius + bb.radius) ** 2) {
-        const refA = boss
-          ? Math.atan2(boss.y - bb.y, boss.x - bb.x)
-          : Math.atan2(bb.y - y, bb.x - x);
-        spawnBolt(bb.x, bb.y, refA, {
-          speed: 880,
-          radius: 7,
-          pierce: 2,
-          bounces: 0,
-          damage: 0.85,
-          homing: true,
-          color: palette.splitter
-        });
-        bossBullets.splice(i, 1);
+    // Reflect Boss bullets right back as lethal player bolts (main Nova & Echo only)
+    if (cascadeDepth === 0) {
+      for (let i = bossBullets.length - 1; i >= 0; i--) {
+        const bb = bossBullets[i];
+        if (distSq(x, y, bb.x, bb.y) <= (radius + bb.radius) ** 2) {
+          const refA = boss
+            ? Math.atan2(boss.y - bb.y, boss.x - bb.x)
+            : Math.atan2(bb.y - y, bb.x - x);
+          spawnBolt(bb.x, bb.y, refA, {
+            speed: 880,
+            radius: 7,
+            pierce: 2,
+            bounces: 0,
+            damage: 0.85,
+            homing: true,
+            color: palette.splitter
+          });
+          bossBullets.splice(i, 1);
+        }
       }
     }
 
     const beforeHits = shatteredCount;
-    blastArea(x, y, radius, palette.splitter, isEcho ? "ECHO!" : "NOVA!", isEcho ? 2 : 2);
+    const blastLabel = cascadeDepth > 0 ? "CASCADE!" : isEcho ? "ECHO!" : "NOVA!";
+    const blastDmg = cascadeDepth > 0 ? (cascadeLv >= 2 ? 2 : 1) : 2;
+    const killed = blastArea(x, y, radius, palette.splitter, blastLabel, blastDmg);
     if (gameState !== STATE.PLAYING) return;
 
-    const killsThisPulse = shatteredCount - beforeHits;
-    if (!isEcho && shardsLv > 0) {
-      const count = shardsLv * 4;
-      for (let i = 0; i < count; i++) {
-        const a = (i / count) * Math.PI * 2 + elapsed;
-        spawnBolt(x + Math.cos(a) * 16, y + Math.sin(a) * 16, a, {
-          speed: 740,
-          radius: 5.5,
-          pierce: 1,
-          bounces: 0,
-          damage: 1,
-          homing: true,
-          color: palette.splitter
+    // Shatter Cascade: enemies killed by your ring erupt in smaller secondary blasts!
+    if (cascadeLv > 0 && killed.length > 0 && cascadeDepth < cascadeLv) {
+      const miniR = cascadeLv >= 2 ? 98 : 74;
+      for (let k = 0; k < killed.length; k++) {
+        if (pendingNovas.length >= 10) break;
+        pendingNovas.push({
+          x: killed[k].x,
+          y: killed[k].y,
+          radius: miniR,
+          timer: 0.14 + k * 0.035,
+          cascadeDepth: cascadeDepth + 1
         });
       }
-      if (killsThisPulse >= 2) {
-        player.dashCooldown = 0;
-        player.readyFlash = 0.25;
-      }
-    } else if (!isEcho && killsThisPulse >= 2) {
+    }
+
+    const killsThisPulse = shatteredCount - beforeHits;
+    if (!isEcho && cascadeDepth === 0 && killsThisPulse >= 2) {
       player.dashCooldown = Math.max(0, player.dashCooldown * 0.45);
     }
 
-    if (!isEcho && flareLv > 0) {
+    if (!isEcho && cascadeDepth === 0 && flareLv > 0) {
       flares.push({
         x,
         y,
@@ -3159,7 +3169,9 @@
       pn.timer -= dt;
       if (pn.timer <= 0) {
         pendingNovas.splice(i, 1);
-        executePulseNova(pn.x, pn.y, pn.radius, true);
+        const depth = pn.cascadeDepth || 0;
+        if (depth > 0) audio.playPickup();
+        executePulseNova(pn.x, pn.y, pn.radius, true, depth);
         if (gameState !== STATE.PLAYING) return;
       }
     }
