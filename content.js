@@ -62,11 +62,11 @@ window.SITE_CONTENT = {
       year: "2026",
       role: "Design & Engineering",
       featured: false,
-      summary: "A 25-stage roguelite geometric reflex arcade game—master the threats, defeat 5 bosses, and evolve your Blade, Cannon, or Construct build.",
-      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring a 25-stage campaign, 5 geometric bosses, 3 Core Styles (Phase Blade, Prism Cannon, Construct Core), stackable synergy upgrades, offline PWA support, and a mobile floating thumbstick.",
+      summary: "A 25-stage roguelite geometric reflex arcade game—master the basics, defeat bosses every 5 stages, and evolve Blade, Cannon, or Construct builds.",
+      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring a 5-stage natural onboarding, bosses & mechanic evolutions every 5 stages, 3 distinct playstyles (Phase Blade, Prism Cannon, Construct Core), offline PWA support, and a mobile floating thumbstick.",
       highlights: [
-        "25-stage progression with 5 geometric bosses and earned Major/Minor drafts",
-        "3 Core Styles (Dash Blade, Ranged Cannon, Decoy/Drone Swarm) with cross-path synergies",
+        "25-stage campaign with bosses and transformative mechanic evolutions every 5 stages",
+        "3 distinct playstyles: risky Phase Blade, kiting Prism Cannon (up to homing missiles), and defensive Construct Drones",
         "Procedural Web Audio synth, offline PWA mode, and mobile virtual thumbstick controls"
       ],
       tags: ["HTML5 Canvas", "Roguelite", "Web Audio", "JavaScript"],

@@ -160,233 +160,186 @@
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>'
   };
 
-  // Stage 1 Core Styles
+  // Stage 5 Core Styles — each establishes a distinct playstyle
   const CORE_STYLES = [
     {
       id: "style_blade",
       styleKey: "blade",
       path: "blade",
       title: "Phase Blade",
-      badge: "CORE STYLE",
-      desc: "Supercharges your Dash into a wide plasma cleave (+45% shatter width, +26% distance) with instant shatter resets.",
-      footer: "Melee Speedster"
+      badge: "HIGH-RISK MELEE",
+      desc: "Supercharges Dash into a fast, wide plasma cleave (+48% width, +28% reach) that slices bullets and breaks 2 shields.",
+      footer: "Fast & Risky Dash"
     },
     {
       id: "style_cannon",
       styleKey: "cannon",
       path: "cannon",
       title: "Prism Cannon",
-      badge: "CORE STYLE",
-      desc: "Replaces Dash with rapid piercing Prism Bolts (0.34s CD, reset on kill) plus a quick invulnerable recoil hop.",
-      footer: "Ranged Sharpshooter"
+      badge: "RANGED KITING",
+      desc: "Fires auto-locking long-range Prism Shots while you kite away safely, with +12% move speed and a quick recoil hop.",
+      footer: "Safe-Distance Artillery"
     },
     {
       id: "style_construct",
       styleKey: "construct",
       path: "construct",
       title: "Construct Core",
-      badge: "CORE STYLE",
-      desc: "Deploys an autonomous Orbit Drone that shatters foes, and every Dash leaves a Taunt Decoy that explodes.",
-      footer: "Tactical Swarm"
+      badge: "DEFENSIVE SWARM",
+      desc: "Deploys 2 autonomous Hunter Drones. Phase Shift drops a Taunt Decoy; grazing foes overclocks your drones.",
+      footer: "Dodge & Command"
     }
   ];
 
-  // Stage 2+ Stackable Upgrade Catalog
+  // Archetype-Specific Mechanic Upgrades (drafted every 5 stages: Stage 10, 15, 20)
   const UPGRADE_CATALOG = [
+    // ---- PHASE BLADE (Aggressive Dash Mastery) ----
     {
       id: "aftershock",
       path: "blade",
       title: "Aftershock Wake",
-      maxLevel: 3,
-      requiresDash: true,
+      maxLevel: 2,
       desc: (lv) =>
-        `Every Dash drops glowing plasma mines along your trail that detonate shortly after (${60 + lv * 18}px blast).`,
-      footer: "Delayed Dash Blast"
+        lv === 1
+          ? "Every Dash leaves glowing plasma mines along your slash line that detonate shortly after in wide blasts."
+          : "Supercharges Aftershock mines with massive 115px blasts that crack multiple shields.",
+      footer: "Explosive Dash Trail"
     },
     {
       id: "ricochet_dash",
       path: "blade",
       title: "Ricochet Edge",
-      maxLevel: 3,
-      requiresDash: true,
+      maxLevel: 2,
       desc: (lv) =>
-        `Dashing into an arena wall rebounds you inward for an extended slash + shockwave (${lv} rebound${lv > 1 ? "s" : ""}).`,
+        lv === 1
+          ? "Dashing into an arena wall rebounds you inward for a chained double-slash and wall shockwave."
+          : "Double wall-rebound slash with huge 110px impact shockwaves on every bounce.",
       footer: "Wall-Bounce Slash"
     },
     {
       id: "phantom_snap",
       path: "blade",
       title: "Phantom Snap",
-      maxLevel: 3,
-      requiresDash: true,
+      maxLevel: 2,
       desc: (lv) =>
-        `Leaves an explosive prism clone at your Dash start that pulls nearby foes in and shatters them (${78 + lv * 22}px).`,
-      footer: "Origin Vortex Detonation"
+        lv === 1
+          ? "Leaves a gravitational prism echo at your Dash origin that pulls nearby foes in and detonates."
+          : "Massive origin vortex that drags enemies across a wide radius and shatters armored cores.",
+      footer: "Origin Vortex"
     },
     {
-      id: "tri_split",
-      path: "cannon",
-      title: "Tri-Split Volley",
-      maxLevel: 3,
-      desc: (lv, style) =>
-        style === "cannon"
-          ? `Fires ${1 + lv * 2} Prism Bolts in a crisp spread fan on every shot.`
-          : `Every Dash launches ${lv * 2} forward Prism Bolts in a spread fan.`,
-      footer: "Multi-Bolt Fan"
-    },
-    {
-      id: "ricochet_bolts",
-      path: "cannon",
-      title: "Ricochet Shards",
-      maxLevel: 3,
-      requiresBolts: true,
+      id: "cleave_nova",
+      path: "blade",
+      title: "Cleave Nova",
+      maxLevel: 2,
       desc: (lv) =>
-        `Your Prism Bolts bounce off arena walls up to ${lv * 2} times and grow stronger on every bounce.`,
-      footer: "Arena Pinball"
+        lv === 1
+          ? "Multi-shattering in a single Dash (or striking a Boss) erupts a 150px Cleave Nova and boosts speed."
+          : "Erupts a 205px Cleave Nova on every multi-shatter or Boss strike, shredding shields and bullets.",
+      footer: "Chain Shockwave"
     },
+
+    // ---- PRISM CANNON (Safe-Distance Kiting & Firepower Evolution) ----
     {
-      id: "rail_pierce",
+      id: "multi_blast",
       path: "cannon",
-      title: "Rail Pierce",
-      maxLevel: 3,
-      requiresBolts: true,
+      title: "Multi-Shot Blast",
+      maxLevel: 2,
       desc: (lv) =>
-        `Prism Bolts travel 25% faster, pierce through +${lv * 2} enemies, and deal bonus Boss damage.`,
-      footer: "High-Velocity Pierce"
+        lv === 1
+          ? "Evolves your single Prism Shot into a crisp 3-bolt fan blast that shreds chasing packs while kiting."
+          : "Upgrades your volley into a devastating 5-bolt Prism Shotgun Nova with wider spread.",
+      footer: "Spread Volley"
     },
     {
-      id: "graze_barrage",
+      id: "homing_missiles",
       path: "cannon",
-      title: "Graze Barrage",
-      maxLevel: 3,
+      title: "Homing Missiles",
+      maxLevel: 2,
       desc: (lv) =>
-        `Grazing enemies or lasers automatically launches ${lv} homing shard${lv > 1 ? "s" : ""} at the nearest target.`,
-      footer: "Reactive Homing"
+        lv === 1
+          ? "Every shot also launches 2 tracking Prism Missiles that curve into targets and detonate in splash blasts."
+          : "Launches a 4-missile homing salvo with wider explosive splash blasts on impact.",
+      footer: "Tracking Ordnance"
     },
     {
-      id: "drone_wing",
+      id: "ricochet_rail",
+      path: "cannon",
+      title: "Ricochet Rail",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Shots pierce through lines of enemies and bounce off arena walls twice, growing stronger per bounce."
+          : "Hyper-velocity rail bolts pierce 5 foes and ricochet 4 times across the entire arena.",
+      footer: "Piercing Pinball"
+    },
+    {
+      id: "repulsor_shot",
+      path: "cannon",
+      title: "Repulsor Rounds",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Hits knock enemies back and stun them briefly, while firing pushes nearby threats away for safer kiting."
+          : "Heavy shockwave rounds shove packs back hard and emit a wide defensive repulsor ring on fire.",
+      footer: "Kiting Control"
+    },
+
+    // ---- CONSTRUCT CORE (Defensive Maneuvering & Autonomous Damage) ----
+    {
+      id: "drone_swarm",
       path: "construct",
-      title: "Drone Wing",
-      maxLevel: 3,
+      title: "Drone Swarm",
+      maxLevel: 2,
       desc: (lv) =>
-        `Adds +1 autonomous Orbit Drone that circles you and darts out to shatter threats and strike bosses.`,
-      footer: "Autonomous Ally"
-    },
-    {
-      id: "holo_decoy",
-      path: "construct",
-      title: "Holo Decoy",
-      maxLevel: 3,
-      desc: (lv) =>
-        `Your Action deploys a glowing Taunt Decoy that lures enemies away, then detonates (${86 + lv * 24}px blast).`,
-      footer: "Taunt & Detonate"
+        lv === 1
+          ? "Deploys +2 Hunter Drones (4 total) with longer seek range and armor-cracking strikes."
+          : "Deploys +2 more Hunter Drones (6 total!) that relentlessly swarm enemies and bosses.",
+      footer: "Autonomous Fleet"
     },
     {
       id: "prism_pylon",
       path: "construct",
-      title: "Prism Pylon",
-      maxLevel: 3,
+      title: "Turret Network",
+      maxLevel: 2,
       desc: (lv) =>
-        `Periodically materializes crystalline auto-turrets (up to ${lv} active) that fire rapid bolts at threats.`,
-      footer: "Auto-Turret Network"
+        lv === 1
+          ? "Automatically deploys up to 2 crystalline Auto-Turret Pylons that fire rapid bolts while you dodge."
+          : "Deploys up to 3 rapid-fire Pylons with piercing bolts across the arena.",
+      footer: "Auto-Turrets"
     },
+    {
+      id: "gravity_decoy",
+      path: "construct",
+      title: "Gravity Decoy",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Your Phase Shift drops a Gravity Taunt Decoy that pulls foes together, freezes them, and detonates."
+          : "Massive Gravity Decoy pulls threats in tightly, unleashes an EMP freeze, and obliterates shields.",
+      footer: "Vortex Taunt"
+    },
+    {
+      id: "aegis_bastion",
+      path: "construct",
+      title: "Aegis Bastion",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "+1 Max Shield Pip (heals +1) and projects a Defensive Aura that pushes foes back & erases close bullets."
+          : "+1 Max Shield Pip (heals +1) with a wide pulsing Bastion Aura that freezes threats near you.",
+      footer: "Defensive Aura"
+    },
+
+    // ---- UNIVERSAL DEFENSIVE WILDCARD ----
     {
       id: "aegis",
       path: "core",
       title: "Aegis Plating",
-      maxLevel: 3,
+      maxLevel: 2,
       desc: () =>
-        "Gain +1 Max Shield Pip and immediately restore 1 Shield Pip for longer boss runs.",
-      footer: "+1 Max Shield & Heal"
-    },
-    {
-      id: "tempo",
-      path: "core",
-      title: "Kinetic Tempo",
-      maxLevel: 3,
-      desc: (lv) =>
-        `+${lv * 13}% movement speed, -${lv * 16}% Action cooldown, and wider graze & mote magnet range.`,
-      footer: "Speed & Cooldown"
-    },
-    {
-      id: "emp_cap",
-      path: "core",
-      title: "EMP Capacitor",
-      maxLevel: 3,
-      desc: (lv) =>
-        `Every 5th shatter (and any shield break) unleashes a ${185 + lv * 45}px EMP wave that stuns foes & damages bosses.`,
-      footer: "Shockwave Control"
-    }
-  ];
-
-  // Infinite Minor Tune-Ups offered on regular stages (2, 4, 5, 7, 8...)
-  const MINOR_PERKS = [
-    {
-      id: "perk_power",
-      path: "cannon",
-      title: "Power Surge",
-      desc: () => "+0.5 Strike Power across all attacks to crack enemy shields & bosses faster.",
-      footer: "Infinite Scaling"
-    },
-    {
-      id: "perk_haste",
-      path: "blade",
-      title: "Kinetic Haste",
-      desc: () => "+8% movement speed and -10% Action cooldown (smooth soft-cap).",
-      footer: "Speed & Agility"
-    },
-    {
-      id: "perk_resonance",
-      path: "construct",
-      title: "Blast Resonance",
-      desc: () => "+15% Dash cleave width, explosion radius, and graze/mote magnet reach.",
-      footer: "Area & Reach"
-    },
-    {
-      id: "perk_breaker",
-      path: "blade",
-      title: "Shield Breaker",
-      desc: () => "+1 bonus armor-break power against shielded enemies and boss cores.",
-      footer: "Anti-Armor"
-    },
-    {
-      id: "perk_flow",
-      path: "core",
-      title: "Flow Capacitor",
-      desc: () => "+0.8s longer combo decay window and +20% bonus score from all shatters.",
-      footer: "Score & Flow"
-    },
-    {
-      id: "perk_repair",
-      path: "core",
-      title: "Aegis Patch",
-      desc: () => "Restore +1 Shield Pip immediately (or +500 bonus points if already full).",
-      footer: "Survivability"
-    }
-  ];
-
-  // Infinite Major Apex Overclocks (used on Boss Clears once all 13 Major Upgrades are maxed)
-  const APEX_OVERCLOCKS = [
-    {
-      id: "apex_power",
-      path: "cannon",
-      title: "Apex Overdrive",
-      desc: () => "+1.5 Strike Power & +25% blast radius across all attacks.",
-      footer: "Infinite Major"
-    },
-    {
-      id: "apex_aegis",
-      path: "core",
-      title: "Apex Aegis",
-      desc: () => "+1 Max Shield Pip, full shield restore, and +30% score multiplier.",
-      footer: "Infinite Major"
-    },
-    {
-      id: "apex_swarm",
-      path: "construct",
-      title: "Apex Wing",
-      desc: () => "Adds +1 permanent Orbit Drone and supercharges drone/pylon attack tempo.",
-      footer: "Infinite Major"
+        "+1 Max Shield Pip, immediate +1 Shield heal, and breaking a shield releases a freezing EMP shockwave.",
+      footer: "Armor & EMP"
     }
   ];
 
@@ -398,7 +351,7 @@
   let combo = 1;
   let maxCombo = 1;
   let comboTimer = 0;
-  const BASE_COMBO_DURATION = 4.2;
+  const BASE_COMBO_DURATION = 4.4;
   const MAX_COMBO = 12;
 
   // Stage & Roguelite build state
@@ -407,16 +360,18 @@
   let isBossStage = false;
   let runVictory = false;
   let stageKills = 0;
-  let stageQuota = 8;
+  let stageQuota = 6;
   let stageClearTimer = 0;
   let bannerTimer = 0;
   let coreStyle = null; // null | 'blade' | 'cannon' | 'construct'
-  let upgrades = {}; // Major upgrades { id: level }
-  let minorPerks = {}; // Infinite minor perks & apex overclocks { id: count }
+  let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
-  let empCounter = 0;
   let decoyCooldown = 0;
-  let pylonSpawnTimer = 5.0;
+  let pylonSpawnTimer = 4.0;
+  let droneOverclockTimer = 0;
+  let bladeSurgeTimer = 0;
+  let bastionPulseTimer = 0;
+  let cannonLockTarget = null;
 
   let shatteredCount = 0;
   let grazeCount = 0;
@@ -511,19 +466,6 @@
     return upgrades[id] || 0;
   }
 
-  function getPerk(id) {
-    return minorPerks[id] || 0;
-  }
-
-  function hasBolts() {
-    return (
-      coreStyle === "cannon" ||
-      getLv("tri_split") > 0 ||
-      getLv("graze_barrage") > 0 ||
-      getLv("prism_pylon") > 0
-    );
-  }
-
   function getStyleName() {
     if (coreStyle === "blade") return "Phase Blade";
     if (coreStyle === "cannon") return "Prism Cannon";
@@ -532,46 +474,32 @@
   }
 
   function getActionCooldownMax() {
-    const hasteStacks = getLv("tempo") * 1.6 + getPerk("perk_haste");
-    const hasteFactor = 1 / (1 + hasteStacks * 0.11);
-    const base =
-      coreStyle === "cannon" ? 0.34 : coreStyle === "blade" ? 0.78 : 0.86;
-    return Math.max(0.14, base * hasteFactor);
+    if (coreStyle === "cannon") return 0.34;
+    if (coreStyle === "blade") return 0.72;
+    if (coreStyle === "construct") return 0.78;
+    return 0.86;
   }
 
   function getMoveMaxSpeed() {
-    const speedStacks = getLv("tempo") * 1.5 + getPerk("perk_haste");
-    // Smooth asymptotic cap around 760 px/s so infinite runs stay razor-controllable
-    return 480 + 280 * (1 - Math.exp(-speedStacks * 0.18));
-  }
-
-  function getBlastScale() {
-    return 1 + getPerk("perk_resonance") * 0.15 + getPerk("apex_power") * 0.25;
-  }
-
-  function getStrikePower() {
-    return 1 + getPerk("perk_power") * 0.5 + getPerk("apex_power") * 1.5;
-  }
-
-  function getArmorBreakPower(basePower = 1) {
-    return basePower + getPerk("perk_power") * 0.5 + getPerk("perk_breaker") + getPerk("apex_power") * 1.5;
+    let base = 480;
+    if (coreStyle === "cannon") base = 540; // Agile kiting speed
+    if (coreStyle === "construct") base = 525; // Nimble defensive weaving
+    if (bladeSurgeTimer > 0) base *= 1.24;
+    return base;
   }
 
   function getComboDuration() {
-    return BASE_COMBO_DURATION + getPerk("perk_flow") * 0.8;
-  }
-
-  function getScoreBonus() {
-    return 1 + getPerk("perk_flow") * 0.2 + getPerk("apex_aegis") * 0.3;
+    return BASE_COMBO_DURATION;
   }
 
   function getShatterHitRadius() {
-    const base = coreStyle === "blade" ? 38 : 26;
-    return base * Math.min(2.0, getBlastScale());
+    return coreStyle === "blade" ? 40 : 26;
   }
 
   function getDashDuration() {
-    return coreStyle === "blade" ? 0.168 : 0.135;
+    if (coreStyle === "blade") return 0.172;
+    if (coreStyle === "construct") return 0.125;
+    return 0.135;
   }
 
   // ---------- Storage & Theme Helpers ----------
@@ -795,7 +723,7 @@
 
   // ---------- Combo & Scoring ----------
   function addScore(points) {
-    score += Math.round(points * getScoreBonus());
+    score += Math.round(points);
   }
 
   function bumpCombo(amount = 1, label = "FLOW") {
@@ -827,22 +755,20 @@
     }
   }
 
-  // ---------- Roguelite Build Entities (Drones, Decoys, Pylons, Bolts) ----------
+  // ---------- Roguelite Build Entities (Drones, Decoys, Pylons, Bolts/Missiles) ----------
   function syncDroneCount() {
     const desired =
-      (coreStyle === "construct" ? 1 : 0) +
-      getLv("drone_wing") +
-      getPerk("apex_swarm");
+      (coreStyle === "construct" ? 2 : 0) + getLv("drone_swarm") * 2;
     while (drones.length < desired) {
       drones.push({
         angleOffset: (drones.length / Math.max(1, desired)) * Math.PI * 2,
         x: player.x,
         y: player.y,
-        state: "orbit", // 'orbit' | 'strike'
+        state: "orbit",
         strikeTimer: 0,
         targetX: player.x,
         targetY: player.y,
-        attackCd: 0.4 + drones.length * 0.25
+        attackCd: 0.25 + drones.length * 0.18
       });
     }
     drones.forEach((d, idx) => {
@@ -851,9 +777,8 @@
   }
 
   function spawnBolt(x, y, angle, options = {}) {
-    const railLv = getLv("rail_pierce");
-    const ricLv = getLv("ricochet_bolts");
-    const speed = (options.speed || 920) * (1 + railLv * 0.22);
+    const railLv = getLv("ricochet_rail");
+    const speed = (options.speed || 940) * (1 + railLv * 0.18);
     bolts.push({
       x,
       y,
@@ -863,76 +788,132 @@
       vy: Math.sin(angle) * speed,
       angle,
       radius: options.radius || 7,
-      pierceLeft: (options.pierce || 1) + railLv * 2,
-      bouncesLeft: options.bounces !== undefined ? options.bounces : ricLv * 2,
-      damage: (options.damage || 1) + railLv * 0.45,
+      pierceLeft:
+        options.pierce !== undefined ? options.pierce : 1 + railLv * 2,
+      bouncesLeft:
+        options.bounces !== undefined ? options.bounces : railLv * 2,
+      damage: options.damage || 1 + railLv * 0.35,
       homing: !!options.homing,
-      life: options.life || 1.65,
+      isMissile: !!options.isMissile,
+      splashRadius: options.splashRadius || 0,
+      knockback: options.knockback || 0,
+      trail: [],
+      life: options.life || (options.isMissile ? 2.4 : 1.7),
       hitIds: new Set(),
       color: options.color || palette.bolt
     });
   }
 
-  function fireBoltVolley(originX, originY, baseAngle, isPrimaryCannon = false) {
-    const splitLv = getLv("tri_split");
-    const count = isPrimaryCannon ? 1 + splitLv * 2 : splitLv * 2;
-    if (count <= 0) return;
+  function fireCannonVolley(originX, originY, baseAngle) {
+    const blastLv = getLv("multi_blast");
+    const missileLv = getLv("homing_missiles");
+    const repulsorLv = getLv("repulsor_shot");
+    const railLv = getLv("ricochet_rail");
 
-    const spreadStep = isPrimaryCannon ? 0.14 : 0.18;
-    const half = (count - 1) / 2;
-    for (let i = 0; i < count; i++) {
+    // 1. Main projectile progression: Single Shot -> 3-Bolt Multi-Blast -> 5-Bolt Nova
+    const boltCount = 1 + blastLv * 2;
+    const spreadStep = blastLv >= 2 ? 0.13 : 0.15;
+    const half = (boltCount - 1) / 2;
+    for (let i = 0; i < boltCount; i++) {
       const a = baseAngle + (i - half) * spreadStep;
       spawnBolt(originX + Math.cos(a) * 14, originY + Math.sin(a) * 14, a, {
-        speed: isPrimaryCannon ? 960 : 860,
-        radius: isPrimaryCannon ? 7.5 : 6,
-        pierce: isPrimaryCannon ? 2 : 1,
-        damage: isPrimaryCannon ? 1.15 : 0.85
+        speed: 980,
+        radius: blastLv > 0 ? 7.2 : 8.2,
+        pierce: 1 + railLv * 2,
+        bounces: railLv * 2,
+        damage: 1.2 + railLv * 0.4,
+        knockback: repulsorLv > 0 ? 220 + repulsorLv * 110 : 0
       });
     }
+
+    // 2. Homing Missiles evolution: launches 2 (or 4) arcing tracking missiles!
+    if (missileLv > 0) {
+      const mCount = missileLv * 2;
+      for (let m = 0; m < mCount; m++) {
+        const side = m % 2 === 0 ? -1 : 1;
+        const arc = (0.55 + Math.floor(m / 2) * 0.35) * side;
+        const a = baseAngle + arc;
+        spawnBolt(originX + Math.cos(a) * 12, originY + Math.sin(a) * 12, a, {
+          speed: 590,
+          radius: 7.5,
+          pierce: 1,
+          bounces: 0,
+          damage: 1.35 + missileLv * 0.35,
+          homing: true,
+          isMissile: true,
+          splashRadius: 58 + missileLv * 18,
+          knockback: repulsorLv > 0 ? 180 : 0,
+          color: palette.seeker
+        });
+      }
+    }
+
+    // 3. Repulsor Rounds defensive kiting ring
+    if (repulsorLv > 0) {
+      const pushR = 115 + repulsorLv * 35;
+      addRing(originX, originY, palette.bolt, pushR, 1.8);
+      for (const e of enemies) {
+        if (e.spawnTimer > 0) continue;
+        const dx = e.x - originX;
+        const dy = e.y - originY;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < pushR) {
+          e.vx += (dx / d) * (200 + repulsorLv * 85);
+          e.vy += (dy / d) * (200 + repulsorLv * 85);
+          e.stunTimer = Math.max(e.stunTimer, 0.22 * repulsorLv);
+        }
+      }
+    }
+
     audio.playBolt();
   }
 
   function spawnDecoy(x, y) {
-    const decoyLv = Math.max(coreStyle === "construct" ? 1 : 0, getLv("holo_decoy"));
-    if (decoyLv <= 0) return;
+    const gravLv = getLv("gravity_decoy");
+    if (coreStyle !== "construct" && gravLv <= 0) return;
     if (decoys.length >= 3) decoys.shift();
     decoys.push({
       x,
       y,
-      timer: 2.35,
-      maxTimer: 2.35,
-      blastRadius: 86 + decoyLv * 24,
+      timer: 2.3,
+      maxTimer: 2.3,
+      blastRadius: 96 + gravLv * 34,
+      gravity: gravLv > 0,
+      gravityStrength: 180 + gravLv * 120,
+      empOnPop: gravLv > 0,
       pulse: 0
     });
-    addRing(x, y, palette.construct, 48, 2);
+    addRing(x, y, palette.construct, 52, 2.2);
   }
 
-  function spawnAftershockMine(x, y, delay = 0.28, pull = false) {
+  function spawnAftershockMine(x, y, delay = 0.26, pull = false) {
     const lv = pull ? getLv("phantom_snap") : getLv("aftershock");
     mines.push({
       x,
       y,
       timer: delay,
       maxTimer: delay,
-      radius: pull ? 78 + lv * 22 : 60 + lv * 18,
+      radius: pull ? 88 + lv * 30 : 72 + lv * 24,
       pull,
+      damage: 1 + lv,
       color: pull ? palette.splitter : palette.blade
     });
   }
 
   function spawnPylon() {
     const lv = getLv("prism_pylon");
-    if (lv <= 0 || pylons.length >= lv) return;
+    const maxPylons = lv === 1 ? 2 : lv >= 2 ? 3 : 0;
+    if (maxPylons <= 0 || pylons.length >= maxPylons) return;
     const pos = pickSafeSpawnPos(110);
     pylons.push({
       x: pos.x,
       y: pos.y,
-      fireCd: 0.45,
-      life: 11 + lv * 2,
-      maxLife: 11 + lv * 2,
+      fireCd: 0.4,
+      life: 12 + lv * 3,
+      maxLife: 12 + lv * 3,
       rot: 0
     });
-    addRing(pos.x, pos.y, palette.construct, 56, 2.2);
+    addRing(pos.x, pos.y, palette.construct, 58, 2.2);
   }
 
   function triggerEmpPulse(x, y, radius = 210) {
@@ -952,24 +933,22 @@
     }
   }
 
-  function blastArea(x, y, radius, color, sourceLabel = "BLAST") {
-    const scaledRadius = radius * Math.min(2.0, getBlastScale());
-    addRing(x, y, color, scaledRadius, 3);
-    addRipple(x, y, color, scaledRadius + 80, 16);
+  function blastArea(x, y, radius, color, sourceLabel = "BLAST", damage = 2) {
+    addRing(x, y, color, radius, 3);
+    addRipple(x, y, color, radius + 80, 16);
     spawnShatterParticles(x, y, color, 16, 290);
     addShake(6);
 
-    // Snapshot targets first so stage clears / splitter spawns mid-loop never corrupt indices!
     const snapshot = enemies.slice();
     for (let i = 0; i < snapshot.length; i++) {
       if (gameState !== STATE.PLAYING) return;
       const e = snapshot[i];
       if (!e || e.spawnTimer > 0) continue;
       if (enemies.indexOf(e) === -1) continue;
-      if (distSq(x, y, e.x, e.y) <= (scaledRadius + e.radius) * (scaledRadius + e.radius)) {
+      if (distSq(x, y, e.x, e.y) <= (radius + e.radius) * (radius + e.radius)) {
         hitEnemy(e, {
           fromDash: false,
-          damage: getArmorBreakPower(1.5),
+          damage,
           sourceX: x,
           sourceY: y,
           label: sourceLabel
@@ -977,8 +956,8 @@
       }
     }
     if (gameState !== STATE.PLAYING) return;
-    if (boss && distSq(x, y, boss.x, boss.y) <= (scaledRadius + boss.radius) * (scaledRadius + boss.radius)) {
-      damageBoss(2.0 * getStrikePower(), x, y, sourceLabel);
+    if (boss && distSq(x, y, boss.x, boss.y) <= (radius + boss.radius) * (radius + boss.radius)) {
+      damageBoss(Math.max(1.5, damage), x, y, sourceLabel);
     }
   }
 
@@ -1007,27 +986,19 @@
     if (kind === "sentinel" || kind === "mini" || stage < 5) {
       return { shields: 0, elite: false };
     }
-    // Stage 5 introduces crisp 1-shield armored enemies naturally
     if (stage === 5) {
       return { shields: Math.random() < 0.68 ? 1 : 0, elite: false };
     }
-    // 25-stage campaign armor curve (challenging but fair & winnable: max 3 normal, 4 elite)
-    const act = Math.max(1, Math.min(5, Math.floor((stage - 6) / 4) + 1)); // Act 1..5
-    const armorChance = Math.min(0.8, 0.34 + (stage - 6) * 0.03);
+    // 25-stage campaign armor curve (challenging & winnable with 4 mechanic milestones)
+    const armorChance = Math.min(0.76, 0.34 + (stage - 6) * 0.025);
     if (Math.random() > armorChance) {
       return { shields: 0, elite: false };
     }
-    const eliteChance = stage >= 10 ? Math.min(0.28, 0.08 + (stage - 10) * 0.015) : 0;
+    const eliteChance = stage >= 11 ? Math.min(0.24, 0.08 + (stage - 11) * 0.015) : 0;
     const elite = Math.random() < eliteChance;
-    const maxNormalShields = act <= 1 ? 1 : act <= 3 ? 2 : 3;
-    const minShields = act >= 4 ? 2 : 1;
-    let baseShields =
-      minShields + Math.floor(Math.random() * (maxNormalShields - minShields + 1));
-    if (kind === "splitter" && baseShields < maxNormalShields && Math.random() < 0.5) {
-      baseShields += 1;
-    }
+    const baseShields = stage >= 16 && Math.random() < 0.45 ? 2 : 1;
     return {
-      shields: Math.min(4, baseShields + (elite ? 1 : 0)),
+      shields: Math.min(3, baseShields + (elite ? 1 : 0)),
       elite
     };
   }
@@ -1158,16 +1129,15 @@
   }
 
   function spawnBoss() {
-    // 5 Act Bosses at Stages 9, 13, 17, 21, and Final Boss at Stage 25
-    const tier = Math.max(1, Math.min(5, Math.floor((stage - 5) / 4)));
+    // 4 Bosses at every 5th stage after onboarding: Stages 10, 15, 20, and Final Boss at Stage 25
+    const tier = Math.max(1, Math.min(4, Math.floor((stage - 5) / 5)));
     const names = [
       "PRISM MONOLITH",
       "APEX OCTAGON",
       "HYPER ARCHITECT",
-      "VOID TESSERACT",
       "SOLAR SOVEREIGN"
     ];
-    const hpTable = [16, 26, 38, 52, 72];
+    const hpTable = [18, 30, 44, 62];
     const name = names[tier - 1];
     const maxHp = hpTable[tier - 1];
     const bx = width * 0.5;
@@ -1179,8 +1149,8 @@
       isFinal: stage === MAX_STAGE,
       x: bx,
       y: by,
-      vx: Math.min(165, 76 + tier * 16),
-      vy: Math.min(125, 50 + tier * 12),
+      vx: Math.min(160, 78 + tier * 18),
+      vy: Math.min(120, 52 + tier * 14),
       radius: stage === MAX_STAGE ? 42 : 36,
       hp: maxHp,
       maxHp,
@@ -1350,31 +1320,34 @@
     if (player.dashActive || player.dashCooldown > 0) return;
 
     const { dx, dy } = getAimDirection();
-    const aimAngle = Math.atan2(dy, dx);
-    player.angle = aimAngle;
+    let aimAngle = Math.atan2(dy, dx);
     dashBufferTimer = 0;
 
-    // PRISM CANNON STYLE: Rapid piercing bolts + compact recoil micro-phase
+    // PRISM CANNON STYLE: Smart auto-lock artillery so you can kite AWAY safely while firing!
     if (coreStyle === "cannon") {
-      fireBoltVolley(player.x, player.y, aimAngle, true);
+      const target = findNearestTarget(player.x, player.y, 640);
+      cannonLockTarget = target;
+      if (target) {
+        aimAngle = Math.atan2(target.y - player.y, target.x - player.x);
+      }
+      player.angle = aimAngle;
+      fireCannonVolley(player.x, player.y, aimAngle);
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
-      // Recoil micro-phase: short invulnerability + crisp dodge hop opposite aim
-      player.invulnTimer = Math.max(player.invulnTimer, 0.16);
-      player.vx -= dx * 210;
-      player.vy -= dy * 210;
+      // Compact recoil micro-phase away from locked threat (brief invulnerability to dodge lasers!)
+      player.invulnTimer = Math.max(player.invulnTimer, 0.17);
+      const rx = Math.cos(aimAngle);
+      const ry = Math.sin(aimAngle);
+      player.vx -= rx * 170;
+      player.vy -= ry * 170;
       addRing(player.x, player.y, palette.bolt, 38, 2);
       addRipple(player.x, player.y, palette.bolt, 130, 8);
-      spawnSparks(player.x + dx * 12, player.y + dy * 12, palette.bolt, 5);
-
-      if (getLv("holo_decoy") > 0 && decoyCooldown <= 0) {
-        spawnDecoy(player.x, player.y);
-        decoyCooldown = 2.4;
-      }
+      spawnSparks(player.x + rx * 12, player.y + ry * 12, palette.bolt, 5);
       return;
     }
 
-    // PHASE DASH (Base, Phase Blade, or Construct Core)
+    // PHASE DASH (Base, Phase Blade = fast aggressive cleave, Construct = defensive phase shift)
+    player.angle = aimAngle;
     player.dashDirX = dx;
     player.dashDirY = dy;
     player.dashOriginX = player.x;
@@ -1385,19 +1358,30 @@
     player.dashHitCount = 0;
     player.dashReboundsLeft = getLv("ricochet_dash");
     player.aftershockTick = 0;
-    player.invulnTimer = player.dashDuration + 0.095;
+    // Construct Phase Shift grants extra defensive invulnerability grace
+    player.invulnTimer =
+      player.dashDuration + (coreStyle === "construct" ? 0.22 : 0.095);
 
     audio.playDash();
-    addRing(player.x, player.y, palette.player, coreStyle === "blade" ? 68 : 52, 2.4);
-    addRipple(player.x, player.y, palette.player, 190, 11);
-    spawnSparks(player.x, player.y, palette.player, 7);
+    const dashColor =
+      coreStyle === "construct" ? palette.construct : palette.player;
+    addRing(player.x, player.y, dashColor, coreStyle === "blade" ? 72 : 52, 2.4);
+    addRipple(player.x, player.y, dashColor, 190, 11);
+    spawnSparks(player.x, player.y, dashColor, 7);
 
-    // Hybrid synergies triggered on Dash
-    if (coreStyle === "construct" || getLv("holo_decoy") > 0) {
+    // Construct Core: Phase Shift leaves a Taunt Decoy behind you & gently pushes close threats
+    if (coreStyle === "construct") {
       spawnDecoy(player.x, player.y);
-    }
-    if (getLv("tri_split") > 0) {
-      fireBoltVolley(player.x, player.y, aimAngle, false);
+      for (const e of enemies) {
+        if (e.spawnTimer > 0) continue;
+        const ex = e.x - player.x;
+        const ey = e.y - player.y;
+        const d = Math.hypot(ex, ey) || 1;
+        if (d < 95) {
+          e.vx += (ex / d) * 200;
+          e.vy += (ey / d) * 200;
+        }
+      }
     }
   }
 
@@ -1446,8 +1430,8 @@
       (b) => distSq(b.x, b.y, player.x, player.y) > 150 * 150
     );
 
-    if (getLv("emp_cap") > 0) {
-      triggerEmpPulse(player.x, player.y, 185 + getLv("emp_cap") * 45);
+    if (getLv("aegis") > 0 || getLv("aegis_bastion") > 0) {
+      triggerEmpPulse(player.x, player.y, 220);
     }
   }
 
@@ -1573,13 +1557,12 @@
 
     audio.playShatter(combo, multi);
 
-    // EMP Capacitor proc every 5 shatters
-    if (getLv("emp_cap") > 0) {
-      empCounter += 1;
-      if (empCounter >= 5) {
-        empCounter = 0;
-        triggerEmpPulse(e.x, e.y, 185 + getLv("emp_cap") * 45);
-      }
+    // Phase Blade Cleave Nova on multi-shatter!
+    if (fromDash && multi === 2 && getLv("cleave_nova") > 0) {
+      const novaLv = getLv("cleave_nova");
+      bladeSurgeTimer = 1.8;
+      blastArea(player.x, player.y, 145 + (novaLv - 1) * 55, palette.blade, "CLEAVE NOVA!", 2);
+      if (gameState !== STATE.PLAYING) return;
     }
 
     // Special enemy shatter behaviors
@@ -1661,14 +1644,14 @@
   // ---------- Stage Progression & Upgrade Draft ----------
   function startStage(stageNum) {
     stage = stageNum;
-    // 25-Stage Campaign: Stages 1-5 onboarding, then 5 Bosses at Stages 9, 13, 17, 21, and 25!
-    isBossStage = stage >= 9 && (stage - 5) % 4 === 0;
+    // 25-Stage Campaign: Onboarding (1-5), then Boss + Mechanic Milestone every 5 stages (10, 15, 20, 25)!
+    isBossStage = stage >= 10 && stage % 5 === 0;
     stageKills = 0;
     const onboardingQuotas = [6, 8, 10, 12, 12];
     stageQuota =
       stage <= 5
         ? onboardingQuotas[stage - 1]
-        : Math.min(26, 12 + Math.floor((stage - 6) * 0.8));
+        : Math.min(26, 13 + Math.floor((stage - 6) * 0.75));
     boss = null;
     bossBullets = [];
     beams = [];
@@ -1718,12 +1701,17 @@
     }
   }
 
+  function isDraftStage(s) {
+    return s === 5 || s === 10 || s === 15 || s === 20;
+  }
+
   function beginStageClear() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.STAGE_CLEAR;
     const isFinalClear = stage >= MAX_STAGE;
-    stageClearTimer = isFinalClear ? 1.25 : stage < 5 ? 0.72 : 0.85;
-    if (stage >= 5) resetJoystick();
+    const hasDraft = isDraftStage(stage);
+    stageClearTimer = isFinalClear ? 1.25 : hasDraft ? 0.88 : 0.7;
+    if (hasDraft || isFinalClear) resetJoystick();
     if (isFinalClear) {
       audio.playVictory();
     } else {
@@ -1741,17 +1729,15 @@
 
     const bannerTitle = isFinalClear
       ? "VICTORY!"
-      : stage < 5
-        ? "CLEAR"
-        : stage === 5
-          ? "CHOOSE CORE STYLE"
-          : isBossStage
-            ? "MAJOR UPGRADE"
-            : "TUNE-UP";
+      : stage === 5
+        ? "CHOOSE CORE STYLE"
+        : hasDraft
+          ? "MECHANIC UPGRADE"
+          : "CLEAR";
     showStageBanner(
       isFinalClear ? "ALL 25 STAGES CLEARED" : `STAGE ${stage}`,
       bannerTitle,
-      isBossStage && !isFinalClear
+      hasDraft && stage > 5
     );
   }
 
@@ -1775,74 +1761,42 @@
 
     const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
 
-    // Boss Clears (Stage 8, 11, 14, 17...): Major Upgrade Draft (falls back to infinite Apex Overclocks!)
-    if (isBossStage) {
-      const eligible = UPGRADE_CATALOG.filter((u) => {
-        const lv = getLv(u.id);
-        if (lv >= u.maxLevel) return false;
-        if (u.requiresDash && coreStyle === "cannon") return false;
-        if (u.requiresBolts && !hasBolts()) return false;
-        return true;
-      });
+    // Stages 10, 15, 20 (Boss Clears): 3 Archetype-Tailored Major Mechanic Upgrades!
+    const pathEligible = UPGRADE_CATALOG.filter(
+      (u) => u.path === coreStyle && getLv(u.id) < u.maxLevel
+    );
+    const universalEligible = UPGRADE_CATALOG.filter(
+      (u) => u.path === "core" && getLv(u.id) < u.maxLevel
+    );
 
-      const preferred = shuffle(eligible.filter((u) => u.path === coreStyle));
-      const others = shuffle(eligible.filter((u) => u.path !== coreStyle));
-      const picks = [];
+    // Prefer brand-new mechanics first at Stage 10, then blend Tier-2 evolutions + new mechanics at 15 & 20
+    const unownedPath = shuffle(pathEligible.filter((u) => getLv(u.id) === 0));
+    const ownedPath = shuffle(pathEligible.filter((u) => getLv(u.id) > 0));
+    const picks = [];
 
-      if (preferred.length > 0) picks.push(preferred.shift());
-      const pool = shuffle([...preferred, ...others]);
-      while (picks.length < 3 && pool.length > 0) {
-        picks.push(pool.shift());
-      }
-
-      const options = picks.map((u) => {
-        const nextLv = getLv(u.id) + 1;
-        return {
-          kind: "major",
-          id: u.id,
-          path: u.path,
-          title: u.title,
-          badge: nextLv === 1 ? "MAJOR · NEW" : `MAJOR · LV ${nextLv}`,
-          desc: u.desc(nextLv, coreStyle),
-          footer: u.footer
-        };
-      });
-
-      // Infinite late-game fallback: fill any remaining slots with Apex Overclocks
-      const apexPool = shuffle(APEX_OVERCLOCKS);
-      while (options.length < 3 && apexPool.length > 0) {
-        const a = apexPool.shift();
-        const nextStack = getPerk(a.id) + 1;
-        options.push({
-          kind: "apex",
-          id: a.id,
-          path: a.path,
-          title: a.title,
-          badge: `APEX +${nextStack}`,
-          desc: a.desc(nextStack),
-          footer: a.footer
-        });
-      }
-
-      return { tier: "major", options };
+    if (stage === 10) {
+      while (picks.length < 3 && unownedPath.length > 0) picks.push(unownedPath.shift());
+    } else {
+      // Offer at least 1 Tier-2 evolution if owned + remaining new path mechanics + optional Aegis Plating
+      if (ownedPath.length > 0) picks.push(ownedPath.shift());
+      const rest = shuffle([...unownedPath, ...ownedPath, ...universalEligible]);
+      while (picks.length < 3 && rest.length > 0) picks.push(rest.shift());
     }
 
-    // Regular Stages (2, 4, 5, 7, 8, 10...): Infinite Minor Tune-Up Draft
-    const minorPool = shuffle(MINOR_PERKS).slice(0, 3);
-    const options = minorPool.map((p) => {
-      const nextStack = getPerk(p.id) + 1;
+    const options = picks.map((u) => {
+      const nextLv = getLv(u.id) + 1;
       return {
-        kind: "minor",
-        id: p.id,
-        path: p.path,
-        title: p.title,
-        badge: nextStack === 1 ? "MINOR" : `MINOR +${nextStack}`,
-        desc: p.desc(nextStack),
-        footer: p.footer
+        kind: "major",
+        id: u.id,
+        path: u.path,
+        title: u.title,
+        badge: nextLv === 1 ? "NEW MECHANIC" : `EVOLVE LV ${nextLv}`,
+        desc: u.desc(nextLv),
+        footer: u.footer
       };
     });
 
-    return { tier: "minor", options };
+    return { tier: "major", options };
   }
 
   function renderBuildChips(container) {
@@ -1853,18 +1807,8 @@
     for (const u of UPGRADE_CATALOG) {
       const lv = getLv(u.id);
       if (lv > 0) {
-        chips.push(`<span class="build-chip">${u.title} Lv.${lv}</span>`);
+        chips.push(`<span class="build-chip">${u.title}${lv > 1 ? ` Lv.${lv}` : ""}</span>`);
       }
-    }
-    for (const a of APEX_OVERCLOCKS) {
-      const st = getPerk(a.id);
-      if (st > 0) {
-        chips.push(`<span class="build-chip style-chip">${a.title} ×${st}</span>`);
-      }
-    }
-    const minorTotal = MINOR_PERKS.reduce((acc, p) => acc + getPerk(p.id), 0);
-    if (minorTotal > 0) {
-      chips.push(`<span class="build-chip">+${minorTotal} Tune-Up${minorTotal > 1 ? "s" : ""}</span>`);
     }
     if (chips.length > 0) {
       container.innerHTML = chips.join("");
@@ -1881,31 +1825,22 @@
 
     const draft = rollUpgradeDraft();
     activeDraftOptions = draft.options;
-    const isMajorTier = draft.tier === "style" || draft.tier === "major";
     if (upgradeModalEl) {
-      upgradeModalEl.classList.toggle("major", isMajorTier);
+      upgradeModalEl.classList.add("major");
     }
 
     if (draft.tier === "style") {
-      upgradeEyebrowEl.textContent = `STAGE ${stage} CLEAR · MILESTONE`;
-      upgradeTitleEl.textContent = "CHOOSE YOUR CORE STYLE";
-      upgradeSubEl.textContent = "Transforms your primary attack. Major upgrades unlock on Boss clears.";
-    } else if (draft.tier === "major") {
-      upgradeEyebrowEl.textContent = `BOSS DEFEATED · MAJOR UPGRADE`;
-      upgradeTitleEl.textContent = "EVOLVE YOUR BUILD";
-      upgradeSubEl.textContent = "Major ability unlocked for conquering a Boss stage.";
+      upgradeEyebrowEl.textContent = `STAGE 5 CLEAR · CORE ARCHETYPE`;
+      upgradeTitleEl.textContent = "CHOOSE YOUR PLAYSTYLE";
+      upgradeSubEl.textContent = "Mechanic upgrades unlock every 5 stages after each Boss.";
     } else {
-      const mod = (stage - 5) % 4;
-      const stagesToBoss = mod === 0 ? 4 : 4 - mod;
-      const nextBossStage = stage + stagesToBoss;
-      upgradeEyebrowEl.textContent = `STAGE ${stage} / ${MAX_STAGE} · MINOR TUNE-UP`;
-      upgradeTitleEl.textContent = "TUNE YOUR PRISM";
+      const milestoneNum = Math.floor((stage - 5) / 5);
+      upgradeEyebrowEl.textContent = `STAGE ${stage} BOSS DEFEATED · EVOLUTION ${milestoneNum}/3`;
+      upgradeTitleEl.textContent = "EVOLVE YOUR MECHANICS";
       upgradeSubEl.textContent =
-        nextBossStage === MAX_STAGE && stagesToBoss === 1
-          ? "Final Boss incoming next stage! Pick your last boost."
-          : stagesToBoss === 1
-            ? "Boss incoming next stage! Pick a tactical boost before the fight."
-            : `Next Boss & Major Upgrade in ${stagesToBoss} stages.`;
+        stage === 20
+          ? "Final evolution before the Stage 25 Final Boss."
+          : `Next Boss & Evolution at Stage ${stage + 5}.`;
     }
 
     upgradeCardsEl.innerHTML = activeDraftOptions
@@ -1946,27 +1881,10 @@
       syncMobileActionLabel();
     } else if (opt.kind === "major") {
       upgrades[opt.id] = (upgrades[opt.id] || 0) + 1;
-      if (opt.id === "aegis") {
+      if (opt.id === "aegis" || opt.id === "aegis_bastion") {
         player.maxShields += 1;
         player.shields = Math.min(player.maxShields, player.shields + 1);
         syncShieldUI();
-      }
-    } else if (opt.kind === "apex") {
-      minorPerks[opt.id] = (minorPerks[opt.id] || 0) + 1;
-      if (opt.id === "apex_aegis") {
-        player.maxShields += 1;
-        player.shields = player.maxShields;
-        syncShieldUI();
-      }
-    } else if (opt.kind === "minor") {
-      minorPerks[opt.id] = (minorPerks[opt.id] || 0) + 1;
-      if (opt.id === "perk_repair") {
-        if (player.shields < player.maxShields) {
-          player.shields += 1;
-          syncShieldUI();
-        } else {
-          addScore(500);
-        }
       }
     }
 
@@ -2006,10 +1924,12 @@
     // Reset roguelite build
     coreStyle = null;
     upgrades = {};
-    minorPerks = {};
     runVictory = false;
-    empCounter = 0;
     decoyCooldown = 0;
+    droneOverclockTimer = 0;
+    bladeSurgeTimer = 0;
+    bastionPulseTimer = 0;
+    cannonLockTarget = null;
 
     enemies = [];
     boss = null;
@@ -2184,12 +2104,12 @@
     if (stageClearTimer <= 0) {
       if (stage >= MAX_STAGE) {
         triggerVictory();
-      } else if (stage < 5) {
-        // Stages 1-4 flow directly into the next onboarding stage with zero menu interruption
+      } else if (isDraftStage(stage)) {
+        openUpgradeDraft();
+      } else {
+        // Non-milestone stages flow seamlessly into the next stage with zero popups
         gameState = STATE.PLAYING;
         startStage(stage + 1);
-      } else {
-        openUpgradeDraft();
       }
     }
   }
@@ -2208,6 +2128,41 @@
 
     elapsed += dt;
     if (decoyCooldown > 0) decoyCooldown = Math.max(0, decoyCooldown - dt);
+    if (droneOverclockTimer > 0) droneOverclockTimer = Math.max(0, droneOverclockTimer - dt);
+    if (bladeSurgeTimer > 0) bladeSurgeTimer = Math.max(0, bladeSurgeTimer - dt);
+    if (coreStyle === "cannon") {
+      cannonLockTarget = findNearestTarget(player.x, player.y, 640);
+    } else {
+      cannonLockTarget = null;
+    }
+
+    // Construct Aegis Bastion Defensive Aura
+    const bastionLv = getLv("aegis_bastion");
+    if (bastionLv > 0) {
+      const auraR = 88 + bastionLv * 28;
+      bastionPulseTimer -= dt;
+      for (let i = bossBullets.length - 1; i >= 0; i--) {
+        const bb = bossBullets[i];
+        if (distSq(player.x, player.y, bb.x, bb.y) <= auraR * auraR) {
+          spawnSparks(bb.x, bb.y, palette.construct, 4);
+          bossBullets.splice(i, 1);
+        }
+      }
+      if (bastionPulseTimer <= 0) {
+        bastionPulseTimer = 0.45;
+        for (const e of enemies) {
+          if (e.spawnTimer > 0 || e.kind === "sentinel") continue;
+          const dx = e.x - player.x;
+          const dy = e.y - player.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d < auraR + e.radius) {
+            e.vx += (dx / d) * (170 + bastionLv * 70);
+            e.vy += (dy / d) * (170 + bastionLv * 70);
+            if (bastionLv >= 2) e.stunTimer = Math.max(e.stunTimer, 0.45);
+          }
+        }
+      }
+    }
 
     addScore(dt * 12 * combo);
     displayScore += (score - displayScore) * Math.min(1, dt * 16);
@@ -2558,8 +2513,13 @@
         player.dashHitCount += 1;
         player.dashCooldown = 0;
         player.invulnTimer = Math.max(player.invulnTimer, 0.25);
-        const dmg = (coreStyle === "blade" ? 3 : 2) * getStrikePower() + getPerk("perk_breaker");
+        const dmg = coreStyle === "blade" ? 3 : 2;
         damageBoss(dmg, boss.x, boss.y, coreStyle === "blade" ? "CLEAVE" : "DASH");
+        if (gameState === STATE.PLAYING && getLv("cleave_nova") > 0) {
+          const novaLv = getLv("cleave_nova");
+          bladeSurgeTimer = 1.8;
+          blastArea(player.x, player.y, 145 + (novaLv - 1) * 55, palette.blade, "CLEAVE NOVA!", 2);
+        }
       }
     } else if (!player.dashActive) {
       const hitR = player.hurtRadius + boss.radius * 0.85;
@@ -2570,7 +2530,7 @@
   }
 
   function updateBossBullets(dt) {
-    const grazeBonus = 1 + getLv("tempo") * 0.2;
+    const grazeBonus = coreStyle === "construct" ? 1.25 : 1;
     for (let i = bossBullets.length - 1; i >= 0; i--) {
       const b = bossBullets[i];
       b.x += b.vx * dt;
@@ -2613,26 +2573,16 @@
     addFloater(gx, gy - 8, `GRAZE +${formatNumber(gPts)}`, palette.graze, 0.84);
     audio.playGraze();
 
-    // Graze Barrage upgrade: fires homing shards on graze!
-    const barrageLv = getLv("graze_barrage");
-    if (barrageLv > 0) {
-      for (let i = 0; i < barrageLv; i++) {
-        const a = Math.atan2(gy - player.y, gx - player.x) + (i - (barrageLv - 1) / 2) * 0.4;
-        spawnBolt(player.x, player.y, a, {
-          speed: 740,
-          radius: 5.5,
-          pierce: 1,
-          damage: 0.8,
-          homing: true,
-          color: palette.graze
-        });
-      }
+    // Construct Core: Defensive grazing overclocks all Orbit Drones!
+    if (coreStyle === "construct") {
+      droneOverclockTimer = 2.8;
+      addFloater(player.x, player.y - 24, "DRONES OVERCLOCKED!", palette.construct, 0.9);
     }
   }
 
   function updateEnemies(dt) {
     const shatterHitR = getShatterHitRadius();
-    const grazeMult = (1 + getLv("tempo") * 0.22) * Math.min(1.6, getBlastScale());
+    const grazeMult = coreStyle === "construct" ? 1.3 : 1;
 
     const snapshot = enemies.slice();
     for (let s = 0; s < snapshot.length; s++) {
@@ -2727,7 +2677,7 @@
         if (d2 <= shatterR * shatterR) {
           hitEnemy(e, {
             fromDash: true,
-            damage: getArmorBreakPower(coreStyle === "blade" ? 2 : 1),
+            damage: coreStyle === "blade" ? 2 : 1,
             sourceX: player.x,
             sourceY: player.y
           });
@@ -2785,17 +2735,23 @@
       }
 
       if (b.homing) {
-        const t = findNearestTarget(b.x, b.y, 480);
+        const t = findNearestTarget(b.x, b.y, b.isMissile ? 820 : 480);
         if (t) {
           const desired = Math.atan2(t.y - b.y, t.x - b.x);
           let diff = desired - b.angle;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          b.angle += clamp(diff, -8.5 * dt, 8.5 * dt);
-          const sp = Math.hypot(b.vx, b.vy);
+          const turnRate = b.isMissile ? 7.2 : 8.5;
+          b.angle += clamp(diff, -turnRate * dt, turnRate * dt);
+          const sp = Math.min(b.isMissile ? 780 : 900, Math.hypot(b.vx, b.vy) + (b.isMissile ? 340 * dt : 0));
           b.vx = Math.cos(b.angle) * sp;
           b.vy = Math.sin(b.angle) * sp;
         }
+      }
+
+      if (b.isMissile) {
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 9) b.trail.shift();
       }
 
       b.x += b.vx * dt;
@@ -2862,14 +2818,24 @@
         if (pointToSegmentDistSq(e.x, e.y, b.prevX, b.prevY, b.x, b.y) <= hitR * hitR) {
           b.hitIds.add(e.id);
           b.pierceLeft -= 1;
-          hitEnemy(e, {
-            fromDash: false,
-            resetCooldown: coreStyle === "cannon",
-            damage: getArmorBreakPower(b.damage),
-            sourceX: b.x,
-            sourceY: b.y,
-            label: "BOLT"
-          });
+          if (b.knockback > 0) {
+            const len = Math.hypot(b.vx, b.vy) || 1;
+            e.vx += (b.vx / len) * b.knockback;
+            e.vy += (b.vy / len) * b.knockback;
+            e.stunTimer = Math.max(e.stunTimer, 0.25);
+          }
+          if (b.isMissile && b.splashRadius > 0) {
+            blastArea(b.x, b.y, b.splashRadius, b.color, "MISSILE!", b.damage);
+          } else {
+            hitEnemy(e, {
+              fromDash: false,
+              resetCooldown: coreStyle === "cannon",
+              damage: b.damage,
+              sourceX: b.x,
+              sourceY: b.y,
+              label: "BOLT"
+            });
+          }
           if (gameState !== STATE.PLAYING) return;
           if (b.pierceLeft <= 0) {
             bolts.splice(i, 1);
@@ -2886,7 +2852,11 @@
         if (pointToSegmentDistSq(boss.x, boss.y, b.prevX, b.prevY, b.x, b.y) <= hitR * hitR) {
           b.hitIds.add("boss");
           b.pierceLeft -= 1;
-          damageBoss(b.damage * getStrikePower() + getPerk("perk_breaker") * 0.5, b.x, b.y, "BOLT");
+          if (b.isMissile && b.splashRadius > 0) {
+            addRing(b.x, b.y, b.color, b.splashRadius, 2.6);
+            spawnShatterParticles(b.x, b.y, b.color, 10, 240);
+          }
+          damageBoss(b.damage, b.x, b.y, b.isMissile ? "MISSILE" : "BOLT");
           if (gameState !== STATE.PLAYING) return;
           if (b.pierceLeft <= 0) {
             bolts.splice(i, 1);
@@ -2897,12 +2867,15 @@
   }
 
   function updateDrones(dt) {
-    const orbitR = 48;
-    const strikeRange = 175 + (getLv("drone_wing") + getPerk("apex_swarm")) * 35;
-    const strikeCd = Math.max(0.36, 1.35 - (getLv("drone_wing") + getPerk("apex_swarm")) * 0.22);
+    const swarmLv = getLv("drone_swarm");
+    const overclock = droneOverclockTimer > 0;
+    const orbitR = 52;
+    const strikeRange = 230 + swarmLv * 65;
+    const baseCd = Math.max(0.38, 0.92 - swarmLv * 0.18);
+    const strikeCd = overclock ? baseCd * 0.5 : baseCd;
 
     for (const d of drones) {
-      d.angleOffset += dt * 2.8;
+      d.angleOffset += dt * (overclock ? 4.8 : 3.0);
       if (d.attackCd > 0) d.attackCd -= dt;
 
       const homeX = player.x + Math.cos(d.angleOffset) * orbitR;
@@ -2910,8 +2883,8 @@
 
       if (d.state === "strike") {
         d.strikeTimer -= dt;
-        d.x += (d.targetX - d.x) * Math.min(1, dt * 18);
-        d.y += (d.targetY - d.y) * Math.min(1, dt * 18);
+        d.x += (d.targetX - d.x) * Math.min(1, dt * 20);
+        d.y += (d.targetY - d.y) * Math.min(1, dt * 20);
 
         const snap = enemies.slice();
         for (let i = 0; i < snap.length; i++) {
@@ -2921,10 +2894,10 @@
           if (distSq(d.x, d.y, e.x, e.y) <= (e.radius + 18) ** 2) {
             hitEnemy(e, {
               fromDash: false,
-              damage: getArmorBreakPower(1),
+              damage: swarmLv >= 1 ? 2 : 1,
               sourceX: d.x,
               sourceY: d.y,
-              label: "DRONE"
+              label: overclock ? "OVERCLOCK!" : "DRONE"
             });
             if (gameState !== STATE.PLAYING) return;
             d.state = "orbit";
@@ -2932,14 +2905,14 @@
           }
         }
         if (boss && boss.spawnTimer <= 0 && distSq(d.x, d.y, boss.x, boss.y) <= (boss.radius + 16) ** 2) {
-          damageBoss(1.1 * getStrikePower(), d.x, d.y, "DRONE");
+          damageBoss(overclock ? 1.6 : 1.15, d.x, d.y, "DRONE");
           if (gameState !== STATE.PLAYING) return;
           d.state = "orbit";
         }
         if (d.strikeTimer <= 0) d.state = "orbit";
       } else {
-        d.x += (homeX - d.x) * Math.min(1, dt * 12);
-        d.y += (homeY - d.y) * Math.min(1, dt * 12);
+        d.x += (homeX - d.x) * Math.min(1, dt * 13);
+        d.y += (homeY - d.y) * Math.min(1, dt * 13);
 
         if (d.attackCd <= 0) {
           const target = findNearestTarget(player.x, player.y, strikeRange);
@@ -2961,9 +2934,26 @@
       const dc = decoys[i];
       dc.timer -= dt;
       dc.pulse += dt * 7;
+      if (dc.gravity) {
+        const pullR = dc.blastRadius * 1.6;
+        for (const e of enemies) {
+          if (e.spawnTimer > 0) continue;
+          const dx = dc.x - e.x;
+          const dy = dc.y - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (d < pullR && d > 12) {
+            e.x += (dx / d) * dc.gravityStrength * dt;
+            e.y += (dy / d) * dc.gravityStrength * dt;
+          }
+        }
+      }
       if (dc.timer <= 0) {
         decoys.splice(i, 1);
-        blastArea(dc.x, dc.y, dc.blastRadius, palette.construct, "DECOY!");
+        if (dc.empOnPop) {
+          triggerEmpPulse(dc.x, dc.y, dc.blastRadius * 1.35);
+          if (gameState !== STATE.PLAYING) return;
+        }
+        blastArea(dc.x, dc.y, dc.blastRadius, palette.construct, "DECOY!", dc.gravity ? 3 : 2);
         if (gameState !== STATE.PLAYING) return;
       }
     }
@@ -2981,17 +2971,18 @@
         continue;
       }
       if (p.fireCd <= 0) {
-        const target = findNearestTarget(p.x, p.y, 440);
+        const target = findNearestTarget(p.x, p.y, 480);
         if (target) {
           const a = Math.atan2(target.y - p.y, target.x - p.x);
           spawnBolt(p.x, p.y, a, {
-            speed: 820,
-            radius: 5.5,
-            pierce: 1,
-            damage: 0.85,
+            speed: 860,
+            radius: 5.8,
+            pierce: lv >= 2 ? 2 : 1,
+            bounces: 0,
+            damage: lv >= 2 ? 1.2 : 1,
             color: palette.construct
           });
-          p.fireCd = Math.max(0.28, 0.92 - (lv + getPerk("apex_swarm")) * 0.16);
+          p.fireCd = lv >= 2 ? 0.36 : 0.56;
         } else {
           p.fireCd = 0.2;
         }
@@ -3010,14 +3001,14 @@
           const dy = m.y - e.y;
           const d = Math.hypot(dx, dy) || 1;
           if (d < m.radius * 1.45) {
-            e.x += (dx / d) * 260 * dt;
-            e.y += (dy / d) * 260 * dt;
+            e.x += (dx / d) * 290 * dt;
+            e.y += (dy / d) * 290 * dt;
           }
         }
       }
       if (m.timer <= 0) {
         mines.splice(i, 1);
-        blastArea(m.x, m.y, m.radius, m.color, m.pull ? "SNAP!" : "WAKE!");
+        blastArea(m.x, m.y, m.radius, m.color, m.pull ? "SNAP!" : "WAKE!", m.damage || 2);
         if (gameState !== STATE.PLAYING) return;
       }
     }
@@ -3072,7 +3063,7 @@
   }
 
   function updateMotes(dt) {
-    const magnetR = 145 * (1 + getLv("tempo") * 0.22) * Math.min(1.6, getBlastScale());
+    const magnetR = coreStyle === "construct" ? 185 : 150;
     for (let i = motes.length - 1; i >= 0; i--) {
       const m = motes[i];
       m.life -= dt;
@@ -3323,15 +3314,34 @@
       ctx.restore();
     }
 
+    // Construct Aegis Bastion Defensive Aura
+    const bastionLv = getLv("aegis_bastion");
+    if (bastionLv > 0 && gameState === STATE.PLAYING) {
+      const auraR = 88 + bastionLv * 28;
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.strokeStyle = palette.construct;
+      ctx.globalAlpha = 0.22 + Math.sin(elapsed * 4) * 0.06;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     // Orbit Drones
+    const droneColor =
+      droneOverclockTimer > 0 ? palette.mote : palette.construct;
     for (const d of drones) {
       ctx.save();
       ctx.translate(d.x, d.y);
       ctx.rotate(d.angleOffset * 2);
-      ctx.shadowColor = palette.construct;
-      ctx.shadowBlur = 10;
-      ctx.fillStyle = palette.construct;
-      drawPolygonPath(4, 7.5);
+      ctx.shadowColor = droneColor;
+      ctx.shadowBlur = droneOverclockTimer > 0 ? 16 : 10;
+      ctx.fillStyle = droneColor;
+      drawPolygonPath(4, droneOverclockTimer > 0 ? 8.8 : 7.5);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
@@ -3339,15 +3349,53 @@
       ctx.fill();
       ctx.restore();
     }
+
+    // Prism Cannon Smart Auto-Lock Reticle
+    if (coreStyle === "cannon" && cannonLockTarget && gameState === STATE.PLAYING) {
+      const t = cannonLockTarget;
+      const r = (t.radius || 16) + 12;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(elapsed * 2.2);
+      ctx.strokeStyle = palette.bolt;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.8;
+      for (let c = 0; c < 4; c++) {
+        const a = (c * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, a - 0.28, a + 0.28);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   function drawBolts() {
     for (const b of bolts) {
+      // Glowing curving contrail for Homing Missiles
+      if (b.isMissile && b.trail && b.trail.length > 1) {
+        ctx.save();
+        for (let t = 1; t < b.trail.length; t++) {
+          const p0 = b.trail[t - 1];
+          const p1 = b.trail[t];
+          const frac = t / b.trail.length;
+          ctx.strokeStyle = b.color;
+          ctx.globalAlpha = frac * 0.52;
+          ctx.lineWidth = frac * 4.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angle);
       ctx.shadowColor = b.color;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = b.isMissile ? 16 : 12;
       ctx.fillStyle = b.color;
       ctx.beginPath();
       ctx.moveTo(b.radius * 2.1, 0);
