@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.45";
+  const GAME_VERSION = "v1.5.46";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1444,19 +1444,25 @@
         points: Math.round(100 * ptsBoost)
       });
     } else if (kind === "lancer") {
-      const angle = Math.atan2(player.y - pos.y, player.x - pos.x);
+      const cruiseAngle = Math.random() * Math.PI * 2;
+      const moveSpeed = (stage === 2 ? 120 : 138) + diff * 62;
       enemies.push({
         id: nextEnemyId++,
         kind: "lancer",
         x: pos.x,
         y: pos.y,
-        vx: 0,
-        vy: 0,
-        angle,
+        vx: Math.cos(cruiseAngle) * moveSpeed,
+        vy: Math.sin(cruiseAngle) * moveSpeed,
+        angle: cruiseAngle,
+        cruiseAngle,
+        wanderTurn: (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.45),
         radius: 13 * sizeBoost,
-        phase: "aim",
-        phaseTimer: Math.max(0.46, (stage === 2 ? 0.85 : 0.74) - diff * 0.22),
-        chargeSpeed: (stage === 2 ? 540 : 610) + diff * 250,
+        phase: "cruise",
+        phaseTimer: 0.9 + Math.random() * 0.7,
+        aimDuration: Math.max(0.58, (stage === 2 ? 0.92 : 0.82) - diff * 0.22),
+        cruiseDuration: Math.max(1.25, 1.85 - diff * 0.45),
+        moveSpeed,
+        shotSpeed: (stage === 2 ? 360 : 400) + diff * 135,
         spawnTimer: 0.45,
         stunTimer: 0,
         grazeCd: 0,
@@ -3729,25 +3735,82 @@
         e.x += e.vx * dt;
         e.y += e.vy * dt;
       } else if (e.kind === "lancer") {
-        if (e.phase === "aim") {
-          const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
-          let diffA = targetAngle - e.angle;
-          while (diffA > Math.PI) diffA -= Math.PI * 2;
-          while (diffA < -Math.PI) diffA += Math.PI * 2;
-          e.angle += diffA * Math.min(1, dt * 8);
-          e.phaseTimer -= dt;
-          if (e.phaseTimer <= 0) {
-            e.phase = "charge";
-            e.vx = Math.cos(e.angle) * e.chargeSpeed;
-            e.vy = Math.sin(e.angle) * e.chargeSpeed;
-            spawnSparks(e.x, e.y, palette.lancer, 6);
-          }
-        } else {
+        if (e.phase === "cruise") {
+          // Fly around independently along a gentle wandering trajectory (never chasing or evading!)
+          e.cruiseAngle += (e.wanderTurn || 0.5) * dt;
+          const desiredVx = Math.cos(e.cruiseAngle) * e.moveSpeed;
+          const desiredVy = Math.sin(e.cruiseAngle) * e.moveSpeed;
+          e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
+          e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
           e.x += e.vx * dt;
           e.y += e.vy * dt;
-          if (e.x < -80 || e.x > width + 80 || e.y < -80 || e.y > height + 80) {
-            enemies.splice(idx, 1);
-            continue;
+
+          const pad = 34;
+          if (e.x < pad && e.vx < 0) {
+            e.x = pad;
+            e.vx = Math.abs(e.vx);
+            e.cruiseAngle = Math.atan2(e.vy, e.vx);
+          } else if (e.x > width - pad && e.vx > 0) {
+            e.x = width - pad;
+            e.vx = -Math.abs(e.vx);
+            e.cruiseAngle = Math.atan2(e.vy, e.vx);
+          }
+          if (e.y < pad && e.vy < 0) {
+            e.y = pad;
+            e.vy = Math.abs(e.vy);
+            e.cruiseAngle = Math.atan2(e.vy, e.vx);
+          } else if (e.y > height - pad && e.vy > 0) {
+            e.y = height - pad;
+            e.vy = -Math.abs(e.vy);
+            e.cruiseAngle = Math.atan2(e.vy, e.vx);
+          }
+
+          const moveAng = Math.atan2(e.vy, e.vx);
+          let diffM = moveAng - e.angle;
+          while (diffM > Math.PI) diffM -= Math.PI * 2;
+          while (diffM < -Math.PI) diffM += Math.PI * 2;
+          e.angle += diffM * Math.min(1, dt * 8);
+
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            e.phase = "aim";
+            e.phaseTimer = e.aimDuration;
+          }
+        } else {
+          // Pause in place to aim at the player and fire a glowing amber dart!
+          e.vx *= Math.pow(0.015, dt);
+          e.vy *= Math.pow(0.015, dt);
+          e.x = clamp(e.x + e.vx * dt, 30, width - 30);
+          e.y = clamp(e.y + e.vy * dt, 30, height - 30);
+
+          if (e.phaseTimer > 0.16) {
+            const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
+            let diffA = targetAngle - e.angle;
+            while (diffA > Math.PI) diffA -= Math.PI * 2;
+            while (diffA < -Math.PI) diffA += Math.PI * 2;
+            e.angle += diffA * Math.min(1, dt * 9);
+          }
+
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            const fx = Math.cos(e.angle);
+            const fy = Math.sin(e.angle);
+            bossBullets.push({
+              x: e.x + fx * (e.radius + 6),
+              y: e.y + fy * (e.radius + 6),
+              vx: fx * e.shotSpeed,
+              vy: fy * e.shotSpeed,
+              radius: 6,
+              grazed: false,
+              color: palette.lancer,
+              isDart: true
+            });
+            addRing(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 24, 1.5);
+            spawnSparks(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 5);
+            e.cruiseAngle = Math.random() * Math.PI * 2;
+            e.wanderTurn = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.45);
+            e.phase = "cruise";
+            e.phaseTimer = e.cruiseDuration + Math.random() * 0.55;
           }
         }
       } else if (e.kind === "splitter") {
@@ -5265,17 +5328,23 @@
       }
 
       if (e.kind === "lancer" && e.phase === "aim" && e.stunTimer <= 0) {
+        const charge = clamp(1 - e.phaseTimer / Math.max(0.01, e.aimDuration || 0.8), 0, 1);
         ctx.save();
         ctx.rotate(e.angle);
         ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.42;
-        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.28 + charge * 0.45;
+        ctx.lineWidth = 1.2 + charge * 1.1;
         ctx.setLineDash([6, 7]);
         ctx.beginPath();
-        ctx.moveTo(e.radius + 4, 0);
-        ctx.lineTo(Math.max(width, height), 0);
+        ctx.moveTo(e.radius + 6, 0);
+        ctx.lineTo(Math.min(480, Math.max(width, height) * 0.58), 0);
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.fillStyle = palette.playerCore;
+        ctx.globalAlpha = 0.45 + charge * 0.55;
+        ctx.beginPath();
+        ctx.arc(e.radius * 1.4, 0, 1.8 + charge * 3.0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
 
