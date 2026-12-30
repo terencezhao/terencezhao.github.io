@@ -7,9 +7,17 @@
   "use strict";
 
   const GAME_VERSION = "v1.4.0";
-  document.querySelectorAll("[data-version]").forEach((el) => {
-    el.textContent = GAME_VERSION;
-  });
+  const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
+    window.location.hostname
+  );
+  let debugInvuln = false;
+
+  if (IS_LOCALHOST) {
+    document.querySelectorAll("[data-version]").forEach((el) => {
+      el.textContent = `${GAME_VERSION} · local`;
+      el.hidden = false;
+    });
+  }
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -26,6 +34,7 @@
   const comboMultEl = document.getElementById("comboMult");
   const comboLabelEl = document.getElementById("comboLabel");
   const comboBarEl = document.getElementById("comboBar");
+  const invulnBtn = document.getElementById("invulnBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const themeBtn = document.getElementById("themeBtn");
   const themeIconDark = document.getElementById("themeIconDark");
@@ -557,6 +566,17 @@
     soundOffIcon.hidden = !audio.muted;
   }
   syncMuteUI();
+
+  function syncInvulnUI() {
+    if (!invulnBtn) return;
+    invulnBtn.hidden = !IS_LOCALHOST;
+    invulnBtn.classList.toggle("active", debugInvuln);
+    invulnBtn.setAttribute("aria-pressed", debugInvuln ? "true" : "false");
+    invulnBtn.title = debugInvuln
+      ? "Invulnerable: ON (I) — localhost only"
+      : "Invulnerable: OFF (I) — localhost only";
+  }
+  syncInvulnUI();
 
   function formatNumber(n) {
     return Math.floor(n).toLocaleString("en-US");
@@ -1393,7 +1413,7 @@
   // ---------- Damage, Shatter & Boss Combat ----------
   function damagePlayer(sourceX, sourceY) {
     if (gameState !== STATE.PLAYING) return;
-    if (player.invulnTimer > 0 || player.dashActive) return;
+    if (debugInvuln || player.invulnTimer > 0 || player.dashActive) return;
 
     player.shields -= 1;
     syncShieldUI();
@@ -3808,6 +3828,21 @@
       ctx.restore();
     }
 
+    // Subtle golden dashed aura when localhost invulnerability is active
+    if (debugInvuln) {
+      ctx.save();
+      ctx.rotate(-elapsed * 1.6);
+      ctx.strokeStyle = palette.mote;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     // Outer geometric prism
     ctx.rotate(player.dashActive ? player.angle : player.spin * 0.6);
     if (player.dashActive) {
@@ -4170,6 +4205,18 @@
       syncMuteUI();
     } else if (e.code === "KeyT") {
       applyTheme(currentTheme === "dark" ? "light" : "dark");
+    } else if (IS_LOCALHOST && e.code === "KeyI") {
+      debugInvuln = !debugInvuln;
+      syncInvulnUI();
+      if (gameState === STATE.PLAYING) {
+        addFloater(
+          player.x,
+          player.y - 26,
+          debugInvuln ? "INVULN ON" : "INVULN OFF",
+          palette.mote,
+          0.95
+        );
+      }
     }
   });
 
@@ -4191,6 +4238,24 @@
   startOverlay.addEventListener("click", (e) => {
     if (e.target === startOverlay) startGame();
   });
+
+  if (invulnBtn) {
+    invulnBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!IS_LOCALHOST) return;
+      debugInvuln = !debugInvuln;
+      syncInvulnUI();
+      if (gameState === STATE.PLAYING) {
+        addFloater(
+          player.x,
+          player.y - 26,
+          debugInvuln ? "INVULN ON" : "INVULN OFF",
+          palette.mote,
+          0.95
+        );
+      }
+    });
+  }
 
   pauseBtn.addEventListener("click", () => {
     if (gameState === STATE.PLAYING) pauseGame();

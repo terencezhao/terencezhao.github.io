@@ -375,6 +375,13 @@ body {
   display: none;
 }
 
+.icon-btn.dev-btn.active {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--surface-strong);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.3);
+}
+
 /* ---------- Overlays & Cards ---------- */
 .overlay {
   position: absolute;

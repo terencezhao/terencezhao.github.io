@@ -81,6 +81,11 @@
       </div>
 
       <div class="hud-right">
+        <button id="invulnBtn" class="icon-btn dev-btn" type="button" title="Toggle Invulnerability (I) — localhost only" aria-label="Toggle invulnerability" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z" />
+          </svg>
+        </button>
         <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause game" hidden>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="8" y1="5" x2="8" y2="19" />
@@ -128,7 +133,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version>v1.4.0</span>
+        <span class="version-tag" data-version hidden>v1.4.0</span>
       </div>
     </section>
 
@@ -142,7 +147,7 @@
           <button id="restartFromPauseBtn" class="btn ghost" type="button">RESTART RUN</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version>v1.4.0</span>
+        <span class="version-tag" data-version hidden>v1.4.0</span>
       </div>
     </section>
 
