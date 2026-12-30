@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.46";
+  const GAME_VERSION = "v1.5.47";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1525,6 +1525,37 @@
         life: 11.5,
         mineCd: 1.15
       });
+    } else if (kind === "striker") {
+      const a = Math.random() * Math.PI * 2;
+      enemies.push({
+        id: nextEnemyId++,
+        kind: "striker",
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(a) * 65,
+        vy: Math.sin(a) * 65,
+        angle: Math.atan2(player.y - pos.y, player.x - pos.x),
+        radius: 14 * sizeBoost,
+        phase: "wait",
+        phaseTimer: 0.75 + Math.random() * 0.45,
+        chargeDuration: Math.max(1.22, 1.55 - diff * 0.3),
+        waitDuration: Math.max(1.3, 1.9 - diff * 0.45),
+        zipStartX: pos.x,
+        zipStartY: pos.y,
+        zipEndX: pos.x,
+        zipEndY: pos.y,
+        zipDuration: 0.28,
+        sparkTick: 0,
+        spawnTimer: 0.5,
+        stunTimer: 0,
+        grazeCd: 0,
+        shields: armor.shields,
+        maxShields: armor.shields,
+        elite: armor.elite,
+        hitFlash: 0,
+        hitCd: 0,
+        points: Math.round(180 * ptsBoost)
+      });
     } else if (kind === "mini") {
       const a = Math.random() * Math.PI * 2;
       enemies.push({
@@ -1630,6 +1661,13 @@
       spawnedNow += 1;
     };
 
+    const activeStrikers = () => enemies.reduce((n, e) => n + (e.kind === "striker" ? 1 : 0), 0);
+    const maxStrikers = stage >= 10 ? 3 : 2;
+    const trySpawnStriker = () => {
+      if (activeStrikers() < maxStrikers) trySpawn("striker");
+      else trySpawn(Math.random() < 0.5 ? "seeker" : "lancer");
+    };
+
     const r = Math.random();
     if (stage === 1) {
       trySpawn("seeker");
@@ -1642,23 +1680,27 @@
       else if (r < 0.75) trySpawn("seeker");
       else trySpawn("lancer");
     } else if (stage === 4) {
-      if (r < 0.36) trySpawn("seeker");
-      else if (r < 0.7) trySpawn("lancer");
+      if (r < 0.34) trySpawnStriker();
+      else if (r < 0.6) trySpawn("seeker");
+      else if (r < 0.82) trySpawn("lancer");
       else trySpawn("splitter");
     } else if (stage === 5) {
-      if (r < 0.42) trySpawn("seeker");
-      else if (r < 0.72) trySpawn("lancer");
-      else trySpawn("splitter");
+      if (r < 0.34) trySpawn("seeker");
+      else if (r < 0.62) trySpawn("lancer");
+      else if (r < 0.82) trySpawn("splitter");
+      else trySpawnStriker();
     } else {
       const bonusSpawn = stage >= 14 && Math.random() < Math.min(0.42, (stage - 13) * 0.04);
-      if (r < 0.35) {
+      if (r < 0.3) {
         trySpawn("seeker");
         if (Math.random() < 0.6) trySpawn("seeker");
-      } else if (r < 0.68) {
+      } else if (r < 0.58) {
         trySpawn("lancer");
         if (diff > 0.35 && Math.random() < 0.45) trySpawn("lancer");
-      } else if (r < 0.9) {
+      } else if (r < 0.78) {
         trySpawn("splitter");
+      } else if (r < 0.93) {
+        trySpawnStriker();
       } else {
         trySpawn("seeker");
         trySpawn("lancer");
@@ -2204,7 +2246,9 @@
             ? palette.splitter
             : e.kind === "sentinel"
               ? palette.sentinel
-              : palette.mini;
+              : e.kind === "striker"
+                ? palette.tether
+                : palette.mini;
 
     spawnShatterParticles(e.x, e.y, color, e.kind === "splitter" ? 20 : 13, 310);
     addRing(
@@ -2268,7 +2312,7 @@
       addFloater(e.x, e.y - 30, "EMP PULSE!", palette.sentinel, 1.2);
       spawnMotes(e.x, e.y, 4);
     } else {
-      spawnMotes(e.x, e.y, e.kind === "mini" ? 1 : 2);
+      spawnMotes(e.x, e.y, e.kind === "mini" ? 1 : e.kind === "striker" ? 3 : 2);
     }
 
     // Stage progress (Splitters' spawned minions do NOT count toward stage kill quota,
@@ -2407,8 +2451,8 @@
         spawnEnemy("splitter");
         spawnEnemy("seeker");
       } else if (stage === 4) {
+        spawnEnemy("striker");
         spawnEnemy("seeker");
-        spawnEnemy("lancer");
       } else if (stage === 5) {
         spawnEnemy("seeker", null, 1);
         spawnEnemy("seeker", null, 1);
@@ -3233,13 +3277,6 @@
             ? 1.55
             : Math.max(0.55, 1.7 - (stage - 1) * 0.12);
       }
-      if (stage >= 4 && stageKills < stageQuota) {
-        beamTimer -= dt;
-        if (beamTimer <= 0) {
-          spawnBeam();
-          beamTimer = Math.max(4.4, 9.5 - (stage - 4) * 0.55);
-        }
-      }
       if (stage >= 3) {
         sentinelTimer -= dt;
         if (sentinelTimer <= 0) {
@@ -3908,6 +3945,109 @@
         if (e.life <= 0) {
           enemies.splice(idx, 1);
           continue;
+        }
+      } else if (e.kind === "striker") {
+        // Coral-Red Striker: stays within frame, pauses to charge a laser line, zooms across leaving an armed laser beam, and repeats!
+        const pad = 36;
+        if (e.phase === "wait") {
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (e.x < pad && e.vx < 0) { e.x = pad; e.vx = Math.abs(e.vx); }
+          else if (e.x > width - pad && e.vx > 0) { e.x = width - pad; e.vx = -Math.abs(e.vx); }
+          if (e.y < pad && e.vy < 0) { e.y = pad; e.vy = Math.abs(e.vy); }
+          else if (e.y > height - pad && e.vy > 0) { e.y = height - pad; e.vy = -Math.abs(e.vy); }
+
+          const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
+          let diffA = targetAngle - e.angle;
+          while (diffA > Math.PI) diffA -= Math.PI * 2;
+          while (diffA < -Math.PI) diffA += Math.PI * 2;
+          e.angle += diffA * Math.min(1, dt * 6);
+
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            e.phase = "charge";
+            e.phaseTimer = e.chargeDuration;
+            e.vx = 0;
+            e.vy = 0;
+            audio.playBeamWarn();
+          }
+        } else if (e.phase === "charge") {
+          e.vx *= Math.pow(0.01, dt);
+          e.vy *= Math.pow(0.01, dt);
+          // Track player during early charge, lock aim in final 0.42s for fair dodging!
+          if (e.phaseTimer > 0.42) {
+            const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
+            let diffA = targetAngle - e.angle;
+            while (diffA > Math.PI) diffA -= Math.PI * 2;
+            while (diffA < -Math.PI) diffA += Math.PI * 2;
+            e.angle += diffA * Math.min(1, dt * 7);
+          }
+          const dx = Math.cos(e.angle);
+          const dy = Math.sin(e.angle);
+          const maxZip = Math.min(680, Math.max(width, height) * 0.72);
+          const endPt = clipRayToArena(e.x, e.y, dx, dy, maxZip, pad);
+          e.zipStartX = e.x;
+          e.zipStartY = e.y;
+          e.zipEndX = endPt.x;
+          e.zipEndY = endPt.y;
+
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            const dist = Math.hypot(e.zipEndX - e.zipStartX, e.zipEndY - e.zipStartY);
+            const zipDur = clamp(dist / 1950, 0.14, 0.3);
+            e.phase = "zip";
+            e.zipDuration = zipDur;
+            e.phaseTimer = zipDur;
+            e.sparkTick = 0;
+            audio.playLaserFire();
+            addShake(4);
+            // Spawn the armed blazing red laser wake behind the Striker's zoom!
+            beams.push({
+              x1: e.zipStartX,
+              y1: e.zipStartY,
+              x2: e.zipEndX,
+              y2: e.zipEndY,
+              angle: e.angle,
+              state: "fire",
+              timer: zipDur + 0.3,
+              warnDuration: 0,
+              fireDuration: zipDur + 0.3,
+              zipDuration: zipDur,
+              fadeDuration: 0.28,
+              zipProgress: 0,
+              sparkTick: 0,
+              noShipDraw: true,
+              phased: false,
+              grazed: false
+            });
+          }
+        } else {
+          // Zooming across the arena inside frame!
+          e.phaseTimer -= dt;
+          const p = clamp(1 - e.phaseTimer / Math.max(0.01, e.zipDuration), 0, 1);
+          const nx = e.zipStartX + (e.zipEndX - e.zipStartX) * p;
+          const ny = e.zipStartY + (e.zipEndY - e.zipStartY) * p;
+          e.vx = (nx - e.x) / Math.max(dt, 0.001);
+          e.vy = (ny - e.y) / Math.max(dt, 0.001);
+          e.x = nx;
+          e.y = ny;
+
+          e.sparkTick -= dt;
+          if (e.sparkTick <= 0) {
+            e.sparkTick = 0.025;
+            spawnSparks(e.x, e.y, palette.beamHot, 2);
+          }
+
+          if (e.phaseTimer <= 0) {
+            e.x = clamp(e.zipEndX, pad, width - pad);
+            e.y = clamp(e.zipEndY, pad, height - pad);
+            const driftA = Math.random() * Math.PI * 2;
+            e.vx = Math.cos(driftA) * 68;
+            e.vy = Math.sin(driftA) * 68;
+            e.phase = "wait";
+            e.phaseTimer = e.waitDuration + Math.random() * 0.55;
+            addRing(e.x, e.y, palette.beamHot, 36, 1.8);
+          }
         }
       } else if (e.kind === "mini") {
         const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
@@ -5277,8 +5417,8 @@
         ctx.stroke();
         ctx.restore();
 
-        // Zooming Red Striker Ship painting the laser wake across the screen!
-        if (!isFading && p < 1) {
+        // Zooming Red Striker Ship painting the laser wake across the screen (Boss sweeps)
+        if (!isFading && !b.noShipDraw && p < 1) {
           for (let g = 2; g >= 1; g--) {
             const gp = Math.max(0, p - g * 0.045);
             const gx = b.x1 + (b.x2 - b.x1) * gp;
@@ -5305,7 +5445,9 @@
                 ? palette.splitter
                 : e.kind === "sentinel"
                   ? palette.sentinel
-                  : palette.mini;
+                  : e.kind === "striker"
+                    ? palette.tether
+                    : palette.mini;
 
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -5330,7 +5472,59 @@
       if (e.kind === "lancer" && e.phase === "aim" && e.stunTimer <= 0) {
         const charge = clamp(1 - e.phaseTimer / Math.max(0.01, e.aimDuration || 0.8), 0, 1);
         ctx.save();
+        if (e.kind === "striker" && e.phase === "charge" && e.stunTimer <= 0) {
+        const progress = clamp(1 - e.phaseTimer / Math.max(0.01, e.chargeDuration || 1.4), 0, 1);
+        const blink = progress > 0.7 ? 0.6 + 0.4 * Math.sin(elapsed * 38) : 1;
+        const dxL = e.zipEndX - e.x;
+        const dyL = e.zipEndY - e.y;
+        const lenL = Math.hypot(dxL, dyL) || 1;
+        const nxL = -dyL / lenL;
+        const nyL = dxL / lenL;
+        const spread = (1 - progress) * 24;
+
+        ctx.save();
+        // Soft red danger lane inside frame
+        ctx.strokeStyle = palette.beamHot;
+        ctx.globalAlpha = (0.06 + progress * 0.14) * blink;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dxL, dyL);
+        ctx.stroke();
+
+        // Dotted laser aim line
+        ctx.strokeStyle = progress > 0.72 ? palette.beamHot : palette.beamWarn;
+        ctx.globalAlpha = (0.55 + progress * 0.45) * blink;
+        ctx.lineWidth = 1.6 + progress * 2.0;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dxL, dyL);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Converging guide rails
+        ctx.globalAlpha = (0.28 + progress * 0.5) * blink;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(nxL * spread, nyL * spread);
+        ctx.lineTo(dxL + nxL * spread, dyL + nyL * spread);
+        ctx.moveTo(-nxL * spread, -nyL * spread);
+        ctx.lineTo(dxL - nxL * spread, dyL - nyL * spread);
+        ctx.stroke();
+
+        // In-frame landing reticle diamond
+        ctx.translate(dxL, dyL);
         ctx.rotate(e.angle);
+        ctx.strokeStyle = palette.beamHot;
+        ctx.globalAlpha = (0.65 + progress * 0.35) * blink;
+        ctx.lineWidth = 1.6;
+        drawPolygonPath(4, 7 + progress * 3);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.rotate(e.angle);
         ctx.strokeStyle = color;
         ctx.globalAlpha = 0.28 + charge * 0.45;
         ctx.lineWidth = 1.2 + charge * 1.1;
@@ -5371,6 +5565,58 @@
         ctx.lineWidth = 2.1;
         ctx.beginPath();
         ctx.arc(0, 0, e.radius + progress * (pr - e.radius), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (e.kind === "striker" && e.phase === "charge" && e.stunTimer <= 0) {
+        const progress = clamp(1 - e.phaseTimer / Math.max(0.01, e.chargeDuration || 1.4), 0, 1);
+        const blink = progress > 0.7 ? 0.6 + 0.4 * Math.sin(elapsed * 38) : 1;
+        const dxL = e.zipEndX - e.x;
+        const dyL = e.zipEndY - e.y;
+        const lenL = Math.hypot(dxL, dyL) || 1;
+        const nxL = -dyL / lenL;
+        const nyL = dxL / lenL;
+        const spread = (1 - progress) * 24;
+
+        ctx.save();
+        // Soft red danger lane inside frame
+        ctx.strokeStyle = palette.beamHot;
+        ctx.globalAlpha = (0.06 + progress * 0.14) * blink;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dxL, dyL);
+        ctx.stroke();
+
+        // Dotted laser aim line
+        ctx.strokeStyle = progress > 0.72 ? palette.beamHot : palette.beamWarn;
+        ctx.globalAlpha = (0.55 + progress * 0.45) * blink;
+        ctx.lineWidth = 1.6 + progress * 2.0;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dxL, dyL);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Converging guide rails
+        ctx.globalAlpha = (0.28 + progress * 0.5) * blink;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(nxL * spread, nyL * spread);
+        ctx.lineTo(dxL + nxL * spread, dyL + nyL * spread);
+        ctx.moveTo(-nxL * spread, -nyL * spread);
+        ctx.lineTo(dxL - nxL * spread, dyL - nyL * spread);
+        ctx.stroke();
+
+        // In-frame landing reticle diamond
+        ctx.translate(dxL, dyL);
+        ctx.rotate(e.angle);
+        ctx.strokeStyle = palette.beamHot;
+        ctx.globalAlpha = (0.65 + progress * 0.35) * blink;
+        ctx.lineWidth = 1.6;
+        drawPolygonPath(4, 7 + progress * 3);
         ctx.stroke();
         ctx.restore();
       }
@@ -5421,6 +5667,22 @@
         ctx.beginPath();
         ctx.arc(0, 0, e.radius * 0.48, 0, Math.PI * 2);
         ctx.fillStyle = color;
+        ctx.fill();
+      } else if (e.kind === "striker") {
+        // Coral-Red Razor Twin-Kite (exact mirror of playable STRIKER!)
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = e.phase === "zip" ? 18 : 10;
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 1.45, 0);
+        ctx.lineTo(0, e.radius * 0.68);
+        ctx.lineTo(-e.radius * 1.15, 0);
+        ctx.lineTo(0, -e.radius * 0.68);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        drawPolygonPath(4, 3.8);
         ctx.fill();
       } else if (e.kind === "mini") {
         ctx.fillStyle = color;
