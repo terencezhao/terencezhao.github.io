@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.41";
+  const GAME_VERSION = "v1.5.42";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -240,12 +240,12 @@
     {
       id: "tether",
       name: "TETHER",
-      role: "Laser Trail",
+      role: "Laser Zoom",
       shields: 2,
-      actionLabel: "SURGE",
+      actionLabel: "CHARGE",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield light-cycle weaver. Passively emits a short Laser Tail — activate an invulnerable Surge burst to phase through threats and weave long traps."
+      desc: "Fragile 2-shield striker. Hold action to freeze & aim a dotted line, then release to zoom invulnerably across the arena leaving an armed Laser Beam."
     },
     {
       id: "prime",
@@ -445,7 +445,7 @@
       footer: "Plasma Perimeter"
     },
 
-    // ---- TETHER (Passive Laser Tail + Speed Surge Weaver) ----
+    // ---- TETHER (Hold-to-Charge Straight Laser Zoom) ----
     {
       id: "tether_arc",
       path: "tether",
@@ -453,42 +453,42 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Your Laser Tail crackles with wider electric arcs (+14px width) cracking 2 shields at once."
-          : "Supercharged +28px Arc Trail that slices wider swaths and shreds armored shields.",
-      footer: "Wide Electric Trail"
+          ? "Charged Laser Beams crackle with wider electric arcs (+14px width) cracking 2 shields at once."
+          : "Supercharged +28px Arc Lasers that slice wider swaths and shred armored shields.",
+      footer: "Wide Electric Beam"
     },
     {
       id: "tether_loop",
       path: "tether",
-      title: "Closed Loop",
+      title: "Crossfire Blast",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Crossing your own Laser Trail closes a loop and detonates everything trapped inside."
-          : "Closing a Laser Loop unleashes a massive blast that tears through Bosses and armored packs.",
-      footer: "Loop Detonation"
+          ? "Crossing your own active Laser Beams detonates a 135px blast right at the intersection."
+          : "Intersecting Laser Beams trigger massive 185px armor-shredding blasts that chunk Bosses.",
+      footer: "Intersection Blast"
     },
     {
       id: "tether_web",
       path: "tether",
-      title: "Persistent Ribbon",
+      title: "Persistent Beams",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Extends passive Laser Tail (0.55s), Surge ribbon endurance (3.4s), and longer Surge duration."
-          : "Extended 0.8s passive tail, 4.8s enduring Surge ribbons, and longer Surge window.",
-      footer: "Enduring Trail"
+          ? "Laser Beams stay armed longer (4.2s) with up to 5 active lines across the arena."
+          : "Laser Beams endure 5.8s with up to 7 overlapping lines forming a lethal laser grid.",
+      footer: "Enduring Grid"
     },
     {
       id: "tether_reach",
       path: "tether",
-      title: "Overdrive Surge",
+      title: "Overdrive Charge",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Faster Surge speed, shorter cooldown, and your Laser Trail erases Boss bullets."
-          : "Blistering Overdrive Surge speed, rapid cooldown, and complete Boss bullet slicing.",
-      footer: "Surge Speed & Slice"
+          ? "Faster charge speed, longer beam reach, shorter cooldown, and beams erase enemy projectiles."
+          : "Blistering charge speed, full-arena reach, rapid cooldown, and complete projectile slicing.",
+      footer: "Fast Charge & Slice"
     },
 
     // ---- UNIVERSAL DEFENSIVE WILDCARD ----
@@ -537,6 +537,12 @@
   let bastionPulseTimer = 0;
   let cannonLockTarget = null;
   let unlockToastTimer = 0;
+  let actionHeld = false;
+  let actionTouchId = null;
+  let tetherCharging = false;
+  let tetherChargeTime = 0;
+  let tetherChargeAngle = 0;
+  let tetherZip = null;
   let tetherActiveTimer = 0;
   let tetherActiveMax = 1.15;
   let tetherAfterimageTick = 0;
@@ -718,7 +724,49 @@
   }
 
   function isTetherSurging() {
-    return (coreStyle === "tether" || coreStyle === "prime") && tetherActiveTimer > 0;
+    return (coreStyle === "tether" && tetherZip !== null) || (coreStyle === "prime" && tetherActiveTimer > 0);
+  }
+
+  function getTetherChargeMax() {
+    return Math.max(0.34, 0.62 - getLv("tether_reach") * 0.14);
+  }
+
+  function getTetherChargeDistance(chargeFrac) {
+    const reachLv = getLv("tether_reach");
+    const minDist = 155;
+    const maxDist = 580 + reachLv * 115;
+    return minDist + clamp(chargeFrac, 0, 1) * (maxDist - minDist);
+  }
+
+  function clipRayToArena(x, y, dx, dy, maxDist, pad = 24) {
+    let t = maxDist;
+    if (dx < -0.0001) t = Math.min(t, (pad - x) / dx);
+    else if (dx > 0.0001) t = Math.min(t, (width - pad - x) / dx);
+    if (dy < -0.0001) t = Math.min(t, (pad - y) / dy);
+    else if (dy > 0.0001) t = Math.min(t, (height - pad - y) / dy);
+    t = Math.max(0, t);
+    return {
+      x: clamp(x + dx * t, pad, width - pad),
+      y: clamp(y + dy * t, pad, height - pad),
+      dist: t
+    };
+  }
+
+  function getSegmentIntersection(ax, ay, bx, by, cx, cy, dx, dy) {
+    const rX = bx - ax;
+    const rY = by - ay;
+    const sX = dx - cx;
+    const sY = dy - cy;
+    const denom = rX * sY - rY * sX;
+    if (Math.abs(denom) < 1e-6) return null;
+    const qpx = cx - ax;
+    const qpy = cy - ay;
+    const t = (qpx * sY - qpy * sX) / denom;
+    const u = (qpx * rY - qpy * rX) / denom;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+      return { x: ax + t * rX, y: ay + t * rY };
+    }
+    return null;
   }
 
   function getActionCooldownMax() {
@@ -726,7 +774,7 @@
     if (coreStyle === "blade") return 0.72;
     if (coreStyle === "construct") return 0.78;
     if (coreStyle === "pulse") return 0.82;
-    if (coreStyle === "tether") return Math.max(1.05, 1.65 - getLv("tether_reach") * 0.28);
+    if (coreStyle === "tether") return Math.max(0.55, 0.95 - getLv("tether_reach") * 0.2);
     if (coreStyle === "prime") return 0.64;
     return 0.76;
   }
@@ -1719,6 +1767,49 @@
     tryExecuteAction();
   }
 
+  function releaseAction() {
+    actionHeld = false;
+    actionTouchId = null;
+    if (coreStyle === "tether" && tetherCharging && gameState === STATE.PLAYING) {
+      releaseTetherZip();
+    } else {
+      tetherCharging = false;
+      tetherChargeTime = 0;
+    }
+  }
+
+  function releaseTetherZip() {
+    if (!tetherCharging) return;
+    const chargeFrac = clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1);
+    const angle = tetherChargeAngle;
+    tetherCharging = false;
+    tetherChargeTime = 0;
+
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const desiredDist = getTetherChargeDistance(chargeFrac);
+    const target = clipRayToArena(player.x, player.y, dx, dy, desiredDist, 24);
+    const zipDur = clamp(target.dist / 2600, 0.08, 0.22);
+
+    tetherZip = {
+      startX: player.x,
+      startY: player.y,
+      endX: target.x,
+      endY: target.y,
+      angle,
+      timer: zipDur,
+      duration: zipDur,
+      sparkTick: 0
+    };
+
+    player.angle = angle;
+    audio.playLaserFire();
+    addShake(3.5 + chargeFrac * 2.5);
+    addRing(player.x, player.y, palette.tether, 44 + chargeFrac * 24, 2.2);
+    addRipple(player.x, player.y, palette.tether, 150, 9);
+    spawnSparks(player.x, player.y, palette.tether, 9);
+  }
+
   function executePulseNova(x, y, radius, isEcho = false, cascadeDepth = 0) {
     const volleyLv = getLv("pulse_pull");
     const cascadeLv = getLv("pulse_shards");
@@ -1806,7 +1897,7 @@
     if (
       player.dashActive ||
       player.dashCooldown > 0 ||
-      (coreStyle === "tether" && tetherActiveTimer > 0)
+      (coreStyle === "tether" && (tetherCharging || tetherZip !== null))
     ) {
       return;
     }
@@ -1881,17 +1972,19 @@
       return;
     }
 
-    // 4. TETHER: Activates an invulnerable Speed Surge — phases through threats & supercharges your Laser Tail into long enduring traps!
+    // 4. TETHER: Hold to freeze & charge dotted laser aim line; release to zoom across leaving an armed Laser Beam!
     if (coreStyle === "tether") {
-      const webLv = getLv("tether_web");
-      tetherActiveMax = 1.05 + webLv * 0.35;
-      tetherActiveTimer = tetherActiveMax;
-      tetherAfterimageTick = 0;
-      player.dashCooldownMax = getActionCooldownMax();
-      audio.playPhase();
-      addRing(player.x, player.y, palette.tether, 58, 2.4);
-      addRipple(player.x, player.y, palette.tether, 175, 10);
-      spawnSparks(player.x, player.y, palette.tether, 9);
+      tetherCharging = true;
+      tetherChargeTime = 0;
+      tetherChargeAngle = aimAngle;
+      player.angle = aimAngle;
+      player.vx = 0;
+      player.vy = 0;
+      audio.playBeamWarn();
+      addRing(player.x, player.y, palette.tether, 36, 1.8);
+      if (!actionHeld) {
+        releaseTetherZip();
+      }
       return;
     }
 
@@ -2264,6 +2357,9 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
+    tetherCharging = false;
+    tetherChargeTime = 0;
+    tetherZip = null;
     tetherActiveTimer = 0;
     tetherAfterimageTick = 0;
     tetherBossHitCd = 0;
@@ -2346,6 +2442,11 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
+    actionHeld = false;
+    actionTouchId = null;
+    tetherCharging = false;
+    tetherChargeTime = 0;
+    tetherZip = null;
     tetherActiveTimer = 0;
     tetherBossHitCd = 0;
     tetherLoopCd = 0;
@@ -2548,6 +2649,11 @@
     bladeSurgeTimer = 0;
     bastionPulseTimer = 0;
     cannonLockTarget = null;
+    actionHeld = false;
+    actionTouchId = null;
+    tetherCharging = false;
+    tetherChargeTime = 0;
+    tetherZip = null;
     tetherActiveTimer = 0;
     tetherAfterimageTick = 0;
     tetherBossHitCd = 0;
@@ -2617,6 +2723,10 @@
   function pauseGame() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.PAUSED;
+    actionHeld = false;
+    actionTouchId = null;
+    tetherCharging = false;
+    tetherChargeTime = 0;
     resetJoystick();
     pauseOverlay.classList.add("active");
     mobileDashBtn.hidden = true;
@@ -2854,19 +2964,30 @@
     if (dashBufferTimer > 0) {
       dashBufferTimer -= dt;
       tryExecuteAction();
+    } else if (
+      actionHeld &&
+      coreStyle === "tether" &&
+      !tetherCharging &&
+      !tetherZip &&
+      player.dashCooldown <= 0
+    ) {
+      tryExecuteAction();
     }
 
-    // Mobile action button cooldown / active trail ring
+    // Mobile action button cooldown / charge progress ring
     if (isTouchDevice) {
-      const isWeaving = coreStyle === "tether" && tetherActiveTimer > 0;
-      const onCooldown = player.dashCooldown > 0 && !player.dashActive && !isWeaving;
+      const isChargingTether = coreStyle === "tether" && tetherCharging;
+      const isZippingTether = coreStyle === "tether" && tetherZip !== null;
+      const onCooldown = player.dashCooldown > 0 && !player.dashActive && !isChargingTether && !isZippingTether;
       mobileDashBtn.classList.toggle("cooldown", onCooldown);
       if (mobileDashRing) {
-        const progress = isWeaving
-          ? clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1)
-          : onCooldown
-            ? clamp(1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax), 0, 1)
-            : 1;
+        const progress = isChargingTether
+          ? clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1)
+          : isZippingTether
+            ? 1
+            : onCooldown
+              ? clamp(1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax), 0, 1)
+              : 1;
         mobileDashRing.style.strokeDashoffset = String(
           DASH_RING_CIRCUMFERENCE * (1 - progress)
         );
@@ -2874,7 +2995,58 @@
     }
 
     // Movement
-    if (player.dashActive) {
+    if (coreStyle === "tether" && tetherZip) {
+      // Blazing straight-line Laser Zoom!
+      tetherZip.timer -= dt;
+      const frac = clamp(1 - tetherZip.timer / Math.max(0.01, tetherZip.duration), 0, 1);
+      const nx = tetherZip.startX + (tetherZip.endX - tetherZip.startX) * frac;
+      const ny = tetherZip.startY + (tetherZip.endY - tetherZip.startY) * frac;
+      player.vx = (nx - player.x) / Math.max(dt, 0.001);
+      player.vy = (ny - player.y) / Math.max(dt, 0.001);
+      player.x = nx;
+      player.y = ny;
+      player.angle = tetherZip.angle;
+
+      player.afterimages.push({
+        x: player.x,
+        y: player.y,
+        angle: player.angle,
+        life: 0.2,
+        maxLife: 0.2
+      });
+      tetherZip.sparkTick -= dt;
+      if (tetherZip.sparkTick <= 0) {
+        tetherZip.sparkTick = 0.022;
+        spawnSparks(player.x, player.y, palette.tether, 2);
+      }
+
+      if (tetherZip.timer <= 0) {
+        const finished = tetherZip;
+        tetherZip = null;
+        player.x = finished.endX;
+        player.y = finished.endY;
+        player.vx *= 0.16;
+        player.vy *= 0.16;
+        player.invulnTimer = Math.max(player.invulnTimer, 0.14);
+        player.dashCooldownMax = getActionCooldownMax();
+        player.dashCooldown = player.dashCooldownMax;
+        addRing(player.x, player.y, palette.tether, 48, 2.2);
+        commitTetherBeam(finished.startX, finished.startY, finished.endX, finished.endY);
+        if (gameState !== STATE.PLAYING) return;
+      }
+    } else if (coreStyle === "tether" && tetherCharging) {
+      // Frozen in place while charging — cursor / WASD / thumbstick aims the dotted line 360°!
+      player.vx = 0;
+      player.vy = 0;
+      const chargeMax = getTetherChargeMax();
+      tetherChargeTime = Math.min(chargeMax, tetherChargeTime + dt);
+      const aim = getAimDirection();
+      tetherChargeAngle = Math.atan2(aim.dy, aim.dx);
+      player.angle = tetherChargeAngle;
+      if (!actionHeld) {
+        releaseTetherZip();
+      }
+    } else if (player.dashActive) {
       player.dashTimer -= dt;
       player.vx = player.dashDirX * player.dashSpeed;
       player.vy = player.dashDirY * player.dashSpeed;
@@ -3175,13 +3347,58 @@
     }
   }
 
+  function commitTetherBeam(x1, y1, x2, y2) {
+    const arcLv = getLv("tether_arc");
+    const webLv = getLv("tether_web");
+    const loopLv = getLv("tether_loop");
+    const sliceWidth = 11 + arcLv * 14;
+    const wireDmg = 1 + arcLv;
+    const wireDuration = webLv === 0 ? 2.6 : webLv === 1 ? 4.2 : 5.8;
+    const maxBeams = webLv === 0 ? 3 : webLv === 1 ? 5 : 7;
+
+    const seg = {
+      x1,
+      y1,
+      x2,
+      y2,
+      width: sliceWidth,
+      damage: wireDmg,
+      surged: true,
+      isBeam: true,
+      armTimer: 0.14,
+      timer: wireDuration,
+      maxTimer: wireDuration,
+      ribbonId: ++tetherRibbonId,
+      seq: 0
+    };
+
+    // Crossfire Blast: intersecting your own active Laser Beams detonates at the crossing!
+    if (loopLv > 0 && tetherLoopCd <= 0) {
+      for (let k = tethers.length - 1; k >= 0; k--) {
+        const prev = tethers[k];
+        const hit = getSegmentIntersection(x1, y1, x2, y2, prev.x1, prev.y1, prev.x2, prev.y2);
+        if (hit) {
+          const blastR = loopLv >= 2 ? 185 : 135;
+          tetherLoopCd = 0.45;
+          audio.playEmp();
+          blastArea(hit.x, hit.y, blastR, palette.tether, "CROSSFIRE!", 2 + loopLv);
+          if (gameState !== STATE.PLAYING) return;
+          break;
+        }
+      }
+    }
+
+    while (tethers.length >= maxBeams) tethers.shift();
+    tethers.push(seg);
+  }
+
   function updateTethers(dt) {
     if (tetherBossHitCd > 0) tetherBossHitCd = Math.max(0, tetherBossHitCd - dt);
     if (tetherLoopCd > 0) tetherLoopCd = Math.max(0, tetherLoopCd - dt);
 
-    // Passive short laser tail (Tether always) + supercharged Surge ribbon (Tether Surge / Prime Tether)
+    // Prime Surge ribbon extrusion (Tether uses straight charged Laser Zoom beams instead)
     const isSurged = tetherActiveTimer > 0;
-    const emitsTrail = coreStyle === "tether" || isSurged;
+    const emitsTrail = isSurged;
 
     if (emitsTrail) {
       const dist = Math.hypot(player.x - tetherLastX, player.y - tetherLastY);
@@ -4622,9 +4839,90 @@
       ctx.restore();
     }
 
-    // Live connector from last ribbon node directly to ship tail
+    // Tether Hold-to-Charge Dotted Aim Line & Target Reticle
+    if (coreStyle === "tether" && tetherCharging && gameState === STATE.PLAYING) {
+      const chargeFrac = clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1);
+      const dx = Math.cos(tetherChargeAngle);
+      const dy = Math.sin(tetherChargeAngle);
+      const desiredDist = getTetherChargeDistance(chargeFrac);
+      const aimEnd = clipRayToArena(player.x, player.y, dx, dy, desiredDist, 24);
+
+      ctx.save();
+      // Soft charging danger lane
+      ctx.strokeStyle = palette.tether;
+      ctx.globalAlpha = 0.08 + chargeFrac * 0.14;
+      ctx.lineWidth = 10 + chargeFrac * 6;
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y);
+      ctx.lineTo(aimEnd.x, aimEnd.y);
+      ctx.stroke();
+
+      // Dotted aim line indicator growing with charge
+      ctx.strokeStyle = palette.tether;
+      ctx.globalAlpha = 0.65 + chargeFrac * 0.35;
+      ctx.lineWidth = 2 + chargeFrac * 1.4;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y);
+      ctx.lineTo(aimEnd.x, aimEnd.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Converging guide rails (mirroring Red Striker telegraph!)
+      const nx = -dy;
+      const ny = dx;
+      const spread = (1 - chargeFrac) * 18;
+      ctx.globalAlpha = 0.25 + chargeFrac * 0.4;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(player.x + nx * spread, player.y + ny * spread);
+      ctx.lineTo(aimEnd.x + nx * spread, aimEnd.y + ny * spread);
+      ctx.moveTo(player.x - nx * spread, player.y - ny * spread);
+      ctx.lineTo(aimEnd.x - nx * spread, aimEnd.y - ny * spread);
+      ctx.stroke();
+
+      // Landing endpoint reticle diamond
+      ctx.translate(aimEnd.x, aimEnd.y);
+      ctx.rotate(tetherChargeAngle);
+      ctx.strokeStyle = chargeFrac >= 0.99 ? palette.playerCore : palette.tether;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 1.8;
+      drawPolygonPath(4, 7 + chargeFrac * 3.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Live laser beam painting behind Tether while mid-zoom!
+    if (coreStyle === "tether" && tetherZip && gameState === STATE.PLAYING) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = palette.tether;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 15;
+      ctx.beginPath();
+      ctx.moveTo(tetherZip.startX, tetherZip.startY);
+      ctx.lineTo(player.x, player.y);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.98;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(tetherZip.startX, tetherZip.startY);
+      ctx.lineTo(player.x, player.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = palette.playerCore;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tetherZip.startX, tetherZip.startY);
+      ctx.lineTo(player.x, player.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Live connector from last ribbon node directly to ship tail (Prime Surge)
     if (
-      (coreStyle === "tether" || tetherActiveTimer > 0) &&
+      tetherActiveTimer > 0 &&
       gameState === STATE.PLAYING &&
       Math.hypot(player.x - tetherLastX, player.y - tetherLastY) < 90
     ) {
@@ -5182,10 +5480,29 @@
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Diegetic Action Active / Cooldown / Ready Ring
+    // Diegetic Action Active / Charge / Cooldown / Ready Ring
     const ringR = player.radius + 11;
-    if (isTetherSurging()) {
-      const remain = clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1);
+    if (coreStyle === "tether" && tetherCharging) {
+      const chargeFrac = clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1);
+      ctx.strokeStyle = styleColor;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = chargeFrac >= 0.99 ? palette.playerCore : styleColor;
+      ctx.globalAlpha = 0.96;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + chargeFrac * Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (isTetherSurging()) {
+      const remain =
+        coreStyle === "tether" && tetherZip
+          ? clamp(tetherZip.timer / Math.max(0.01, tetherZip.duration), 0, 1)
+          : clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1);
       // Translucent phase shield aura while invulnerable during Surge
       ctx.fillStyle = styleColor;
       ctx.globalAlpha = 0.14;
@@ -5541,7 +5858,21 @@
     pointer.active = true;
     inputMode = "mouse";
     if (gameState === STATE.PLAYING) {
+      actionHeld = true;
       requestDash();
+    }
+  });
+
+  window.addEventListener("mouseup", (e) => {
+    if (e.button !== 0 || performance.now() - lastTouchTime < 600) return;
+    if (actionHeld || tetherCharging) {
+      releaseAction();
+    }
+  });
+
+  window.addEventListener("blur", () => {
+    if (actionHeld || tetherCharging) {
+      releaseAction();
     }
   });
 
@@ -5613,6 +5944,8 @@
           joystick.ny = 0;
           joystick.mag = 0;
         } else if (gameState === STATE.PLAYING) {
+          actionTouchId = touch.identifier;
+          actionHeld = true;
           requestDash();
         }
       }
@@ -5643,6 +5976,9 @@
       if (touch.identifier === joystick.touchId) {
         resetJoystick();
       }
+      if (touch.identifier === actionTouchId) {
+        releaseAction();
+      }
     }
   }
   canvas.addEventListener("touchend", releaseTouch);
@@ -5656,13 +5992,25 @@
       lastTouchTime = performance.now();
       isTouchDevice = true;
       inputMode = "touch";
+      actionHeld = true;
       requestDash();
     },
     { passive: false }
   );
+  mobileDashBtn.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    lastTouchTime = performance.now();
+    releaseAction();
+  });
+  mobileDashBtn.addEventListener("touchcancel", (e) => {
+    e.stopPropagation();
+    releaseAction();
+  });
   mobileDashBtn.addEventListener("mousedown", (e) => {
     e.stopPropagation();
     if (performance.now() - lastTouchTime < 600) return;
+    actionHeld = true;
     requestDash();
   });
 
@@ -5700,6 +6048,7 @@
       if (gameState === STATE.MENU || gameState === STATE.GAMEOVER) {
         startGame();
       } else if (gameState === STATE.PLAYING && !e.repeat) {
+        actionHeld = true;
         requestDash();
       }
     } else if (e.code === "KeyR" && (gameState === STATE.GAMEOVER || gameState === STATE.PAUSED)) {
@@ -5733,6 +6082,11 @@
 
   window.addEventListener("keyup", (e) => {
     keys.delete(e.code);
+    if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      if (actionHeld || tetherCharging) {
+        releaseAction();
+      }
+    }
   });
 
   document.addEventListener("visibilitychange", () => {
