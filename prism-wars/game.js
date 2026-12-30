@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.39";
+  const GAME_VERSION = "v1.5.40";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1111,8 +1111,7 @@
 
   // ---------- Roguelite Build Entities (Drones, Decoys, Pylons, Bolts/Missiles) ----------
   function syncDroneCount() {
-    const base = coreStyle === "prime" ? 1 : 0;
-    const desired = base + getLv("drone_swarm");
+    const desired = getLv("drone_swarm");
     while (drones.length < desired) {
       drones.push({
         angleOffset: (drones.length / Math.max(1, desired)) * Math.PI * 2,
@@ -1932,7 +1931,8 @@
       spawnDecoy(ox, oy);
 
       // Cannon: fire forward-cone locking Prism Volley
-      const target = findForwardTarget(ox, oy, dx, dy, 580, 0.5);
+      const target = findForwardTarget(ox, oy, dx, dy, 640, 0.6);
+      cannonLockTarget = target;
       const boltAngle = target
         ? Math.atan2(target.y - oy, target.x - ox)
         : aimAngle;
@@ -2789,7 +2789,7 @@
     if (missileCooldown > 0) missileCooldown = Math.max(0, missileCooldown - dt);
     if (droneOverclockTimer > 0) droneOverclockTimer = Math.max(0, droneOverclockTimer - dt);
     if (bladeSurgeTimer > 0) bladeSurgeTimer = Math.max(0, bladeSurgeTimer - dt);
-    if (coreStyle === "cannon") {
+    if (coreStyle === "cannon" || coreStyle === "prime") {
       const aim = getAimDirection();
       cannonLockTarget = findForwardTarget(player.x, player.y, aim.dx, aim.dy, 640, 0.6);
     } else {
@@ -4638,8 +4638,8 @@
       ctx.restore();
     }
 
-    // Prism Cannon Forward-Cone Lock-On Arc & Reticle
-    if (coreStyle === "cannon" && gameState === STATE.PLAYING) {
+    // Prism Cannon & Prime Forward-Cone Lock-On Arc & Reticle
+    if ((coreStyle === "cannon" || coreStyle === "prime") && gameState === STATE.PLAYING) {
       const aim = getAimDirection();
       const aimAng = Math.atan2(aim.dy, aim.dx);
       const halfCone = Math.acos(0.6); // ~53 deg forward half-cone
@@ -4654,7 +4654,7 @@
       ctx.restore();
     }
 
-    if (coreStyle === "cannon" && cannonLockTarget && gameState === STATE.PLAYING) {
+    if ((coreStyle === "cannon" || coreStyle === "prime") && cannonLockTarget && gameState === STATE.PLAYING) {
       const t = cannonLockTarget;
       const r = (t.radius || 16) + 12;
       ctx.save();
