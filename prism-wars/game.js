@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.36";
+  const GAME_VERSION = "v1.5.37";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -414,13 +414,13 @@
     {
       id: "pulse_pull",
       path: "pulse",
-      title: "Singularity Pull",
+      title: "Radial Volley",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Unleashing Nova drags nearby enemies inward before detonating so you wipe clusters cleanly."
-          : "Wide gravitational pull yanks distant foes straight into your shockwave core.",
-      footer: "Gravity Vortex"
+          ? "Every Nova fires 8 straight violet bolts outward in all directions."
+          : "Fires 12 faster piercing violet bolts in a full 360° burst on every Nova.",
+      footer: "360° Straight Burst"
     },
     {
       id: "pulse_shards",
@@ -1712,22 +1712,25 @@
   }
 
   function executePulseNova(x, y, radius, isEcho = false, cascadeDepth = 0) {
-    const pullLv = getLv("pulse_pull");
+    const volleyLv = getLv("pulse_pull");
     const cascadeLv = getLv("pulse_shards");
     const flareLv = getLv("pulse_flare");
 
-    if (!isEcho && cascadeDepth === 0 && pullLv > 0) {
-      const pullR = radius * (1.55 + pullLv * 0.35);
-      for (const e of enemies) {
-        if (e.spawnTimer > 0) continue;
-        const dx = x - e.x;
-        const dy = y - e.y;
-        const d = Math.hypot(dx, dy) || 1;
-        if (d < pullR && d > 18) {
-          const pullDist = Math.min(d - 16, 70 + pullLv * 38);
-          e.x += (dx / d) * pullDist;
-          e.y += (dy / d) * pullDist;
-        }
+    // Radial Volley: fires straight non-homing violet bolts outward in all directions!
+    if (!isEcho && cascadeDepth === 0 && volleyLv > 0) {
+      const count = volleyLv >= 2 ? 12 : 8;
+      const baseA = player.angle;
+      for (let i = 0; i < count; i++) {
+        const a = baseA + (i / count) * Math.PI * 2;
+        spawnBolt(x + Math.cos(a) * 16, y + Math.sin(a) * 16, a, {
+          speed: volleyLv >= 2 ? 840 : 760,
+          radius: 6,
+          pierce: volleyLv >= 2 ? 2 : 1,
+          bounces: 0,
+          damage: volleyLv >= 2 ? 1.35 : 1,
+          homing: false,
+          color: palette.splitter
+        });
       }
     }
 
