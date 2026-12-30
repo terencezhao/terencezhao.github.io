@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.4";
+  const GAME_VERSION = "v1.8.5";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -190,7 +190,7 @@
 
   const ICONS = {
     cannon:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 4.8,22.8 4.8,5.2" fill="currentColor"/><circle cx="12.6" cy="14" r="2.9" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M25.4,14 L4.6,22.8 Q11.8,14 4.6,5.2 Z" fill="currentColor"/><circle cx="14.2" cy="14" r="2.8" fill="#ffffff"/></svg>',
     blade:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="18.6,14 13,17.4 8.8,14 13,10.6" fill="#ffffff"/></svg>',
     solar:
@@ -6322,6 +6322,14 @@
     ctx.closePath();
   }
 
+  function drawCurvedTri3Path(radius) {
+    ctx.beginPath();
+    ctx.moveTo(radius * 1.36, 0);
+    ctx.lineTo(-radius * 0.96, radius * 0.9);
+    ctx.quadraticCurveTo(-radius * 0.24, 0, -radius * 0.96, -radius * 0.9);
+    ctx.closePath();
+  }
+
   function drawCurvedStar5Path(radius) {
     const rc = radius * 0.14;
     ctx.beginPath();
@@ -7831,17 +7839,13 @@
         ctx.closePath();
         ctx.fill();
       } else if (e.kind === "lancer") {
-        // Red 3-sided Razor Delta Triangle (Cannon mirror)
+        // Red 3-sided Razor Delta with inward-curved stern (Cannon mirror)
         ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(e.radius * 1.38, 0);
-        ctx.lineTo(-e.radius * 0.95, e.radius * 0.9);
-        ctx.lineTo(-e.radius * 0.95, -e.radius * 0.9);
-        ctx.closePath();
+        drawCurvedTri3Path(e.radius);
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
         ctx.beginPath();
-        ctx.arc(-e.radius * 0.12, 0, e.radius * 0.25, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.06, 0, e.radius * 0.24, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.kind === "splitter") {
         // Indigo 8-point Concentric Octa-Star (Nova mirror)
@@ -8193,19 +8197,15 @@
     ctx.shadowBlur = player.dashActive ? 22 : 12;
 
     if (coreStyle === "cannon") {
-      // Red 3-Sided Razor Delta Triangle
+      // Red 3-Sided Razor Delta with inward-curved stern
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
-      ctx.beginPath();
-      ctx.moveTo(player.radius * 1.35, 0);
-      ctx.lineTo(-player.radius * 0.95, player.radius * 0.9);
-      ctx.lineTo(-player.radius * 0.95, -player.radius * 0.9);
-      ctx.closePath();
+      drawCurvedTri3Path(player.radius);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
       ctx.beginPath();
-      ctx.arc(-player.radius * 0.12, 0, 3.6, 0, Math.PI * 2);
+      ctx.arc(player.radius * 0.06, 0, 3.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (coreStyle === "solar") {
       // Yellow 5-Curved-Side Spinning Star (5 sharp tips joined by 5 smooth concave arcs)

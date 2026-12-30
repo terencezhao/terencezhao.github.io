@@ -52,10 +52,10 @@
     <polygon points="26,0 13,22.5 -13,22.5 -26,0 -13,-22.5 13,-22.5" fill="#2dd4bf"/>
     <polygon points="11,0 5.5,9.5 -5.5,9.5 -11,0 -5.5,-9.5 5.5,-9.5" fill="#ffffff"/>
   </g>
-  <!-- 2. Upper-Left: Red CANNON (3 sides) -->
+  <!-- 2. Upper-Left: Red CANNON (3 sides w/ curved stern) -->
   <g transform="translate(116,138) rotate(36)">
-    <polygon points="28,0 -20,19 -20,-19" fill="#fb7185"/>
-    <circle cx="-2.5" cy="0" r="6" fill="#ffffff"/>
+    <path d="M28.5,0 L-20.5,19.5 Q-5,0 -20.5,-19.5 Z" fill="#fb7185"/>
+    <circle cx="1.5" cy="0" r="5.8" fill="#ffffff"/>
   </g>
   <!-- 3. Upper-Right: Violet STRIKER (9 sides) -->
   <g transform="translate(396,138) rotate(144)">
