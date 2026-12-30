@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.7.0";
+  const GAME_VERSION = "v1.8.0";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -95,27 +95,27 @@
       playerCore: "#f8fafc",
       playerTrail: "56, 189, 248",
       cooldownRing: "rgba(148, 163, 184, 0.25)",
-      seeker: "#60a5fa",
-      tether: "#fb7185",
-      lancer: "#fbbf24",
-      splitter: "#c084fc",
-      mini: "#d8b4fe",
+      seeker: "#fb7185",
+      tether: "#c084fc",
+      lancer: "#fb923c",
+      splitter: "#818cf8",
+      mini: "#a5b4fc",
       sentinel: "#2dd4bf",
-      solar: "#fb923c",
-      flux: "#818cf8",
-      fluxDeep: "#6366f1",
+      solar: "#fbbf24",
+      flux: "#38bdf8",
+      fluxDeep: "#0ea5e9",
       boss: "#f43f5e",
       bossAccent: "#fbbf24",
-      beamWarn: "rgba(251, 113, 133, 0.45)",
-      beamHot: "#f43f5e",
-      beamCore: "#fff1f2",
+      beamWarn: "rgba(192, 132, 252, 0.45)",
+      beamHot: "#c084fc",
+      beamCore: "#faf5ff",
       mote: "#fbbf24",
       moteOrb: "#ffffff",
       moteRim: "rgba(255, 255, 255, 0.55)",
       graze: "#38bdf8",
-      bolt: "#fbbf24",
+      bolt: "#fb923c",
       construct: "#2dd4bf",
-      blade: "#38bdf8",
+      blade: "#fb7185",
       text: "#f8fafc",
       stunned: "#7dd3fc"
     },
@@ -126,27 +126,27 @@
       playerCore: "#ffffff",
       playerTrail: "2, 132, 199",
       cooldownRing: "rgba(15, 23, 42, 0.18)",
-      seeker: "#2563eb",
-      tether: "#e11d48",
-      lancer: "#d97706",
-      splitter: "#9333ea",
-      mini: "#a855f7",
+      seeker: "#e11d48",
+      tether: "#9333ea",
+      lancer: "#ea580c",
+      splitter: "#4f46e5",
+      mini: "#6366f1",
       sentinel: "#0d9488",
-      solar: "#ea580c",
-      flux: "#4f46e5",
-      fluxDeep: "#4338ca",
+      solar: "#d97706",
+      flux: "#0284c7",
+      fluxDeep: "#0369a1",
       boss: "#e11d48",
       bossAccent: "#d97706",
-      beamWarn: "rgba(225, 29, 72, 0.35)",
-      beamHot: "#e11d48",
+      beamWarn: "rgba(147, 51, 234, 0.35)",
+      beamHot: "#9333ea",
       beamCore: "#ffffff",
       mote: "#d97706",
       moteOrb: "#ffffff",
       moteRim: "#334155",
       graze: "#0284c7",
-      bolt: "#d97706",
+      bolt: "#ea580c",
       construct: "#0d9488",
-      blade: "#0284c7",
+      blade: "#e11d48",
       text: "#0f172a",
       stunned: "#0284c7"
     }
@@ -175,63 +175,53 @@
     GAMEOVER: "gameover"
   };
 
-  // Path metadata & SVG ship/ability icons (ROYGBIV + Prime)
+  // Path metadata & SVG ship/ability icons (ROYGBIV 3→9 sides + ∞ Circle Prime)
   const PATH_META = {
-    tether: { label: "STRIKER", cssVar: "var(--coral)" },
-    solar: { label: "SOLAR", cssVar: "var(--orange)" },
-    cannon: { label: "CANNON", cssVar: "var(--gold)" },
+    blade: { label: "BLADE", cssVar: "var(--coral)" },
+    cannon: { label: "CANNON", cssVar: "var(--orange)" },
+    solar: { label: "SOLAR", cssVar: "var(--gold)" },
     construct: { label: "SENTINEL", cssVar: "var(--teal)" },
-    blade: { label: "BLADE", cssVar: "var(--accent)" },
-    flux: { label: "FLUX", cssVar: "var(--indigo)" },
-    pulse: { label: "NOVA", cssVar: "var(--violet)" },
+    flux: { label: "FLUX", cssVar: "var(--accent)" },
+    pulse: { label: "NOVA", cssVar: "var(--indigo)" },
+    tether: { label: "STRIKER", cssVar: "var(--violet)" },
     prime: { label: "PRIME", cssVar: "var(--gold)" },
     core: { label: "CORE", cssVar: "var(--violet)" }
   };
 
   const ICONS = {
     blade:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.5,14 14,24.5 3.5,14 14,3.5" fill="currentColor"/><polygon points="18.6,14 14,18.6 9.4,14 14,9.4" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 4.8,22.8 4.8,5.2" fill="currentColor"/><polygon points="17.8,14 9.2,17.8 9.2,10.2" fill="#ffffff"/></svg>',
     cannon:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.5,14 5.3,22.3 9.9,14 5.3,5.7" fill="currentColor"/><circle cx="15.5" cy="14" r="2.9" fill="#ffffff"/></svg>',
+    solar:
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 15.6,24.2 4.6,20.0 4.6,8.0 15.6,3.8" fill="currentColor"/><circle cx="13.6" cy="14" r="3.4" fill="#ffffff"/></svg>',
     construct:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.8,14 19.4,23.35 8.6,23.35 3.2,14 8.6,4.65 19.4,4.65" fill="currentColor"/><polygon points="18.5,14 16.25,17.9 11.75,17.9 9.5,14 11.75,10.1 16.25,10.1" fill="#ffffff"/></svg>',
-    pulse:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><circle cx="14" cy="14" r="3.8" fill="#ffffff"/></svg>',
-    tether:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 13,19.7 3.3,14 13,8.3" fill="currentColor"/><polygon points="15.8,14 13,16.8 10.2,14 13,11.2" fill="#ffffff"/></svg>',
-    solar:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2.4 17.4,10.6 25.6,14 17.4,17.4 14,25.6 10.6,17.4 2.4,14 10.6,10.6" fill="currentColor"/><circle cx="14" cy="14" r="5.2" fill="currentColor"/><circle cx="14" cy="14" r="2.7" fill="#ffffff"/></svg>',
     flux:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.4,6.4 14.5,12.2 14.5,15.8 24.4,21.6 11.6,21.2 4.2,14 11.6,6.8" fill="currentColor"/><polygon points="19.5,14 13.8,16.8 10.2,14 13.8,11.2" fill="#ffffff"/></svg>',
+    pulse:
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2.2 17.8,10.2 25.8,14 17.8,17.8 14,25.8 10.2,17.8 2.2,14 10.2,10.2" fill="currentColor"/><circle cx="14" cy="14" r="3.4" fill="#ffffff"/></svg>',
+    tether:
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="26.2,14 17.4,17.2 15.2,23.8 9.8,18.0 4.2,20.0 4.2,8.0 9.8,10.0 15.2,4.2 17.4,10.8" fill="currentColor"/><polygon points="18.2,14 14.5,16.4 11.2,14 14.5,11.6" fill="#ffffff"/></svg>',
     prime:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,1.8 23.5,6.4 25.9,16.7 19.3,25.0 8.7,25.0 2.1,16.7 4.5,6.4" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1"/><polygon points="14,14 14,2.6 22.9,6.9" fill="#fb7185"/><polygon points="14,14 22.9,6.9 25.1,16.5" fill="#fb923c"/><polygon points="14,14 25.1,16.5 18.9,24.3" fill="#fbbf24"/><polygon points="14,14 18.9,24.3 9.1,24.3" fill="#2dd4bf"/><polygon points="14,14 9.1,24.3 2.9,16.5" fill="#38bdf8"/><polygon points="14,14 2.9,16.5 5.1,6.9" fill="#818cf8"/><polygon points="14,14 5.1,6.9 14,2.6" fill="#c084fc"/><polygon points="14,2.6 22.9,6.9 25.1,16.5 18.9,24.3 9.1,24.3 2.9,16.5 5.1,6.9" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="1.15" stroke-linejoin="round"/><polygon points="14,8.2 15.6,12.4 19.8,14 15.6,15.6 14,19.8 12.4,15.6 8.2,14 12.4,12.4" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,14 L14,2.6 A11.4,11.4 0 0,1 22.9,6.9 Z" fill="#fb7185"/><path d="M14,14 L22.9,6.9 A11.4,11.4 0 0,1 25.1,16.5 Z" fill="#fb923c"/><path d="M14,14 L25.1,16.5 A11.4,11.4 0 0,1 18.9,24.3 Z" fill="#fbbf24"/><path d="M14,14 L18.9,24.3 A11.4,11.4 0 0,1 9.1,24.3 Z" fill="#2dd4bf"/><path d="M14,14 L9.1,24.3 A11.4,11.4 0 0,1 2.9,16.5 Z" fill="#38bdf8"/><path d="M14,14 L2.9,16.5 A11.4,11.4 0 0,1 5.1,6.9 Z" fill="#818cf8"/><path d="M14,14 L5.1,6.9 A11.4,11.4 0 0,1 14,2.6 Z" fill="#c084fc"/><circle cx="14" cy="14" r="11.4" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="1.25"/><polygon points="14,8.2 15.6,12.4 19.8,14 15.6,15.6 14,19.8 12.4,15.6 8.2,14 12.4,12.4" fill="#ffffff"/></svg>',
     core:
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
     lock:
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
-  // 8 Playable Prism Classes — Spectral ROYGBIV + Apex Prime (3 Starters + 5 Unlockables)
+  // 8 Playable Prism Classes — ROYGBIV 3→9 sides + ∞ Circle Prime (3 Starters + 5 Unlockables)
   const CLASSES = [
     {
-      id: "tether",
-      name: "STRIKER",
-      role: "Charge Laser",
-      hp: 80,
-      actionLabel: "LASER",
-      starter: false,
-      unlockHint: "Reach ×10 Chain",
-      desc: "Red spectral sniper (80 HP). Hold action to freeze & aim a dotted line, then release to fire a blazing full-map Laser Beam."
-    },
-    {
-      id: "solar",
-      name: "SOLAR",
-      role: "Ricochet Chakram",
+      id: "blade",
+      name: "BLADE",
+      role: "Plasma Slash",
       hp: 100,
-      actionLabel: "CHAKRAM",
-      starter: false,
-      unlockHint: "Clear Stage 5",
-      desc: "Orange spectral boomeranger (100 HP). Launches 1 spinning Solar Chakram that slices packs, ricochets off walls, and curves back — catch it to relaunch immediately."
+      actionLabel: "SLASH",
+      starter: true,
+      unlockHint: "",
+      desc: "Red 3-sided melee slasher (100 HP). Sweeps a wide heavy-damage plasma cleave that slices enemy bullets — rapid cooldown reset on hit."
     },
     {
       id: "cannon",
@@ -241,7 +231,17 @@
       actionLabel: "FIRE",
       starter: true,
       unlockHint: "",
-      desc: "Yellow spectral kiter (80 HP) with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
+      desc: "Orange 4-sided kiter (80 HP) with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
+    },
+    {
+      id: "solar",
+      name: "SOLAR",
+      role: "Ricochet Chakram",
+      hp: 100,
+      actionLabel: "CHAKRAM",
+      starter: true,
+      unlockHint: "",
+      desc: "Yellow 5-sided boomeranger (100 HP). Launches 1 spinning Solar Chakram that slices packs, ricochets off walls, and curves back — catch it to relaunch immediately."
     },
     {
       id: "construct",
@@ -249,19 +249,9 @@
       role: "Proximity Mines",
       hp: 140,
       actionLabel: "MINE",
-      starter: true,
-      unlockHint: "",
-      desc: "Green spectral fortress (140 HP). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
-    },
-    {
-      id: "blade",
-      name: "BLADE",
-      role: "Plasma Slash",
-      hp: 100,
-      actionLabel: "SLASH",
-      starter: true,
-      unlockHint: "",
-      desc: "Blue spectral melee slasher (100 HP). Sweeps a wide heavy-damage plasma cleave that slices enemy bullets — rapid cooldown reset on hit."
+      starter: false,
+      unlockHint: "Clear Stage 5",
+      desc: "Green 6-sided fortress (140 HP). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
     },
     {
       id: "flux",
@@ -270,8 +260,8 @@
       hp: 100,
       actionLabel: "ARC",
       starter: false,
-      unlockHint: "Defeat Stage 15 Boss",
-      desc: "Indigo spectral storm-weaver (100 HP). Fires crackling Chain Lightning that jumps across nearby packs with escalating damage and brief shock stuns."
+      unlockHint: "Defeat Stage 10 Boss",
+      desc: "Blue 7-sided storm-weaver (100 HP). Fires crackling Chain Lightning that jumps across nearby packs with escalating damage and brief shock stuns."
     },
     {
       id: "pulse",
@@ -280,8 +270,18 @@
       hp: 100,
       actionLabel: "NOVA",
       starter: false,
-      unlockHint: "Defeat Stage 10 Boss",
-      desc: "Violet spectral brawler (100 HP). Unleashes an expanding Nova ring that blasts nearby packs and reflects enemy projectiles back as lethal bolts."
+      unlockHint: "Defeat Stage 15 Boss",
+      desc: "Indigo 8-sided brawler (100 HP). Unleashes an expanding Nova ring that blasts nearby packs and reflects enemy projectiles back as lethal bolts."
+    },
+    {
+      id: "tether",
+      name: "STRIKER",
+      role: "Charge Laser",
+      hp: 80,
+      actionLabel: "LASER",
+      starter: false,
+      unlockHint: "Defeat Stage 20 Boss",
+      desc: "Violet 9-sided ultraviolet sniper (80 HP). Hold action to freeze & aim a dotted line, then release to fire a blazing full-map Laser Beam."
     },
     {
       id: "prime",
@@ -291,7 +291,7 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "All 7 spectral colors combined (110 HP). Tap to unleash Blade + Cannon + Sentinel + Nova + Solar + Flux at once; hold to fire Striker's Laser Beam. Drafts from every tree."
+      desc: "All 7 spectral colors united in a pure prism circle (110 HP). Tap to unleash Blade + Cannon + Solar + Sentinel + Flux + Nova at once; hold to fire Striker's Laser Beam."
     }
   ];
 
@@ -792,7 +792,7 @@
   }
 
   function loadUnlockedClasses() {
-    const base = new Set(["blade", "cannon", "construct"]);
+    const base = new Set(["blade", "cannon", "solar"]);
     try {
       const raw =
         localStorage.getItem("prism_wars_unlocks") ||
@@ -1277,7 +1277,6 @@
   function bumpCombo(amount = 1, label = "FLOW") {
     combo = Math.min(MAX_COMBO, combo + amount);
     if (combo > maxCombo) maxCombo = combo;
-    if (combo >= 10) unlockClass("tether");
     comboTimer = getComboDuration();
     comboLabelEl.textContent = label;
     comboHudEl.hidden = false;
@@ -3046,12 +3045,16 @@
         addFloater(player.x, player.y - 34, `+${heal} HP RESTORED`, palette.moteOrb, 1.12);
       }
 
-      // Unlock NOVA class at Stage 10 Boss and FLUX class at Stage 15 Boss!
+      // ROYGBIV progressive unlocks across the 4 campaign Bosses:
+      // Stage 10 -> Blue FLUX, Stage 15 -> Indigo NOVA, Stage 20 -> Violet STRIKER
       if (stage >= 10) {
-        unlockClass("pulse");
+        unlockClass("flux");
       }
       if (stage >= 15) {
-        unlockClass("flux");
+        unlockClass("pulse");
+      }
+      if (stage >= 20) {
+        unlockClass("tether");
       }
 
       beginStageClear();
@@ -3198,9 +3201,9 @@
     tetherBossHitCd = 0;
     tetherLoopCd = 0;
 
-    // Unlock SOLAR class upon clearing Stage 5!
+    // Unlock Green SENTINEL class upon clearing Stage 5!
     if (stage >= 5) {
-      unlockClass("solar");
+      unlockClass("construct");
     }
 
     const bannerTitle = isFinalClear
@@ -7311,15 +7314,15 @@
           }
         }
 
-        // Outer tactical dashed ring + counter-rotating 7-point spectral halo
+        // Outer tactical dashed ring + counter-rotating circular 7-color spectral halo
         const spectral = [
-          palette.tether,
-          palette.solar,
-          palette.bolt,
-          palette.construct,
           palette.blade,
+          palette.bolt,
+          palette.solar,
+          palette.construct,
           palette.flux,
-          palette.splitter
+          palette.splitter,
+          palette.tether
         ];
         ctx.save();
         ctx.rotate(-boss.rot * 0.45);
@@ -7327,11 +7330,10 @@
           const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
           const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
           ctx.strokeStyle = spectral[s];
-          ctx.globalAlpha = 0.72;
-          ctx.lineWidth = 2.6;
+          ctx.globalAlpha = 0.78;
+          ctx.lineWidth = 2.8;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a0) * r * 1.32, Math.sin(a0) * r * 1.32);
-          ctx.lineTo(Math.cos(a1) * r * 1.32, Math.sin(a1) * r * 1.32);
+          ctx.arc(0, 0, r * 1.32, a0, a1);
           ctx.stroke();
         }
         ctx.rotate(boss.rot * 0.25);
@@ -7345,7 +7347,7 @@
         ctx.setLineDash([]);
         ctx.restore();
 
-        // Central 7-Color ROYGBIV Spectral Heptagon Prism Crest
+        // Central Circular (∞-sided) 7-Color ROYGBIV Spectral Prism Crest
         ctx.rotate(boss.zipTimer > 0 ? boss.aimAngle : boss.rot * 0.65);
         if (boss.zipTimer > 0) ctx.scale(1.22, 0.85);
         const pR = r * 1.14;
@@ -7354,7 +7356,8 @@
 
         if (boss.hitFlash > 0) {
           ctx.fillStyle = palette.playerCore;
-          drawPolygonPath(7, pR);
+          ctx.beginPath();
+          ctx.arc(0, 0, pR, 0, Math.PI * 2);
           ctx.fill();
         } else {
           for (let s = 0; s < 7; s++) {
@@ -7363,27 +7366,19 @@
             ctx.fillStyle = spectral[s];
             ctx.beginPath();
             ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(a0) * pR, Math.sin(a0) * pR);
-            ctx.lineTo(Math.cos(a1) * pR, Math.sin(a1) * pR);
+            ctx.arc(0, 0, pR, a0, a1);
             ctx.closePath();
             ctx.fill();
           }
         }
 
-        // White glass prism rim
+        // White circular glass prism rim
         ctx.shadowBlur = 0;
         ctx.strokeStyle = palette.playerCore;
         ctx.globalAlpha = 0.94;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
-        for (let s = 0; s < 7; s++) {
-          const a = -Math.PI / 2 + (s / 7) * Math.PI * 2;
-          const px = Math.cos(a) * pR;
-          const py = Math.sin(a) * pR;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        ctx.arc(0, 0, pR, 0, Math.PI * 2);
         ctx.stroke();
 
         // Radiant White 4-Point Clash Starburst Core
@@ -7516,6 +7511,7 @@
   }
 
   function drawRedStrikerShip(x, y, angle, scale = 1, alpha = 1) {
+    const r = 14;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
@@ -7525,10 +7521,15 @@
     ctx.shadowColor = palette.beamHot;
     ctx.shadowBlur = 16;
     ctx.beginPath();
-    ctx.moveTo(20, 0);
-    ctx.lineTo(0, 9.5);
-    ctx.lineTo(-16, 0);
-    ctx.lineTo(0, -9.5);
+    ctx.moveTo(r * 1.42, 0);
+    ctx.lineTo(r * 0.34, r * 0.34);
+    ctx.lineTo(r * 0.12, r * 1.04);
+    ctx.lineTo(-r * 0.46, r * 0.42);
+    ctx.lineTo(-r * 1.06, r * 0.64);
+    ctx.lineTo(-r * 1.06, -r * 0.64);
+    ctx.lineTo(-r * 0.46, -r * 0.42);
+    ctx.lineTo(r * 0.12, -r * 1.04);
+    ctx.lineTo(r * 0.34, -r * 0.34);
     ctx.closePath();
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -7819,60 +7820,79 @@
       ctx.rotate(e.angle);
 
       if (e.kind === "seeker") {
-        // Blade-style stretched melee diamond with bright inner core
+        // Red 3-sided Razor Delta Triangle (Blade mirror)
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.moveTo(e.radius * 1.28, 0);
-        ctx.lineTo(0, e.radius * 0.82);
-        ctx.lineTo(-e.radius * 0.96, 0);
-        ctx.lineTo(0, -e.radius * 0.82);
+        ctx.moveTo(e.radius * 1.32, 0);
+        ctx.lineTo(-e.radius * 0.92, e.radius * 0.88);
+        ctx.lineTo(-e.radius * 0.92, -e.radius * 0.88);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
-        ctx.globalAlpha = 0.88;
-        drawPolygonPath(4, e.radius * 0.36);
-        ctx.fill();
-      } else if (e.kind === "lancer") {
-        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.9;
         ctx.beginPath();
-        ctx.moveTo(e.radius * 1.55, 0);
-        ctx.lineTo(-e.radius * 1.05, e.radius * 0.65);
-        ctx.lineTo(-e.radius * 0.72, 0);
-        ctx.lineTo(-e.radius * 1.05, -e.radius * 0.65);
+        ctx.moveTo(e.radius * 0.56, 0);
+        ctx.lineTo(-e.radius * 0.44, e.radius * 0.38);
+        ctx.lineTo(-e.radius * 0.44, -e.radius * 0.38);
         ctx.closePath();
         ctx.fill();
-      } else if (e.kind === "splitter") {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
-        drawPolygonPath(6, e.radius);
-        ctx.stroke();
+      } else if (e.kind === "lancer") {
+        // Orange 4-sided Winged Concave Chevron (Cannon mirror)
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.25;
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 1.35, 0);
+        ctx.lineTo(-e.radius * 0.98, e.radius * 0.88);
+        ctx.lineTo(-e.radius * 0.44, 0);
+        ctx.lineTo(-e.radius * 0.98, -e.radius * 0.88);
+        ctx.closePath();
         ctx.fill();
-        ctx.globalAlpha = 1;
-        drawPolygonPath(6, e.radius * 0.42);
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(e.radius * 0.16, 0, e.radius * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (e.kind === "splitter") {
+        // Indigo 8-sided 4-Point Concave Star (Nova mirror)
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const rad = k % 2 === 0 ? e.radius * 1.15 : e.radius * 0.5;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 0.32, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.kind === "sentinel") {
-        const pulse = 1 + Math.sin(elapsed * 6) * 0.08;
+        // Green 6-sided Armored Hexagon (Sentinel mirror)
+        const pulse = 1 + Math.sin(elapsed * 6) * 0.07;
         ctx.scale(pulse, pulse);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.6;
-        drawPolygonPath(4, e.radius);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 0, e.radius * 0.48, 0, Math.PI * 2);
         ctx.fillStyle = color;
+        drawPolygonPath(6, e.radius * 1.05);
+        ctx.fill();
+        ctx.fillStyle = palette.playerCore;
+        drawPolygonPath(6, e.radius * 0.44);
         ctx.fill();
       } else if (e.kind === "striker") {
-        // Coral-Red Razor Twin-Kite (exact mirror of playable STRIKER!)
+        // Violet 9-sided Winged Ultraviolet Lance (Striker mirror)
         ctx.fillStyle = color;
         ctx.shadowColor = color;
-        ctx.shadowBlur = e.phase === "zip" ? 18 : 10;
+        ctx.shadowBlur = e.phase === "charge" ? 16 : 10;
         ctx.beginPath();
-        ctx.moveTo(e.radius * 1.45, 0);
-        ctx.lineTo(0, e.radius * 0.68);
-        ctx.lineTo(-e.radius * 1.15, 0);
-        ctx.lineTo(0, -e.radius * 0.68);
+        ctx.moveTo(e.radius * 1.42, 0);
+        ctx.lineTo(e.radius * 0.34, e.radius * 0.34);
+        ctx.lineTo(e.radius * 0.12, e.radius * 1.04);
+        ctx.lineTo(-e.radius * 0.46, e.radius * 0.42);
+        ctx.lineTo(-e.radius * 1.06, e.radius * 0.64);
+        ctx.lineTo(-e.radius * 1.06, -e.radius * 0.64);
+        ctx.lineTo(-e.radius * 0.46, -e.radius * 0.42);
+        ctx.lineTo(e.radius * 0.12, -e.radius * 1.04);
+        ctx.lineTo(e.radius * 0.34, -e.radius * 0.34);
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -7880,20 +7900,17 @@
         drawPolygonPath(4, 3.8);
         ctx.fill();
       } else if (e.kind === "spinner") {
-        // Orange Solar Spinner (4-blade spinning star mirroring playable SOLAR!)
-        ctx.rotate(-e.angle + (e.spin || elapsed * 5));
+        // Yellow 5-sided Swept Sun-Interceptor (Solar mirror)
+        ctx.rotate(-e.angle + (e.phase === "windup" ? e.aimAngle : Math.atan2(e.vy, e.vx)));
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = e.phase === "windup" ? 16 : 8;
         ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          const rad = k % 2 === 0 ? e.radius * 1.24 : e.radius * 0.48;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
+        ctx.moveTo(e.radius * 1.26, 0);
+        ctx.lineTo(e.radius * 0.16, e.radius * 1.04);
+        ctx.lineTo(-e.radius * 0.96, e.radius * 0.62);
+        ctx.lineTo(-e.radius * 0.96, -e.radius * 0.62);
+        ctx.lineTo(e.radius * 0.16, -e.radius * 1.04);
         ctx.closePath();
         ctx.fill();
         ctx.shadowBlur = 0;
@@ -8020,22 +8037,25 @@
                   ? palette.flux
                   : coreStyle === "prime"
                     ? palette.mote
-                    : palette.player;
+                    : palette.blade;
 
-    // Silk ribbon trail
+    // Silk ribbon trail in the active class's spectral color
     if (player.trail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = styleColor;
+      ctx.lineCap = "round";
       for (let i = 1; i < player.trail.length; i++) {
         const p0 = player.trail[i - 1];
         const p1 = player.trail[i];
         const t = i / player.trail.length;
-        ctx.strokeStyle = `rgba(${palette.playerTrail}, ${t * (player.dashActive ? 0.68 : 0.34)})`;
+        ctx.globalAlpha = t * (player.dashActive ? 0.65 : 0.32);
         ctx.lineWidth = t * (player.dashActive ? (coreStyle === "blade" ? 16 : 11) : 6.5);
-        ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
         ctx.stroke();
       }
+      ctx.restore();
     }
 
     // Dash afterimages
@@ -8192,13 +8212,13 @@
     ctx.shadowBlur = player.dashActive ? 22 : 12;
 
     if (coreStyle === "cannon") {
-      // Winged Artillery Chevron pointing along aim
+      // Orange 4-Sided Winged Concave Chevron
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
       ctx.beginPath();
-      ctx.moveTo(player.radius * 1.25, 0);
+      ctx.moveTo(player.radius * 1.28, 0);
       ctx.lineTo(-player.radius * 0.95, player.radius * 0.9);
-      ctx.lineTo(-player.radius * 0.45, 0);
+      ctx.lineTo(-player.radius * 0.42, 0);
       ctx.lineTo(-player.radius * 0.95, -player.radius * 0.9);
       ctx.closePath();
       ctx.fill();
@@ -8207,8 +8227,25 @@
       ctx.beginPath();
       ctx.arc(2, 0, 3.8, 0, Math.PI * 2);
       ctx.fill();
+    } else if (coreStyle === "solar") {
+      // Yellow 5-Sided Swept Pentagon Sun-Interceptor
+      ctx.rotate(player.angle);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.26, 0);
+      ctx.lineTo(player.radius * 0.16, player.radius * 1.04);
+      ctx.lineTo(-player.radius * 0.96, player.radius * 0.62);
+      ctx.lineTo(-player.radius * 0.96, -player.radius * 0.62);
+      ctx.lineTo(player.radius * 0.16, -player.radius * 1.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(-0.5, 0, player.radius * 0.34, 0, Math.PI * 2);
+      ctx.fill();
     } else if (coreStyle === "construct") {
-      // Solid Armored Hex Core
+      // Green 6-Sided Armored Hexagon Core
       ctx.rotate(player.spin * 0.5);
       ctx.fillStyle = styleColor;
       drawPolygonPath(6, player.radius * 1.06);
@@ -8217,57 +8254,8 @@
       ctx.fillStyle = palette.playerCore;
       drawPolygonPath(6, player.radius * 0.44);
       ctx.fill();
-    } else if (coreStyle === "pulse") {
-      // Concentric Octa-Star
-      ctx.rotate(player.spin * 0.7);
-      ctx.fillStyle = styleColor;
-      drawPolygonPath(4, player.radius * 1.06);
-      ctx.fill();
-      ctx.rotate(Math.PI / 4);
-      drawPolygonPath(4, player.radius * 0.92);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(0, 0, player.radius * 0.38, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (coreStyle === "tether") {
-      // Elongated Razor Twin-Kite
-      ctx.rotate(player.angle);
-      ctx.fillStyle = styleColor;
-      ctx.beginPath();
-      ctx.moveTo(player.radius * 1.45, 0);
-      ctx.lineTo(0, player.radius * 0.68);
-      ctx.lineTo(-player.radius * 1.15, 0);
-      ctx.lineTo(0, -player.radius * 0.68);
-      ctx.closePath();
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = palette.playerCore;
-      drawPolygonPath(4, 3.8);
-      ctx.fill();
-    } else if (coreStyle === "solar") {
-      // Orange 4-Blade Spinning Chakram Star Ship
-      ctx.rotate(player.spin * 1.15);
-      ctx.fillStyle = styleColor;
-      ctx.beginPath();
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        const rad = k % 2 === 0 ? player.radius * 1.24 : player.radius * 0.5;
-        const px = Math.cos(a) * rad;
-        const py = Math.sin(a) * rad;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(0, 0, player.radius * 0.34, 0, Math.PI * 2);
-      ctx.fill();
     } else if (coreStyle === "flux") {
-      // Indigo Twin-Prong Arc Coil Ship pointing along aim
+      // Blue 7-Sided Twin-Prong Arc Coil
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
       ctx.beginPath();
@@ -8289,49 +8277,86 @@
       ctx.lineTo(0, -player.radius * 0.32);
       ctx.closePath();
       ctx.fill();
+    } else if (coreStyle === "pulse") {
+      // Indigo 8-Sided 4-Point Concave Star
+      ctx.rotate(player.spin * 0.7);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const rad = k % 2 === 0 ? player.radius * 1.22 : player.radius * 0.5;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (coreStyle === "tether") {
+      // Violet 9-Sided Winged Ultraviolet Lance
+      ctx.rotate(player.angle);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.42, 0);
+      ctx.lineTo(player.radius * 0.34, player.radius * 0.34);
+      ctx.lineTo(player.radius * 0.12, player.radius * 1.04);
+      ctx.lineTo(-player.radius * 0.46, player.radius * 0.42);
+      ctx.lineTo(-player.radius * 1.06, player.radius * 0.64);
+      ctx.lineTo(-player.radius * 1.06, -player.radius * 0.64);
+      ctx.lineTo(-player.radius * 0.46, -player.radius * 0.42);
+      ctx.lineTo(player.radius * 0.12, -player.radius * 1.04);
+      ctx.lineTo(player.radius * 0.34, -player.radius * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 0.48, 0);
+      ctx.lineTo(player.radius * 0.08, player.radius * 0.28);
+      ctx.lineTo(-player.radius * 0.32, 0);
+      ctx.lineTo(player.radius * 0.08, -player.radius * 0.28);
+      ctx.closePath();
+      ctx.fill();
     } else if (coreStyle === "prime") {
-      // Prime 7-Color ROYGBIV Spectral Heptagon Prism Crest + Radiant White Starburst
+      // Prime Circular (∞-Sided) 7-Color ROYGBIV Spectral Prism + Radiant White Starburst
       const r = player.radius;
       const spectral = [
-        palette.tether,
-        palette.solar,
-        palette.bolt,
-        palette.construct,
         palette.blade,
+        palette.bolt,
+        palette.solar,
+        palette.construct,
         palette.flux,
-        palette.splitter
+        palette.splitter,
+        palette.tether
       ];
 
       ctx.rotate(player.dashActive || tetherZip ? player.angle : player.spin * 0.52);
-      if (player.dashActive || tetherZip) ctx.scale(1.24, 0.84);
+      if (player.dashActive || tetherZip) ctx.scale(1.2, 0.86);
 
-      const pR = r * 1.2;
+      const pR = r * 1.18;
       for (let s = 0; s < 7; s++) {
         const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
         const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
         ctx.fillStyle = spectral[s];
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a0) * pR, Math.sin(a0) * pR);
-        ctx.lineTo(Math.cos(a1) * pR, Math.sin(a1) * pR);
+        ctx.arc(0, 0, pR, a0, a1);
         ctx.closePath();
         ctx.fill();
       }
 
-      // Crisp white prism rim
+      // Crisp white circular glass prism rim
       ctx.shadowBlur = 0;
       ctx.strokeStyle = palette.playerCore;
       ctx.globalAlpha = 0.94;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      for (let s = 0; s < 7; s++) {
-        const a = -Math.PI / 2 + (s / 7) * Math.PI * 2;
-        const px = Math.cos(a) * pR;
-        const py = Math.sin(a) * pR;
-        if (s === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      ctx.arc(0, 0, pR, 0, Math.PI * 2);
       ctx.stroke();
 
       // Radiant white 4-point clash starburst core
@@ -8351,15 +8376,23 @@
       ctx.closePath();
       ctx.fill();
     } else {
-      // Blade: Sleek Rotated Diamond
-      ctx.rotate(player.dashActive ? player.angle : player.spin * 0.6);
-      if (player.dashActive) ctx.scale(1.38, 0.76);
+      // Red BLADE: 3-Sided Razor Delta Triangle
+      ctx.rotate(player.angle);
+      if (player.dashActive) ctx.scale(1.26, 0.82);
       ctx.fillStyle = styleColor;
-      drawPolygonPath(4, player.radius);
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.32, 0);
+      ctx.lineTo(-player.radius * 0.92, player.radius * 0.88);
+      ctx.lineTo(-player.radius * 0.92, -player.radius * 0.88);
+      ctx.closePath();
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      drawPolygonPath(4, player.radius * 0.44);
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 0.56, 0);
+      ctx.lineTo(-player.radius * 0.44, player.radius * 0.38);
+      ctx.lineTo(-player.radius * 0.44, -player.radius * 0.38);
+      ctx.closePath();
       ctx.fill();
     }
 

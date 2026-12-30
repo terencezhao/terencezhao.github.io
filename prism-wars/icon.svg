@@ -7,22 +7,22 @@
     <radialGradient id="clashGlow" cx="50%" cy="52%" r="50%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
       <stop offset="36%" stop-color="#38bdf8" stop-opacity="0.22"/>
-      <stop offset="68%" stop-color="#fb923c" stop-opacity="0.14"/>
+      <stop offset="68%" stop-color="#c084fc" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#070a10" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="slashCool" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="slashWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0"/>
+      <stop offset="42%" stop-color="#fb7185" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="58%" stop-color="#818cf8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="slashCool" x1="0%" y1="100%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
       <stop offset="42%" stop-color="#38bdf8" stop-opacity="0.95"/>
       <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-      <stop offset="58%" stop-color="#818cf8" stop-opacity="0.95"/>
+      <stop offset="58%" stop-color="#c084fc" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="slashWarm" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0"/>
-      <stop offset="42%" stop-color="#fb923c" stop-opacity="0.95"/>
-      <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-      <stop offset="58%" stop-color="#fb7185" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="beamTeal" x1="50%" y1="0%" x2="50%" y2="100%">
       <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.92"/>
@@ -42,59 +42,58 @@
   <circle cx="256" cy="268" r="186" fill="none" stroke="#94a3b8" stroke-opacity="0.18" stroke-width="3" stroke-dasharray="28 18"/>
 
   <!-- Crossed Spectral Clash Beams + Top Sentinel Beam -->
-  <polygon points="82,110 100,92 430,422 412,440" fill="url(#slashCool)"/>
-  <polygon points="82,422 412,92 430,110 100,440" fill="url(#slashWarm)"/>
+  <polygon points="82,110 100,92 430,422 412,440" fill="url(#slashWarm)"/>
+  <polygon points="82,422 412,92 430,110 100,440" fill="url(#slashCool)"/>
   <polygon points="247,86 265,86 260,174 252,174" fill="url(#beamTeal)"/>
 
-  <!-- All 7 ROYGBIV Spectral Ships -->
-  <!-- 1. Top-Center: Green SENTINEL -->
+  <!-- All 7 ROYGBIV Spectral Ships (exact 3→9 sides) -->
+  <!-- 1. Top-Center: Green SENTINEL (6 sides) -->
   <g transform="translate(256,74)">
     <polygon points="26,0 13,22.5 -13,22.5 -26,0 -13,-22.5 13,-22.5" fill="#2dd4bf"/>
     <polygon points="11,0 5.5,9.5 -5.5,9.5 -11,0 -5.5,-9.5 5.5,-9.5" fill="#ffffff"/>
   </g>
-  <!-- 2. Upper-Left: Blue BLADE -->
+  <!-- 2. Upper-Left: Red BLADE (3 sides) -->
   <g transform="translate(116,138) rotate(36)">
-    <polygon points="28,0 0,17 -21,0 0,-17" fill="#38bdf8"/>
-    <polygon points="10,0 0,6.5 -7.5,0 0,-6.5" fill="#ffffff"/>
+    <polygon points="28,0 -20,19 -20,-19" fill="#fb7185"/>
+    <polygon points="12,0 -9.5,8 -9.5,-8" fill="#ffffff"/>
   </g>
-  <!-- 3. Upper-Right: Red STRIKER -->
+  <!-- 3. Upper-Right: Violet STRIKER (9 sides) -->
   <g transform="translate(396,138) rotate(144)">
-    <polygon points="31,0 0,13.5 -23,0 0,-13.5" fill="#fb7185"/>
-    <polygon points="9,0 0,5.5 -6.5,0 0,-5.5" fill="#ffffff"/>
+    <polygon points="31,0 7.5,7.5 2.8,23 -10,9.2 -23.5,14 -23.5,-14 -10,-9.2 2.8,-23 7.5,-7.5" fill="#c084fc"/>
+    <polygon points="10.5,0 1.8,6 -7,0 1.8,-6" fill="#ffffff"/>
   </g>
-  <!-- 4. Mid-Left: Yellow CANNON -->
+  <!-- 4. Mid-Left: Orange CANNON (4 sides) -->
   <g transform="translate(72,268)">
-    <polygon points="27,0 -19,19 -8.5,0 -19,-19" fill="#fbbf24"/>
+    <polygon points="27,0 -19,19 -8.5,0 -19,-19" fill="#fb923c"/>
     <circle cx="4" cy="0" r="5.5" fill="#ffffff"/>
   </g>
-  <!-- 5. Mid-Right: Orange SOLAR -->
-  <g transform="translate(440,268)">
-    <polygon points="0,-26 8.5,-8.5 26,0 8.5,8.5 0,26 -8.5,8.5 -26,0 -8.5,-8.5" fill="#fb923c"/>
-    <circle cx="0" cy="0" r="7" fill="#ffffff"/>
+  <!-- 5. Mid-Right: Yellow SOLAR (5 sides) -->
+  <g transform="translate(440,268) rotate(180)">
+    <polygon points="27,0 3.5,22.5 -20.5,13.5 -20.5,-13.5 3.5,-22.5" fill="#fbbf24"/>
+    <circle cx="-1" cy="0" r="7.2" fill="#ffffff"/>
   </g>
-  <!-- 6. Lower-Left: Indigo FLUX -->
+  <!-- 6. Lower-Left: Blue FLUX (7 sides) -->
   <g transform="translate(116,396) rotate(-36)">
-    <polygon points="26,-15 3,-4 3,4 26,15 -4,17 -22,0 -4,-17" fill="#818cf8"/>
+    <polygon points="26,-15 3,-4 3,4 26,15 -4,17 -22,0 -4,-17" fill="#38bdf8"/>
     <polygon points="12,0 0,6 -8,0 0,-6" fill="#ffffff"/>
   </g>
-  <!-- 7. Lower-Right: Violet NOVA -->
+  <!-- 7. Lower-Right: Indigo NOVA (8 sides) -->
   <g transform="translate(396,396)">
-    <polygon points="23,0 0,23 -23,0 0,-23" fill="#c084fc"/>
-    <rect x="-14.5" y="-14.5" width="29" height="29" fill="#c084fc"/>
+    <polygon points="0,-26 8.5,-8.5 26,0 8.5,8.5 0,26 -8.5,8.5 -26,0 -8.5,-8.5" fill="#818cf8"/>
     <circle cx="0" cy="0" r="7.5" fill="#ffffff"/>
   </g>
 
-  <!-- Central 7-Color ROYGBIV Spectral Heptagon Prism Crest (Prime) -->
-  <polygon points="256,268 256,142 354.5,189.4" fill="#fb7185"/>
-  <polygon points="256,268 354.5,189.4 378.8,296" fill="#fb923c"/>
-  <polygon points="256,268 378.8,296 310.7,381.5" fill="#fbbf24"/>
-  <polygon points="256,268 310.7,381.5 201.3,381.5" fill="#2dd4bf"/>
-  <polygon points="256,268 201.3,381.5 133.2,296" fill="#38bdf8"/>
-  <polygon points="256,268 133.2,296 157.5,189.4" fill="#818cf8"/>
-  <polygon points="256,268 157.5,189.4 256,142" fill="#c084fc"/>
+  <!-- Central Circular (∞-Sided) 7-Color ROYGBIV Spectral Prism Crest (Prime) -->
+  <path d="M256,268 L256,142 A126,126 0 0,1 354.5,189.4 Z" fill="#fb7185"/>
+  <path d="M256,268 L354.5,189.4 A126,126 0 0,1 378.8,296 Z" fill="#fb923c"/>
+  <path d="M256,268 L378.8,296 A126,126 0 0,1 310.7,381.5 Z" fill="#fbbf24"/>
+  <path d="M256,268 L310.7,381.5 A126,126 0 0,1 201.3,381.5 Z" fill="#2dd4bf"/>
+  <path d="M256,268 L201.3,381.5 A126,126 0 0,1 133.2,296 Z" fill="#38bdf8"/>
+  <path d="M256,268 L133.2,296 A126,126 0 0,1 157.5,189.4 Z" fill="#818cf8"/>
+  <path d="M256,268 L157.5,189.4 A126,126 0 0,1 256,142 Z" fill="#c084fc"/>
 
-  <!-- White Glass Prism Rim -->
-  <polygon points="256,142 354.5,189.4 378.8,296 310.7,381.5 201.3,381.5 133.2,296 157.5,189.4" fill="none" stroke="#f8fafc" stroke-opacity="0.92" stroke-width="6" stroke-linejoin="round"/>
+  <!-- White Circular Glass Prism Rim -->
+  <circle cx="256" cy="268" r="126" fill="none" stroke="#f8fafc" stroke-opacity="0.94" stroke-width="6"/>
 
   <!-- Radiant Central White Clash Starburst -->
   <polygon points="256,198 275,249 326,268 275,287 256,338 237,287 186,268 237,249" fill="#ffffff"/>

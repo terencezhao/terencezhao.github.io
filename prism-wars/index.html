@@ -128,27 +128,27 @@
         <div class="game-logo" aria-label="Prism Wars">
           <svg class="game-logo-emblem" viewBox="0 0 264 108" width="214" height="88" aria-hidden="true">
             <defs>
-              <linearGradient id="pwSlashCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+              <linearGradient id="pwSlashWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185" stop-opacity="0" />
+                <stop offset="44%" stop-color="#fb7185" stop-opacity="0.92" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="56%" stop-color="#818cf8" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#818cf8" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="pwSlashCool" x1="0%" y1="100%" x2="100%" y2="0%">
                 <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
                 <stop offset="44%" stop-color="#38bdf8" stop-opacity="0.92" />
                 <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
-                <stop offset="56%" stop-color="#818cf8" stop-opacity="0.92" />
+                <stop offset="56%" stop-color="#c084fc" stop-opacity="0.92" />
                 <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
               </linearGradient>
-              <linearGradient id="pwSlashCoral" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0" />
-                <stop offset="44%" stop-color="#fb923c" stop-opacity="0.92" />
-                <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
-                <stop offset="56%" stop-color="#fb7185" stop-opacity="0.92" />
-                <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
-              </linearGradient>
               <linearGradient id="pwBeamLeft" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0" />
-                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.88" />
+                <stop offset="0%" stop-color="#fb923c" stop-opacity="0" />
+                <stop offset="100%" stop-color="#fb923c" stop-opacity="0.88" />
               </linearGradient>
               <linearGradient id="pwBeamRight" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stop-color="#fb923c" stop-opacity="0.88" />
-                <stop offset="100%" stop-color="#fb923c" stop-opacity="0" />
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.88" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
               </linearGradient>
               <linearGradient id="pwBeamTeal" x1="50%" y1="0%" x2="50%" y2="100%">
                 <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.92" />
@@ -160,62 +160,61 @@
             <polygon points="170,60 151,93 113,93 94,60 113,27 151,27" fill="none" stroke="var(--teal)" stroke-opacity="0.34" stroke-width="1.6" stroke-linejoin="round" />
             <circle cx="132" cy="60" r="41" fill="none" stroke="var(--border-strong)" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="10 7" />
 
-            <!-- Crossed Spectral Battle Slashes (Cool Spectrum vs Warm Spectrum) -->
-            <polygon points="72,22 77,18 192,98 187,102" fill="url(#pwSlashCyan)" />
-            <polygon points="72,98 187,18 192,22 77,102" fill="url(#pwSlashCoral)" />
+            <!-- Crossed Spectral Battle Slashes -->
+            <polygon points="72,22 77,18 192,98 187,102" fill="url(#pwSlashWarm)" />
+            <polygon points="72,98 187,18 192,22 77,102" fill="url(#pwSlashCool)" />
 
             <!-- Flanking Fire Lines + Top Sentinel Beam -->
             <polygon points="34,60 94,58 94,62" fill="url(#pwBeamLeft)" opacity="0.78" />
             <polygon points="170,58 230,60 170,62" fill="url(#pwBeamRight)" opacity="0.78" />
             <polygon points="130,14 134,14 133,34 131,34" fill="url(#pwBeamTeal)" />
 
-            <!-- All 7 ROYGBIV Spectral Ships -->
-            <!-- 1. Top-Center: Green SENTINEL -->
+            <!-- All 7 ROYGBIV Spectral Ships (3→9 exact sides) -->
+            <!-- 1. Top-Center: Green SENTINEL (6 sides) -->
             <g transform="translate(132,12)">
               <polygon points="9.6,0 4.8,8.3 -4.8,8.3 -9.6,0 -4.8,-8.3 4.8,-8.3" fill="#2dd4bf" />
               <polygon points="4.1,0 2.05,3.55 -2.05,3.55 -4.1,0 -2.05,-3.55 2.05,-3.55" fill="#ffffff" />
             </g>
-            <!-- 2. Upper-Left: Blue BLADE -->
+            <!-- 2. Upper-Left: Red BLADE (3 sides) -->
             <g transform="translate(66,26) rotate(26)">
-              <polygon points="11.5,0 0,7.2 -8.8,0 0,-7.2" fill="#38bdf8" />
-              <polygon points="4.2,0 0,2.8 -3.3,0 0,-2.8" fill="#ffffff" />
+              <polygon points="11.5,0 -8,7.6 -8,-7.6" fill="#fb7185" />
+              <polygon points="4.8,0 -3.8,3.2 -3.8,-3.2" fill="#ffffff" />
             </g>
-            <!-- 3. Upper-Right: Red STRIKER -->
+            <!-- 3. Upper-Right: Violet STRIKER (9 sides) -->
             <g transform="translate(198,26) rotate(154)">
-              <polygon points="13,0 0,5.8 -9.6,0 0,-5.8" fill="#fb7185" />
-              <polygon points="3.8,0 0,2.4 -2.8,0 0,-2.4" fill="#ffffff" />
+              <polygon points="12.5,0 3,3 1.1,9.2 -4,3.7 -9.4,5.6 -9.4,-5.6 -4,-3.7 1.1,-9.2 3,-3" fill="#c084fc" />
+              <polygon points="4.2,0 0.7,2.4 -2.8,0 0.7,-2.4" fill="#ffffff" />
             </g>
-            <!-- 4. Mid-Left: Yellow CANNON -->
+            <!-- 4. Mid-Left: Orange CANNON (4 sides) -->
             <g transform="translate(30,60)">
-              <polygon points="11.5,0 -8.2,8 -3.6,0 -8.2,-8" fill="#fbbf24" />
+              <polygon points="11.5,0 -8.2,8 -3.6,0 -8.2,-8" fill="#fb923c" />
               <circle cx="1.8" cy="0" r="2.3" fill="#ffffff" />
             </g>
-            <!-- 5. Mid-Right: Orange SOLAR -->
-            <g transform="translate(234,60)">
-              <polygon points="0,-10.5 3.4,-3.4 10.5,0 3.4,3.4 0,10.5 -3.4,3.4 -10.5,0 -3.4,-3.4" fill="#fb923c" />
-              <circle cx="0" cy="0" r="2.8" fill="#ffffff" />
+            <!-- 5. Mid-Right: Yellow SOLAR (5 sides) -->
+            <g transform="translate(234,60) rotate(180)">
+              <polygon points="11.2,0 1.4,9.2 -8.4,5.5 -8.4,-5.5 1.4,-9.2" fill="#fbbf24" />
+              <circle cx="-0.4" cy="0" r="3" fill="#ffffff" />
             </g>
-            <!-- 6. Lower-Left: Indigo FLUX -->
+            <!-- 6. Lower-Left: Blue FLUX (7 sides) -->
             <g transform="translate(66,92) rotate(-26)">
-              <polygon points="10.5,-6.2 1.2,-1.5 1.2,1.5 10.5,6.2 -1.8,7.0 -9.0,0 -1.8,-7.0" fill="#818cf8" />
+              <polygon points="10.5,-6.2 1.2,-1.5 1.2,1.5 10.5,6.2 -1.8,7.0 -9.0,0 -1.8,-7.0" fill="#38bdf8" />
               <polygon points="4.8,0 0,2.4 -3.2,0 0,-2.4" fill="#ffffff" />
             </g>
-            <!-- 7. Lower-Right: Violet NOVA -->
+            <!-- 7. Lower-Right: Indigo NOVA (8 sides) -->
             <g transform="translate(198,92)">
-              <polygon points="9.2,0 0,9.2 -9.2,0 0,-9.2" fill="#c084fc" />
-              <rect x="-5.8" y="-5.8" width="11.6" height="11.6" fill="#c084fc" />
+              <polygon points="0,-10.5 3.4,-3.4 10.5,0 3.4,3.4 0,10.5 -3.4,3.4 -10.5,0 -3.4,-3.4" fill="#818cf8" />
               <circle cx="0" cy="0" r="3" fill="#ffffff" />
             </g>
 
-            <!-- Central 7-Color ROYGBIV Spectral Prism Crest (Prime) -->
-            <polygon points="132,60 132,30 155.5,41.3" fill="#fb7185" />
-            <polygon points="132,60 155.5,41.3 161.2,66.7" fill="#fb923c" />
-            <polygon points="132,60 161.2,66.7 145,87" fill="#fbbf24" />
-            <polygon points="132,60 145,87 119,87" fill="#2dd4bf" />
-            <polygon points="132,60 119,87 102.8,66.7" fill="#38bdf8" />
-            <polygon points="132,60 102.8,66.7 108.5,41.3" fill="#818cf8" />
-            <polygon points="132,60 108.5,41.3 132,30" fill="#c084fc" />
-            <polygon points="132,30 155.5,41.3 161.2,66.7 145,87 119,87 102.8,66.7 108.5,41.3" fill="none" stroke="#f8fafc" stroke-opacity="0.92" stroke-width="1.6" stroke-linejoin="round" />
+            <!-- Central Circular (∞-Sided) 7-Color ROYGBIV Spectral Prism Crest (Prime) -->
+            <path d="M132,60 L132,30 A30,30 0 0,1 155.5,41.3 Z" fill="#fb7185" />
+            <path d="M132,60 L155.5,41.3 A30,30 0 0,1 161.2,66.7 Z" fill="#fb923c" />
+            <path d="M132,60 L161.2,66.7 A30,30 0 0,1 145,87 Z" fill="#fbbf24" />
+            <path d="M132,60 L145,87 A30,30 0 0,1 119,87 Z" fill="#2dd4bf" />
+            <path d="M132,60 L119,87 A30,30 0 0,1 102.8,66.7 Z" fill="#38bdf8" />
+            <path d="M132,60 L102.8,66.7 A30,30 0 0,1 108.5,41.3 Z" fill="#818cf8" />
+            <path d="M132,60 L108.5,41.3 A30,30 0 0,1 132,30 Z" fill="#c084fc" />
+            <circle cx="132" cy="60" r="30" fill="none" stroke="#f8fafc" stroke-opacity="0.94" stroke-width="1.7" />
 
             <!-- Central White Clash Starburst -->
             <polygon points="132,44.5 136.4,55.6 147.5,60 136.4,64.4 132,75.5 127.6,64.4 116.5,60 127.6,55.6" fill="#ffffff" />
@@ -236,7 +235,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version hidden>v1.7.0</span>
+        <span class="version-tag" data-version hidden>v1.8.0</span>
       </div>
     </section>
 
@@ -251,7 +250,7 @@
           <button id="changeClassPauseBtn" class="btn ghost" type="button">CHANGE CLASS</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version hidden>v1.7.0</span>
+        <span class="version-tag" data-version hidden>v1.8.0</span>
       </div>
     </section>
 
