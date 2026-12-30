@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.3";
+  const GAME_VERSION = "v1.8.4";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -194,7 +194,7 @@
     blade:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="18.6,14 13,17.4 8.8,14 13,10.6" fill="#ffffff"/></svg>',
     solar:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2.4 17,9.9 25,10.4 18.9,15.6 20.8,23.4 14,19.1 7.2,23.4 9.1,15.6 3,10.4 11,9.9" fill="currentColor"/><circle cx="14" cy="14" r="3.1" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,2.2 Q15,12.7 25.2,10.4 Q15.6,14.5 20.9,23.5 Q14,15.7 7.1,23.5 Q12.4,14.5 2.8,10.4 Q13,12.7 14,2.2 Z" fill="currentColor"/><circle cx="14" cy="14" r="3.1" fill="#ffffff"/></svg>',
     construct:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.8,14 19.4,23.35 8.6,23.35 3.2,14 8.6,4.65 19.4,4.65" fill="currentColor"/><polygon points="18.5,14 16.25,17.9 11.75,17.9 9.5,14 11.75,10.1 16.25,10.1" fill="#ffffff"/></svg>',
     flux:
@@ -6322,6 +6322,25 @@
     ctx.closePath();
   }
 
+  function drawCurvedStar5Path(radius) {
+    const rc = radius * 0.14;
+    ctx.beginPath();
+    for (let k = 0; k < 5; k++) {
+      const a0 = -Math.PI / 2 + (k / 5) * Math.PI * 2;
+      const a1 = -Math.PI / 2 + ((k + 1) / 5) * Math.PI * 2;
+      const am = (a0 + a1) * 0.5;
+      const x0 = Math.cos(a0) * radius;
+      const y0 = Math.sin(a0) * radius;
+      const x1 = Math.cos(a1) * radius;
+      const y1 = Math.sin(a1) * radius;
+      const cx = Math.cos(am) * rc;
+      const cy = Math.sin(am) * rc;
+      if (k === 0) ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+    }
+    ctx.closePath();
+  }
+
   function drawBackgroundGrid() {
     ctx.fillStyle = palette.bg;
     ctx.fillRect(0, 0, width, height);
@@ -6923,17 +6942,7 @@
       ctx.shadowColor = palette.solar;
       ctx.shadowBlur = 14;
       ctx.fillStyle = palette.solar;
-      ctx.beginPath();
-      const blades = 5;
-      for (let k = 0; k < blades * 2; k++) {
-        const a = -Math.PI / 2 + (k / (blades * 2)) * Math.PI * 2;
-        const rad = k % 2 === 0 ? c.radius * 1.08 : c.radius * 0.45;
-        const px = Math.cos(a) * rad;
-        const py = Math.sin(a) * rad;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      drawCurvedStar5Path(c.radius * 1.12);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.strokeStyle = palette.playerCore;
@@ -7078,16 +7087,7 @@
         ctx.fillStyle = sColor;
         ctx.shadowColor = sColor;
         ctx.shadowBlur = 12;
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
-          const rad = k % 2 === 0 ? b.radius * 1.25 : b.radius * 0.52;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        drawCurvedStar5Path(b.radius * 1.28);
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
@@ -7449,16 +7449,7 @@
         ctx.fillStyle = sColor;
         ctx.shadowColor = sColor;
         ctx.shadowBlur = 12;
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
-          const rad = k % 2 === 0 ? b.radius * 1.25 : b.radius * 0.52;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        drawCurvedStar5Path(b.radius * 1.28);
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
@@ -7896,21 +7887,12 @@
         drawPolygonPath(4, 3.8);
         ctx.fill();
       } else if (e.kind === "spinner") {
-        // Yellow 5-Pointed Star (Solar mirror)
+        // Yellow 5-Curved-Side Star (Solar mirror)
         ctx.rotate(-e.angle + (e.spin || elapsed * 4.5));
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = e.phase === "windup" ? 16 : 8;
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
-          const rad = k % 2 === 0 ? e.radius * 1.24 : e.radius * 0.52;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        drawCurvedStar5Path(e.radius * 1.28);
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
@@ -8226,19 +8208,10 @@
       ctx.arc(-player.radius * 0.12, 0, 3.6, 0, Math.PI * 2);
       ctx.fill();
     } else if (coreStyle === "solar") {
-      // Yellow 5-Pointed Spinning Star
+      // Yellow 5-Curved-Side Spinning Star (5 sharp tips joined by 5 smooth concave arcs)
       ctx.rotate(player.spin * 0.9);
       ctx.fillStyle = styleColor;
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) {
-        const a = -Math.PI / 2 + (k / 10) * Math.PI * 2;
-        const rad = k % 2 === 0 ? player.radius * 1.24 : player.radius * 0.52;
-        const px = Math.cos(a) * rad;
-        const py = Math.sin(a) * rad;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      drawCurvedStar5Path(player.radius * 1.28);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
