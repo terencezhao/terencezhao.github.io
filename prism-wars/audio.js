@@ -41,7 +41,10 @@
 
     _loadMute() {
       try {
-        return localStorage.getItem("prism_dash_muted") === "1";
+        const val =
+          localStorage.getItem("prism_wars_muted") ??
+          localStorage.getItem("prism_dash_muted");
+        return val === "1";
       } catch {
         return false;
       }
@@ -102,7 +105,7 @@
     setMuted(val) {
       this.muted = !!val;
       try {
-        localStorage.setItem("prism_dash_muted", this.muted ? "1" : "0");
+        localStorage.setItem("prism_wars_muted", this.muted ? "1" : "0");
       } catch {
         // ignore storage errors in restricted iframes
       }

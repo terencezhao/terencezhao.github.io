@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.22";
+  const GAME_VERSION = "v1.5.23";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -648,7 +648,9 @@
   function loadUnlockedClasses() {
     const base = new Set(["blade", "cannon", "construct"]);
     try {
-      const raw = localStorage.getItem("prism_dash_unlocks");
+      const raw =
+        localStorage.getItem("prism_wars_unlocks") ||
+        localStorage.getItem("prism_dash_unlocks");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) parsed.forEach((id) => base.add(id));
@@ -661,7 +663,7 @@
 
   function saveUnlockedClasses() {
     try {
-      localStorage.setItem("prism_dash_unlocks", JSON.stringify(Array.from(unlockedClasses)));
+      localStorage.setItem("prism_wars_unlocks", JSON.stringify(Array.from(unlockedClasses)));
     } catch {
       // ignore
     }
@@ -674,7 +676,9 @@
 
   function loadSelectedClass() {
     try {
-      const saved = localStorage.getItem("prism_dash_class");
+      const saved =
+        localStorage.getItem("prism_wars_class") ||
+        localStorage.getItem("prism_dash_class");
       if (saved && CLASSES.some((c) => c.id === saved)) return saved;
     } catch {
       // ignore
@@ -684,7 +688,7 @@
 
   function saveSelectedClass(id) {
     try {
-      localStorage.setItem("prism_dash_class", id);
+      localStorage.setItem("prism_wars_class", id);
     } catch {
       // ignore
     }
@@ -757,7 +761,12 @@
   // ---------- Storage & Theme Helpers ----------
   function loadBestScore() {
     try {
-      const val = parseInt(localStorage.getItem("prism_dash_best") || "0", 10);
+      const val = parseInt(
+        localStorage.getItem("prism_wars_best") ||
+          localStorage.getItem("prism_dash_best") ||
+          "0",
+        10
+      );
       return Number.isFinite(val) && val > 0 ? val : 0;
     } catch {
       return 0;
@@ -766,7 +775,7 @@
 
   function saveBestScore(val) {
     try {
-      localStorage.setItem("prism_dash_best", String(Math.floor(val)));
+      localStorage.setItem("prism_wars_best", String(Math.floor(val)));
     } catch {
       // ignore
     }
@@ -774,7 +783,10 @@
 
   function loadTheme() {
     try {
-      const saved = localStorage.getItem("theme") || localStorage.getItem("prism_dash_theme");
+      const saved =
+        localStorage.getItem("theme") ||
+        localStorage.getItem("prism_wars_theme") ||
+        localStorage.getItem("prism_dash_theme");
       if (saved === "light" || saved === "dark") return saved;
     } catch {
       // ignore
@@ -793,7 +805,7 @@
     themeIconLight.hidden = theme === "dark";
     try {
       localStorage.setItem("theme", theme);
-      localStorage.setItem("prism_dash_theme", theme);
+      localStorage.setItem("prism_wars_theme", theme);
     } catch {
       // ignore
     }

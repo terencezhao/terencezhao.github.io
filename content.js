@@ -56,7 +56,7 @@ window.SITE_CONTENT = {
       repoUrl: "https://github.com"
     },
     {
-      id: "prism-dash",
+      id: "prism-wars",
       title: "Prism Wars",
       category: "Games",
       year: "2026",
@@ -72,9 +72,9 @@ window.SITE_CONTENT = {
       tags: ["HTML5 Canvas", "Roguelite", "Web Audio", "JavaScript"],
       image: "",
       accent: "prism",
-      liveUrl: "prism-dash/",
+      liveUrl: "prism-wars/",
       liveLabel: "Play Prism Wars",
-      repoUrl: "https://github.com/terencezhao/terencezhao.github.io/tree/main/prism-dash"
+      repoUrl: "https://github.com/terencezhao/terencezhao.github.io/tree/main/prism-wars"
     },
     {
       id: "mono-tokens",

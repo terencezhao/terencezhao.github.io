@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="72%">
+      <stop offset="0%" stop-color="#171f32"/>
+      <stop offset="100%" stop-color="#070a10"/>
+    </radialGradient>
+    <radialGradient id="clashGlow" cx="50%" cy="51%" r="48%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.18"/>
+      <stop offset="72%" stop-color="#a78bfa" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#070a10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamBlade" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="beamTether" x1="100%" y1="20%" x2="0%" y2="80%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="beamPulse" x1="85%" y1="100%" x2="15%" y2="0%">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="beamConstruct" x1="15%" y1="100%" x2="85%" y2="0%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="beamCannon" x1="0%" y1="20%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="facetBlade" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="facetTether" x1="100%" y1="20%" x2="0%" y2="80%">
+      <stop offset="0%" stop-color="#fecdd3"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="facetPulse" x1="80%" y1="100%" x2="20%" y2="0%">
+      <stop offset="0%" stop-color="#ddd6fe"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="facetConstruct" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#99f6e4"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="facetCannon" x1="0%" y1="20%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Obsidian Tile -->
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#94a3b8" stroke-opacity="0.16" stroke-width="4"/>
+
+  <!-- Ambient Clash Glow -->
+  <circle cx="256" cy="264" r="212" fill="url(#clashGlow)"/>
+
+  <!-- Tactical 5-Faction Orbital Arena Ring -->
+  <circle cx="256" cy="264" r="176" fill="none" stroke="#94a3b8" stroke-opacity="0.2" stroke-width="3.5" stroke-dasharray="22 14"/>
+
+  <!-- 5 Converging Faction Energy Beams -->
+  <!-- Blade (Top) -->
+  <polygon points="248,96 264,96 260,264 252,264" fill="url(#beamBlade)"/>
+  <!-- Tether (Top-Right) -->
+  <polygon points="418,203 423,218 259,268 254,258" fill="url(#beamTether)"/>
+  <!-- Pulse (Bottom-Right) -->
+  <polygon points="366,401 353,411 251,267 261,259" fill="url(#beamPulse)"/>
+  <!-- Construct (Bottom-Left) -->
+  <polygon points="159,411 146,401 251,259 261,267" fill="url(#beamConstruct)"/>
+  <!-- Cannon (Top-Left) -->
+  <polygon points="89,218 94,203 258,258 253,268" fill="url(#beamCannon)"/>
+
+  <!-- Central 5-Faction Faceted Battle Pentagon (center 256,264, R=112) -->
+  <!-- Top: Blade Cyan -->
+  <polygon points="256,264 190.2,173.4 321.8,173.4" fill="url(#facetBlade)"/>
+  <!-- Top-Right: Tether Coral -->
+  <polygon points="256,264 321.8,173.4 362.5,298.6" fill="url(#facetTether)"/>
+  <!-- Bottom-Right: Pulse Violet -->
+  <polygon points="256,264 362.5,298.6 256,376" fill="url(#facetPulse)"/>
+  <!-- Bottom-Left: Construct Teal -->
+  <polygon points="256,264 256,376 149.5,298.6" fill="url(#facetConstruct)"/>
+  <!-- Top-Left: Cannon Gold -->
+  <polygon points="256,264 149.5,298.6 190.2,173.4" fill="url(#facetCannon)"/>
+
+  <!-- Crisp Rim & Facet Ridges -->
+  <polygon points="190.2,173.4 321.8,173.4 362.5,298.6 256,376 149.5,298.6" fill="none" stroke="#f8fafc" stroke-opacity="0.9" stroke-width="5.5" stroke-linejoin="round"/>
+  <line x1="256" y1="264" x2="190.2" y2="173.4" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.5"/>
+  <line x1="256" y1="264" x2="321.8" y2="173.4" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.5"/>
+  <line x1="256" y1="264" x2="362.5" y2="298.6" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.5"/>
+  <line x1="256" y1="264" x2="256" y2="376" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.5"/>
+  <line x1="256" y1="264" x2="149.5" y2="298.6" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2.5"/>
+
+  <!-- Central Prime 5-Point White Clash Starburst -->
+  <polygon points="256,204 270.1,244.6 313.1,245.5 278.8,271.4 291.3,312.5 256,288 220.7,312.5 233.2,271.4 198.9,245.5 241.9,244.6" fill="#ffffff"/>
+
+  <!-- All 5 Rival Faction Ships in Exact Pentagon Formation (r=176) -->
+  <!-- 1. Top: BLADE (Cyan Diamond) -->
+  <g transform="translate(256,88) rotate(90)">
+    <polygon points="28,0 0,20 -22,0 0,-20" fill="#38bdf8"/>
+    <polygon points="10,0 0,7.5 -8,0 0,-7.5" fill="#ffffff"/>
+  </g>
+  <!-- 2. Top-Right: TETHER (Coral Razor Kite) -->
+  <g transform="translate(423,210) rotate(162)">
+    <polygon points="32,0 0,14 -24,0 0,-14" fill="#fb7185"/>
+    <polygon points="9.5,0 0,5.5 -7.5,0 0,-5.5" fill="#ffffff"/>
+  </g>
+  <!-- 3. Bottom-Right: PULSE (Violet Octa-Star) -->
+  <g transform="translate(360,406)">
+    <polygon points="25,0 0,25 -25,0 0,-25" fill="#a78bfa"/>
+    <rect x="-16" y="-16" width="32" height="32" fill="#a78bfa"/>
+    <circle cx="0" cy="0" r="8.5" fill="#ffffff"/>
+  </g>
+  <!-- 4. Bottom-Left: CONSTRUCT (Teal Hollow Hex + White Inner Hex) -->
+  <g transform="translate(152,406)">
+    <polygon points="25,0 12.5,21.7 -12.5,21.7 -25,0 -12.5,-21.7 12.5,-21.7" fill="#2dd4bf" fill-opacity="0.28" stroke="#2dd4bf" stroke-width="6.5" stroke-linejoin="round"/>
+    <polygon points="10,0 5,8.7 -5,8.7 -10,0 -5,-8.7 5,-8.7" fill="#ffffff"/>
+  </g>
+  <!-- 5. Top-Left: CANNON (Gold Winged Chevron) -->
+  <g transform="translate(89,210) rotate(18)">
+    <polygon points="29,0 -20,21 -9,0 -20,-21" fill="#fbbf24"/>
+    <circle cx="4" cy="0" r="6" fill="#ffffff"/>
+  </g>
+</svg>
