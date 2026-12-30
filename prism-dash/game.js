@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.14";
+  const GAME_VERSION = "v1.5.15";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1382,9 +1382,13 @@
         vy: 0,
         angle,
         radius: 13 * sizeBoost,
-        phase: "aim",
-        phaseTimer: Math.max(0.46, (stage === 2 ? 0.85 : 0.74) - diff * 0.22),
-        chargeSpeed: (stage === 2 ? 540 : 610) + diff * 250,
+        phase: "reposition",
+        phaseTimer: 0.45 + Math.random() * 0.4,
+        aimDuration: Math.max(0.56, (stage === 2 ? 0.92 : 0.82) - diff * 0.22),
+        repositionDuration: Math.max(0.9, 1.4 - diff * 0.38),
+        moveSpeed: (stage === 2 ? 115 : 132) + diff * 65,
+        shotSpeed: (stage === 2 ? 365 : 405) + diff * 135,
+        strafeDir: Math.random() < 0.5 ? 1 : -1,
         spawnTimer: 0.45,
         stunTimer: 0,
         grazeCd: 0,
@@ -1592,32 +1596,41 @@
 
   function spawnBeam() {
     const horizontal = Math.random() < 0.5;
+    const reverse = Math.random() < 0.5;
     let x1, y1, x2, y2;
     if (horizontal) {
       const targetY = clamp(player.y + (Math.random() - 0.5) * 140, 70, height - 70);
       const tilt = (Math.random() - 0.5) * 150;
-      x1 = -20;
+      x1 = -28;
       y1 = clamp(targetY - tilt, 40, height - 40);
-      x2 = width + 20;
+      x2 = width + 28;
       y2 = clamp(targetY + tilt, 40, height - 40);
     } else {
       const targetX = clamp(player.x + (Math.random() - 0.5) * 140, 70, width - 70);
       const tilt = (Math.random() - 0.5) * 150;
       x1 = clamp(targetX - tilt, 40, width - 40);
-      y1 = -20;
+      y1 = -28;
       x2 = clamp(targetX + tilt, 40, width - 40);
-      y2 = height + 20;
+      y2 = height + 28;
+    }
+    if (reverse) {
+      [x1, x2] = [x2, x1];
+      [y1, y2] = [y2, y1];
     }
     beams.push({
       x1,
       y1,
       x2,
       y2,
+      angle: Math.atan2(y2 - y1, x2 - x1),
       state: "warn",
       timer: 1.15,
       warnDuration: 1.15,
-      fireDuration: 0.42,
-      fadeDuration: 0.22,
+      fireDuration: 0.44,
+      zipDuration: 0.25,
+      fadeDuration: 0.26,
+      zipProgress: 0,
+      sparkTick: 0,
       phased: false,
       grazed: false
     });
@@ -3447,25 +3460,80 @@
         e.x += e.vx * dt;
         e.y += e.vy * dt;
       } else if (e.kind === "lancer") {
-        if (e.phase === "aim") {
-          const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
-          let diffA = targetAngle - e.angle;
-          while (diffA > Math.PI) diffA -= Math.PI * 2;
-          while (diffA < -Math.PI) diffA += Math.PI * 2;
-          e.angle += diffA * Math.min(1, dt * 8);
-          e.phaseTimer -= dt;
-          if (e.phaseTimer <= 0) {
-            e.phase = "charge";
-            e.vx = Math.cos(e.angle) * e.chargeSpeed;
-            e.vy = Math.sin(e.angle) * e.chargeSpeed;
-            spawnSparks(e.x, e.y, palette.lancer, 6);
-          }
-        } else {
+        const dxT = target.x - e.x;
+        const dyT = target.y - e.y;
+        const distT = Math.hypot(dxT, dyT) || 1;
+        const targetAngle = Math.atan2(dyT, dxT);
+        let diffA = targetAngle - e.angle;
+        while (diffA > Math.PI) diffA -= Math.PI * 2;
+        while (diffA < -Math.PI) diffA += Math.PI * 2;
+
+        if (e.phase === "reposition") {
+          e.angle += diffA * Math.min(1, dt * 7);
+          const nx = dxT / distT;
+          const ny = dyT / distT;
+          const tx = -ny * e.strafeDir;
+          const ty = nx * e.strafeDir;
+          const radial = distT < 185 ? -0.75 : distT > 340 ? 0.72 : 0.08;
+          const desiredVx = (nx * radial + tx * 0.82) * e.moveSpeed;
+          const desiredVy = (ny * radial + ty * 0.82) * e.moveSpeed;
+          e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
+          e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
           e.x += e.vx * dt;
           e.y += e.vy * dt;
-          if (e.x < -80 || e.x > width + 80 || e.y < -80 || e.y > height + 80) {
-            enemies.splice(idx, 1);
-            continue;
+          if (e.x < 34) {
+            e.x = 34;
+            e.vx = Math.abs(e.vx);
+            e.strafeDir *= -1;
+          } else if (e.x > width - 34) {
+            e.x = width - 34;
+            e.vx = -Math.abs(e.vx);
+            e.strafeDir *= -1;
+          }
+          if (e.y < 34) {
+            e.y = 34;
+            e.vy = Math.abs(e.vy);
+            e.strafeDir *= -1;
+          } else if (e.y > height - 34) {
+            e.y = height - 34;
+            e.vy = -Math.abs(e.vy);
+            e.strafeDir *= -1;
+          }
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            e.phase = "aim";
+            e.phaseTimer = e.aimDuration;
+          }
+        } else {
+          // Aim lock phase — freezes tracking briefly before firing so player can sidestep
+          if (e.phaseTimer > 0.16) {
+            e.angle += diffA * Math.min(1, dt * 7);
+          }
+          e.vx *= Math.pow(0.06, dt);
+          e.vy *= Math.pow(0.06, dt);
+          e.x = clamp(e.x + e.vx * dt, 30, width - 30);
+          e.y = clamp(e.y + e.vy * dt, 30, height - 30);
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            const fx = Math.cos(e.angle);
+            const fy = Math.sin(e.angle);
+            bossBullets.push({
+              x: e.x + fx * (e.radius + 6),
+              y: e.y + fy * (e.radius + 6),
+              vx: fx * e.shotSpeed,
+              vy: fy * e.shotSpeed,
+              radius: 6,
+              grazed: false,
+              color: palette.lancer,
+              isDart: true
+            });
+            e.vx = -fx * 145;
+            e.vy = -fy * 145;
+            addRing(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 24, 1.5);
+            spawnSparks(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 5);
+            e.phase = "reposition";
+            e.phaseTimer = e.repositionDuration + Math.random() * 0.35;
+            if (Math.random() < 0.4) e.strafeDir *= -1;
           }
         }
       } else if (e.kind === "splitter") {
@@ -3882,13 +3950,28 @@
       if (b.state === "warn" && b.timer <= 0) {
         b.state = "fire";
         b.timer = b.fireDuration;
+        b.zipProgress = 0;
+        b.sparkTick = 0;
         audio.playLaserFire();
         addShake(4.5);
       } else if (b.state === "fire") {
+        const elapsedFire = b.fireDuration - Math.max(0, b.timer);
+        b.zipProgress = clamp(elapsedFire / Math.max(0.01, b.zipDuration), 0, 1);
+        const tipX = b.x1 + (b.x2 - b.x1) * b.zipProgress;
+        const tipY = b.y1 + (b.y2 - b.y1) * b.zipProgress;
+
+        if (b.zipProgress < 1) {
+          b.sparkTick -= dt;
+          if (b.sparkTick <= 0) {
+            b.sparkTick = 0.025;
+            spawnSparks(tipX, tipY, palette.beamHot, 2);
+          }
+        }
+
         if (player.dashActive || player.invulnTimer > 0) {
           const crossed =
-            segmentsIntersect(player.prevX, player.prevY, player.x, player.y, b.x1, b.y1, b.x2, b.y2) ||
-            pointToSegmentDistSq(player.x, player.y, b.x1, b.y1, b.x2, b.y2) < 26 * 26;
+            segmentsIntersect(player.prevX, player.prevY, player.x, player.y, b.x1, b.y1, tipX, tipY) ||
+            pointToSegmentDistSq(player.x, player.y, b.x1, b.y1, tipX, tipY) < 26 * 26;
           if (crossed && !b.phased && player.dashActive) {
             b.phased = true;
             player.dashHitCount += 1;
@@ -3902,7 +3985,7 @@
             audio.playPhase();
           }
         } else {
-          const d2 = pointToSegmentDistSq(player.x, player.y, b.x1, b.y1, b.x2, b.y2);
+          const d2 = pointToSegmentDistSq(player.x, player.y, b.x1, b.y1, tipX, tipY);
           if (d2 <= (player.hurtRadius + 6) ** 2) {
             damagePlayer(player.x, player.y);
             if (gameState !== STATE.PLAYING) return;
@@ -4359,78 +4442,121 @@
   }
 
   function drawBoss() {
-    if (!boss) return;
-    ctx.save();
-    ctx.translate(boss.x, boss.y);
+    if (boss) {
+      ctx.save();
+      ctx.translate(boss.x, boss.y);
 
-    if (boss.spawnTimer > 0) {
-      const t = boss.spawnTimer / 0.85;
-      ctx.strokeStyle = palette.boss;
-      ctx.globalAlpha = 0.85 - t * 0.4;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, boss.radius + t * 65, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-      return;
+      if (boss.spawnTimer > 0) {
+        const t = boss.spawnTimer / 0.85;
+        ctx.strokeStyle = palette.boss;
+        ctx.globalAlpha = 0.85 - t * 0.4;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, boss.radius + t * 65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        if (boss.charging) {
+          const p = 1 - boss.chargeTimer / 0.68;
+          ctx.strokeStyle = palette.bossAccent;
+          ctx.globalAlpha = 0.35 + p * 0.55;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, boss.radius + 14 + (1 - p) * 28, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const bodyColor = boss.hitFlash > 0 ? palette.playerCore : palette.boss;
+        ctx.rotate(boss.rot);
+        ctx.shadowColor = boss.isFinal ? palette.bossAccent : palette.boss;
+        ctx.shadowBlur = boss.isFinal ? 26 : 18;
+        ctx.strokeStyle = bodyColor;
+        ctx.lineWidth = boss.isFinal ? 4 : 3.5;
+        drawPolygonPath(boss.isFinal ? 10 : boss.tier === 1 ? 6 : 8, boss.radius);
+        ctx.stroke();
+
+        if (boss.isFinal) {
+          ctx.strokeStyle = palette.bossAccent;
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.7;
+          drawPolygonPath(5, boss.radius + 11);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = bodyColor;
+        ctx.globalAlpha = 0.22;
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.rotate(-boss.rot * 2.2);
+        ctx.fillStyle = boss.hitFlash > 0 ? palette.bossAccent : palette.boss;
+        drawPolygonPath(4, boss.radius * 0.52);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        drawPolygonPath(4, boss.radius * 0.22);
+        ctx.fill();
+
+        ctx.restore();
+      }
     }
 
-    if (boss.charging) {
-      const p = 1 - boss.chargeTimer / 0.68;
-      ctx.strokeStyle = palette.bossAccent;
-      ctx.globalAlpha = 0.35 + p * 0.55;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, boss.radius + 14 + (1 - p) * 28, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    const bodyColor = boss.hitFlash > 0 ? palette.playerCore : palette.boss;
-    ctx.rotate(boss.rot);
-    ctx.shadowColor = boss.isFinal ? palette.bossAccent : palette.boss;
-    ctx.shadowBlur = boss.isFinal ? 26 : 18;
-    ctx.strokeStyle = bodyColor;
-    ctx.lineWidth = boss.isFinal ? 4 : 3.5;
-    drawPolygonPath(boss.isFinal ? 10 : boss.tier === 1 ? 6 : 8, boss.radius);
-    ctx.stroke();
-
-    if (boss.isFinal) {
-      ctx.strokeStyle = palette.bossAccent;
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.7;
-      drawPolygonPath(5, boss.radius + 11);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-
-    ctx.fillStyle = bodyColor;
-    ctx.globalAlpha = 0.22;
-    ctx.fill();
-
-    ctx.globalAlpha = 1;
-    ctx.rotate(-boss.rot * 2.2);
-    ctx.fillStyle = boss.hitFlash > 0 ? palette.bossAccent : palette.boss;
-    drawPolygonPath(4, boss.radius * 0.52);
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = palette.playerCore;
-    drawPolygonPath(4, boss.radius * 0.22);
-    ctx.fill();
-
-    ctx.restore();
-
-    // Boss bullets
+    // Enemy Artillery Darts & Boss Projectiles
     for (const b of bossBullets) {
       ctx.save();
       ctx.translate(b.x, b.y);
-      ctx.fillStyle = palette.bossAccent;
-      ctx.shadowColor = palette.boss;
-      ctx.shadowBlur = 8;
-      drawPolygonPath(4, b.radius);
-      ctx.fill();
+      if (b.isDart) {
+        const dartColor = b.color || palette.lancer;
+        ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.fillStyle = dartColor;
+        ctx.shadowColor = dartColor;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(b.radius * 2.0, 0);
+        ctx.lineTo(-b.radius * 1.0, b.radius * 0.75);
+        ctx.lineTo(-b.radius * 0.45, 0);
+        ctx.lineTo(-b.radius * 1.0, -b.radius * 0.75);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(1, 0, b.radius * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = b.color || palette.bossAccent;
+        ctx.shadowColor = palette.boss;
+        ctx.shadowBlur = 8;
+        drawPolygonPath(4, b.radius);
+        ctx.fill();
+      }
       ctx.restore();
     }
+  }
+
+  function drawRedStrikerShip(x, y, angle, scale = 1, alpha = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = palette.beamHot;
+    ctx.shadowColor = palette.beamHot;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(0, 9.5);
+    ctx.lineTo(-16, 0);
+    ctx.lineTo(0, -9.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = palette.beamCore;
+    drawPolygonPath(4, 4.4);
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawBeams() {
@@ -4461,32 +4587,58 @@
         ctx.moveTo(b.x1 - ux, b.y1 - uy);
         ctx.lineTo(b.x2 - ux, b.y2 - uy);
         ctx.stroke();
+
+        // Red Striker Ship revving at the arena edge ready to zoom across!
+        const peekT = 0.032 + progress * 0.016;
+        const jitter = progress > 0.65 ? (Math.random() - 0.5) * 3 : 0;
+        const sx = b.x1 + (b.x2 - b.x1) * peekT + (nx / len) * jitter;
+        const sy = b.y1 + (b.y2 - b.y1) * peekT + (ny / len) * jitter;
+        ctx.restore();
+        drawRedStrikerShip(sx, sy, b.angle, 0.85 + progress * 0.2, 0.45 + progress * 0.55);
+        continue;
       } else {
-        const alpha = b.state === "fade" ? clamp(b.timer / b.fadeDuration, 0, 1) : 1;
+        const isFading = b.state === "fade";
+        const alpha = isFading ? clamp(b.timer / b.fadeDuration, 0, 1) : 1;
+        const p = isFading ? 1 : b.zipProgress;
+        const tipX = b.x1 + (b.x2 - b.x1) * p;
+        const tipY = b.y1 + (b.y2 - b.y1) * p;
+
         ctx.lineCap = "round";
         ctx.strokeStyle = palette.beamHot;
         ctx.lineWidth = 16 * alpha;
         ctx.globalAlpha = alpha * 0.28;
         ctx.beginPath();
         ctx.moveTo(b.x1, b.y1);
-        ctx.lineTo(b.x2, b.y2);
+        ctx.lineTo(tipX, tipY);
         ctx.stroke();
 
         ctx.globalAlpha = alpha;
         ctx.lineWidth = 7 * alpha;
         ctx.beginPath();
         ctx.moveTo(b.x1, b.y1);
-        ctx.lineTo(b.x2, b.y2);
+        ctx.lineTo(tipX, tipY);
         ctx.stroke();
 
         ctx.strokeStyle = palette.beamCore;
         ctx.lineWidth = 2.5 * alpha;
         ctx.beginPath();
         ctx.moveTo(b.x1, b.y1);
-        ctx.lineTo(b.x2, b.y2);
+        ctx.lineTo(tipX, tipY);
         ctx.stroke();
+        ctx.restore();
+
+        // Zooming Red Striker Ship painting the laser wake across the screen!
+        if (!isFading && p < 1) {
+          for (let g = 2; g >= 1; g--) {
+            const gp = Math.max(0, p - g * 0.045);
+            const gx = b.x1 + (b.x2 - b.x1) * gp;
+            const gy = b.y1 + (b.y2 - b.y1) * gp;
+            drawRedStrikerShip(gx, gy, b.angle, 1.05 - g * 0.08, 0.28 / g);
+          }
+          drawRedStrikerShip(tipX, tipY, b.angle, 1.15, 1);
+        }
+        continue;
       }
-      ctx.restore();
     }
   }
 
@@ -4526,17 +4678,24 @@
       }
 
       if (e.kind === "lancer" && e.phase === "aim" && e.stunTimer <= 0) {
+        const charge = clamp(1 - e.phaseTimer / Math.max(0.01, e.aimDuration || 0.8), 0, 1);
         ctx.save();
         ctx.rotate(e.angle);
         ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.42;
-        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.28 + charge * 0.42;
+        ctx.lineWidth = 1.2 + charge * 1.1;
         ctx.setLineDash([6, 7]);
         ctx.beginPath();
-        ctx.moveTo(e.radius + 4, 0);
-        ctx.lineTo(Math.max(width, height), 0);
+        ctx.moveTo(e.radius + 6, 0);
+        ctx.lineTo(Math.min(460, Math.max(width, height) * 0.55), 0);
         ctx.stroke();
         ctx.setLineDash([]);
+        // Charging amber muzzle bead on the nose before firing
+        ctx.fillStyle = palette.playerCore;
+        ctx.globalAlpha = 0.4 + charge * 0.6;
+        ctx.beginPath();
+        ctx.arc(e.radius * 1.4, 0, 1.8 + charge * 3.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
 
