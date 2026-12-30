@@ -4,7 +4,7 @@
    cache fallback so updates load when online and flights/subways work 100%.
    ========================================================================== */
 
-const CACHE_NAME = "prism-wars-v1.5.38";
+const CACHE_NAME = "prism-wars-v1.5.39";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

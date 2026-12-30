@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.38";
+  const GAME_VERSION = "v1.5.39";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -255,7 +255,7 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "Victory reward chassis. Combines Phase Cleave Dash, 1 Hunter Drone, and auto-bolt bursts — and drafts evolutions from EVERY class tree."
+      desc: "Victory reward chassis. Every action unleashes all 5 class abilities at once (Blade Dash, Cannon Volley, Construct Bomb, Pulse Nova & Tether Trail) and drafts from every tree."
     }
   ];
 
@@ -742,7 +742,12 @@
         base *= 1.52 + getLv("tether_reach") * 0.16;
       }
     }
-    if (coreStyle === "prime") base = 520;
+    if (coreStyle === "prime") {
+      base = 520;
+      if (tetherActiveTimer > 0) {
+        base *= 1.38 + getLv("tether_reach") * 0.14;
+      }
+    }
     if (bladeSurgeTimer > 0) base *= 1.24;
     return base;
   }
@@ -1219,7 +1224,7 @@
 
   function spawnDecoy(x, y) {
     const gravLv = getLv("gravity_decoy");
-    if (coreStyle !== "construct" && gravLv <= 0) return;
+    if (coreStyle !== "construct" && coreStyle !== "prime" && gravLv <= 0) return;
     if (decoys.length >= 4) decoys.shift();
     decoys.push({
       x,
@@ -1917,38 +1922,42 @@
     addRipple(player.x, player.y, dashColor, 190, 11);
     spawnSparks(player.x, player.y, dashColor, 7);
 
-    // Construct Core: pure defensive Phase Shift drops a Taunt Decoy & pushes close threats back
-    if (coreStyle === "construct" || (coreStyle === "prime" && getLv("gravity_decoy") > 0)) {
-      spawnDecoy(player.x, player.y);
-      for (const e of enemies) {
-        if (e.spawnTimer > 0) continue;
-        const ex = e.x - player.x;
-        const ey = e.y - player.y;
-        const d = Math.hypot(ex, ey) || 1;
-        if (d < 95) {
-          e.vx += (ex / d) * 200;
-          e.vy += (ey / d) * 200;
-        }
-      }
-    }
-
-    // Prime hybrid bonus: launches forward-aimed bolts on Dash!
+    // Prime Apex Hybrid: unleashes ALL 5 class click abilities at once!
+    // (1) Blade Cleave Dash (above) + (2) Construct Bomb + (3) Cannon Volley + (4) Tether Surge Trail + (5) Pulse Nova!
     if (coreStyle === "prime") {
-      const target = findForwardTarget(player.x, player.y, dx, dy, 580, 0.5);
+      const ox = player.dashOriginX;
+      const oy = player.dashOriginY;
+
+      // Construct: drop Timed Bomb at origin
+      spawnDecoy(ox, oy);
+
+      // Cannon: fire forward-cone locking Prism Volley
+      const target = findForwardTarget(ox, oy, dx, dy, 580, 0.5);
       const boltAngle = target
-        ? Math.atan2(target.y - player.y, target.x - player.x)
+        ? Math.atan2(target.y - oy, target.x - ox)
         : aimAngle;
-      fireCannonVolley(player.x, player.y, boltAngle);
-      if (getLv("pulse_echo") > 0 || getLv("pulse_pull") > 0 || getLv("pulse_shards") > 0 || getLv("pulse_flare") > 0) {
-        executePulseNova(player.x, player.y, 115, false);
-      }
-      if (getLv("tether_arc") > 0 || getLv("tether_loop") > 0 || getLv("tether_web") > 0 || getLv("tether_reach") > 0) {
-        tetherActiveMax = 0.85 + getLv("tether_web") * 0.45;
-        tetherActiveTimer = tetherActiveMax;
-        tetherRibbonId += 1;
-        tetherSeq = 0;
-        tetherLastX = player.x;
-        tetherLastY = player.y;
+      fireCannonVolley(ox, oy, boltAngle);
+
+      // Tether: ignite high-speed Surge Laser Trail behind movement
+      tetherActiveMax = 0.95 + getLv("tether_web") * 0.35;
+      tetherActiveTimer = tetherActiveMax;
+      tetherRibbonId += 1;
+      tetherSeq = 0;
+      tetherLastX = ox;
+      tetherLastY = oy;
+
+      // Pulse: unleash Shockwave Nova (+ Resonance Echo if drafted)
+      const primeNovaR = 112;
+      executePulseNova(ox, oy, primeNovaR, false);
+      if (gameState !== STATE.PLAYING) return;
+      const echoLv = getLv("pulse_echo");
+      if (echoLv > 0) {
+        pendingNovas.push({
+          x: ox,
+          y: oy,
+          radius: primeNovaR * (1.35 + echoLv * 0.2),
+          timer: 0.28
+        });
       }
     }
   }
@@ -3423,8 +3432,8 @@
 
       const d2 = distSq(player.x, player.y, b.x, b.y);
       if (player.dashActive || isTetherSurging()) {
-        // Phase Blade can slice boss projectiles out of the air; Tether Surge phases cleanly through!
-        if (player.dashActive && coreStyle === "blade" && d2 < (getShatterHitRadius() + b.radius) ** 2) {
+        // Phase Blade & Prime can slice projectiles out of the air; Tether Surge phases cleanly through!
+        if (player.dashActive && (coreStyle === "blade" || coreStyle === "prime") && d2 < (getShatterHitRadius() + b.radius) ** 2) {
           spawnSparks(b.x, b.y, palette.blade, 5);
           bossBullets.splice(i, 1);
         }
