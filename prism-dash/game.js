@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.13";
+  const GAME_VERSION = "v1.5.14";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -525,7 +525,7 @@
   let unlockedClasses = loadUnlockedClasses();
   let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
-  const SHIELD_REPAIR_COST = 45;
+  const SHIELD_REPAIR_COST = 40;
   let shieldRepairMotes = 0;
   let decoyCooldown = 0;
   let missileCooldown = 0;
@@ -1508,8 +1508,20 @@
     syncStageUI();
   }
 
+  function getRemainingSpawnSlots() {
+    if (isBossStage) return 0;
+    let activeVal = 0;
+    for (const e of enemies) {
+      activeVal += e.kind === "splitter" ? 3 : 1;
+    }
+    return Math.max(0, stageQuota - stageKills - activeVal);
+  }
+
   function spawnWave() {
     if (isBossStage) return;
+    let slots = getRemainingSpawnSlots();
+    if (slots <= 0) return;
+
     const diff = clamp((stage - 1) / (MAX_STAGE - 1), 0, 1);
     const maxActive =
       stage === 1
@@ -1525,41 +1537,55 @@
                 : Math.min(16, Math.floor(8 + (stage - 5) * 0.45));
     if (enemies.length >= maxActive) return;
 
+    const trySpawn = (kind) => {
+      if (enemies.length >= maxActive || slots <= 0) return;
+      const cost = kind === "splitter" ? 3 : 1;
+      if (slots < cost) {
+        if (kind === "splitter" && slots >= 1) {
+          spawnEnemy(Math.random() < 0.5 ? "seeker" : "lancer");
+          slots -= 1;
+        }
+        return;
+      }
+      spawnEnemy(kind);
+      slots -= cost;
+    };
+
     const r = Math.random();
     if (stage === 1) {
-      spawnEnemy("seeker");
-      if (enemies.length < 2) spawnEnemy("seeker");
+      trySpawn("seeker");
+      if (enemies.length < 2) trySpawn("seeker");
     } else if (stage === 2) {
-      if (r < 0.55) spawnEnemy("lancer");
-      else spawnEnemy("seeker");
+      if (r < 0.55) trySpawn("lancer");
+      else trySpawn("seeker");
     } else if (stage === 3) {
-      if (r < 0.45) spawnEnemy("splitter");
-      else if (r < 0.75) spawnEnemy("seeker");
-      else spawnEnemy("lancer");
+      if (r < 0.45) trySpawn("splitter");
+      else if (r < 0.75) trySpawn("seeker");
+      else trySpawn("lancer");
     } else if (stage === 4) {
-      if (r < 0.36) spawnEnemy("seeker");
-      else if (r < 0.7) spawnEnemy("lancer");
-      else spawnEnemy("splitter");
+      if (r < 0.36) trySpawn("seeker");
+      else if (r < 0.7) trySpawn("lancer");
+      else trySpawn("splitter");
     } else if (stage === 5) {
-      if (r < 0.42) spawnEnemy("seeker");
-      else if (r < 0.72) spawnEnemy("lancer");
-      else spawnEnemy("splitter");
+      if (r < 0.42) trySpawn("seeker");
+      else if (r < 0.72) trySpawn("lancer");
+      else trySpawn("splitter");
     } else {
       const bonusSpawn = stage >= 14 && Math.random() < Math.min(0.42, (stage - 13) * 0.04);
       if (r < 0.35) {
-        spawnEnemy("seeker");
-        if (Math.random() < 0.6) spawnEnemy("seeker");
+        trySpawn("seeker");
+        if (Math.random() < 0.6) trySpawn("seeker");
       } else if (r < 0.68) {
-        spawnEnemy("lancer");
-        if (diff > 0.35 && Math.random() < 0.45) spawnEnemy("lancer");
+        trySpawn("lancer");
+        if (diff > 0.35 && Math.random() < 0.45) trySpawn("lancer");
       } else if (r < 0.9) {
-        spawnEnemy("splitter");
+        trySpawn("splitter");
       } else {
-        spawnEnemy("seeker");
-        spawnEnemy("lancer");
+        trySpawn("seeker");
+        trySpawn("lancer");
       }
-      if (bonusSpawn && enemies.length < maxActive) {
-        spawnEnemy(Math.random() < 0.5 ? "seeker" : "lancer");
+      if (bonusSpawn) {
+        trySpawn(Math.random() < 0.5 ? "seeker" : "lancer");
       }
     }
   }
@@ -2244,7 +2270,6 @@
 
     for (const e of enemies) {
       spawnShatterParticles(e.x, e.y, palette.player, 6, 180);
-      spawnMotes(e.x, e.y, 1);
     }
     enemies = [];
     beams = [];
@@ -2618,20 +2643,18 @@
     }
   }
 
-  function collectMote(m, duringStageClear = false) {
+  function collectMote(m) {
     addScore(25 * combo);
-    if (!duringStageClear) {
-      refreshComboTimer(0.7);
-      if (player.dashCooldown > 0) {
-        player.dashCooldown = Math.max(0, player.dashCooldown - 0.11);
-        if (player.dashCooldown === 0) {
-          player.readyFlash = 0.28;
-          addRing(player.x, player.y, palette.player, 34, 1.8);
-        }
+    refreshComboTimer(0.7);
+    if (player.dashCooldown > 0) {
+      player.dashCooldown = Math.max(0, player.dashCooldown - 0.11);
+      if (player.dashCooldown === 0) {
+        player.readyFlash = 0.28;
+        addRing(player.x, player.y, palette.player, 34, 1.8);
       }
     }
 
-    if (!duringStageClear && player.shields < player.maxShields) {
+    if (player.shields < player.maxShields) {
       shieldRepairMotes += 1;
       if (shieldRepairMotes >= SHIELD_REPAIR_COST) {
         shieldRepairMotes = 0;
@@ -2653,17 +2676,13 @@
 
   function updateStageClear(dt) {
     stageClearTimer -= dt;
-    // Vacuum all motes rapidly into the player!
+    // Fade out any uncollected motes cleanly without fake stage-end vacuum
     for (let i = motes.length - 1; i >= 0; i--) {
       const m = motes[i];
-      const dx = player.x - m.x;
-      const dy = player.y - m.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      m.x += (dx / dist) * 950 * dt;
-      m.y += (dy / dist) * 950 * dt;
-      if (dist < 24) {
+      m.life -= dt * 3.2;
+      m.rot += dt * 4.5;
+      if (m.life <= 0) {
         motes.splice(i, 1);
-        collectMote(m, true);
       }
     }
     displayScore += (score - displayScore) * Math.min(1, dt * 16);
@@ -2955,6 +2974,9 @@
 
     // Spawners (natural progression: Beams start Stage 4, Sentinels start Stage 3)
     if (!isBossStage) {
+      if (enemies.length === 0 && getRemainingSpawnSlots() > 0) {
+        spawnTimer = Math.min(spawnTimer, 0.22);
+      }
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
         spawnWave();
@@ -2973,7 +2995,7 @@
       if (stage >= 3) {
         sentinelTimer -= dt;
         if (sentinelTimer <= 0) {
-          if (!enemies.some((e) => e.kind === "sentinel")) {
+          if (getRemainingSpawnSlots() >= 1 && !enemies.some((e) => e.kind === "sentinel")) {
             spawnEnemy("sentinel");
           }
           sentinelTimer = 13 + Math.random() * 4;
@@ -3928,7 +3950,7 @@
 
       if (d2 < 24 * 24) {
         motes.splice(i, 1);
-        collectMote(m, false);
+        collectMote(m);
       }
     }
   }
