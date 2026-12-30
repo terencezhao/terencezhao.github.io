@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.5";
+  const GAME_VERSION = "v1.8.6";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -190,21 +190,21 @@
 
   const ICONS = {
     cannon:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M25.4,14 L4.6,22.8 Q11.8,14 4.6,5.2 Z" fill="currentColor"/><circle cx="14.2" cy="14" r="2.8" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M25.4,14 L4.6,22.8 Q11.8,14 4.6,5.2 Z" fill="currentColor"/><polygon points="17.2,14.0 11.8,17.1 11.8,10.9" fill="#ffffff"/></svg>',
     blade:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="18.6,14 13,17.4 8.8,14 13,10.6" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.6,14 13,21.8 4.2,14 13,6.2" fill="currentColor"/><polygon points="16.1,16.5 11.1,16.5 11.1,11.5 16.1,11.5" fill="#ffffff"/></svg>',
     solar:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,2.2 Q15,12.7 25.2,10.4 Q15.6,14.5 20.9,23.5 Q14,15.7 7.1,23.5 Q12.4,14.5 2.8,10.4 Q13,12.7 14,2.2 Z" fill="currentColor"/><circle cx="14" cy="14" r="3.1" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,2.2 Q15,12.7 25.2,10.4 Q15.6,14.5 20.9,23.5 Q14,15.7 7.1,23.5 Q12.4,14.5 2.8,10.4 Q13,12.7 14,2.2 Z" fill="currentColor"/><polygon points="14.0,10.4 17.4,12.9 16.1,16.9 11.9,16.9 10.6,12.9" fill="#ffffff"/></svg>',
     construct:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.8,14 19.4,23.35 8.6,23.35 3.2,14 8.6,4.65 19.4,4.65" fill="currentColor"/><polygon points="18.5,14 16.25,17.9 11.75,17.9 9.5,14 11.75,10.1 16.25,10.1" fill="#ffffff"/></svg>',
     flux:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.4,6.4 14.5,12.2 14.5,15.8 24.4,21.6 11.6,21.2 4.2,14 11.6,6.8" fill="currentColor"/><polygon points="19.5,14 13.8,16.8 10.2,14 13.8,11.2" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.4,6.4 14.5,12.2 14.5,15.8 24.4,21.6 11.6,21.2 4.2,14 11.6,6.8" fill="currentColor"/><polygon points="13.8,14.0 12.7,16.3 10.1,16.9 8.1,15.3 8.1,12.7 10.1,11.1 12.7,11.7" fill="#ffffff"/></svg>',
     pulse:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><circle cx="14" cy="14" r="3.8" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><polygon points="17.7,15.5 15.5,17.7 12.5,17.7 10.3,15.5 10.3,12.5 12.5,10.3 15.5,10.3 17.7,12.5" fill="#ffffff"/></svg>',
     tether:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="26.2,14 17.4,17.2 15.2,23.8 9.8,18.0 4.2,20.0 4.2,8.0 9.8,10.0 15.2,4.2 17.4,10.8" fill="currentColor"/><polygon points="18.2,14 14.5,16.4 11.2,14 14.5,11.6" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="26.2,14 17.4,17.2 15.2,23.8 9.8,18.0 4.2,20.0 4.2,8.0 9.8,10.0 15.2,4.2 17.4,10.8" fill="currentColor"/><polygon points="15.1,14.0 14.4,16.0 12.5,17.1 10.5,16.7 9.1,15.1 9.1,12.9 10.4,11.3 12.5,10.9 14.4,12.0" fill="#ffffff"/></svg>',
     prime:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,14 L14,2.6 A11.4,11.4 0 0,1 22.9,6.9 Z" fill="#fb7185"/><path d="M14,14 L22.9,6.9 A11.4,11.4 0 0,1 25.1,16.5 Z" fill="#fb923c"/><path d="M14,14 L25.1,16.5 A11.4,11.4 0 0,1 18.9,24.3 Z" fill="#fbbf24"/><path d="M14,14 L18.9,24.3 A11.4,11.4 0 0,1 9.1,24.3 Z" fill="#2dd4bf"/><path d="M14,14 L9.1,24.3 A11.4,11.4 0 0,1 2.9,16.5 Z" fill="#38bdf8"/><path d="M14,14 L2.9,16.5 A11.4,11.4 0 0,1 5.1,6.9 Z" fill="#818cf8"/><path d="M14,14 L5.1,6.9 A11.4,11.4 0 0,1 14,2.6 Z" fill="#c084fc"/><circle cx="14" cy="14" r="11.4" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="1.25"/><polygon points="14,8.2 15.6,12.4 19.8,14 15.6,15.6 14,19.8 12.4,15.6 8.2,14 12.4,12.4" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M14,14 L14,2.6 A11.4,11.4 0 0,1 22.9,6.9 Z" fill="#fb7185"/><path d="M14,14 L22.9,6.9 A11.4,11.4 0 0,1 25.1,16.5 Z" fill="#fb923c"/><path d="M14,14 L25.1,16.5 A11.4,11.4 0 0,1 18.9,24.3 Z" fill="#fbbf24"/><path d="M14,14 L18.9,24.3 A11.4,11.4 0 0,1 9.1,24.3 Z" fill="#2dd4bf"/><path d="M14,14 L9.1,24.3 A11.4,11.4 0 0,1 2.9,16.5 Z" fill="#38bdf8"/><path d="M14,14 L2.9,16.5 A11.4,11.4 0 0,1 5.1,6.9 Z" fill="#818cf8"/><path d="M14,14 L5.1,6.9 A11.4,11.4 0 0,1 14,2.6 Z" fill="#c084fc"/><circle cx="14" cy="14" r="11.4" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="1.25"/><circle cx="14" cy="14" r="4.5" fill="#ffffff"/></svg>',
     core:
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
     lock:
@@ -7390,21 +7390,11 @@
         ctx.arc(0, 0, pR, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Radiant White 4-Point Clash Starburst Core
+        // Radiant White Circle Core (∞-gon matching circular Prime)
         ctx.globalAlpha = 1;
         ctx.fillStyle = palette.playerCore;
-        const outS = r * 0.6;
-        const inS = r * 0.22;
         ctx.beginPath();
-        ctx.moveTo(0, -outS);
-        ctx.lineTo(inS, -inS);
-        ctx.lineTo(outS, 0);
-        ctx.lineTo(inS, inS);
-        ctx.lineTo(0, outS);
-        ctx.lineTo(-inS, inS);
-        ctx.lineTo(-outS, 0);
-        ctx.lineTo(-inS, -inS);
-        ctx.closePath();
+        ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
@@ -7534,7 +7524,8 @@
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = palette.beamCore;
-    drawPolygonPath(4, 4.4);
+    ctx.translate(-r * 0.14, 0);
+    drawPolygonPath(9, 3.8);
     ctx.fill();
     ctx.restore();
   }
@@ -7820,7 +7811,7 @@
       ctx.rotate(e.angle);
 
       if (e.kind === "seeker") {
-        // Orange 4-sided Directional Diamond (Blade mirror — clearly shows facing!)
+        // Orange 4-sided Directional Diamond + White Regular Square core
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(e.radius * 1.38, 0);
@@ -7830,25 +7821,25 @@
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(e.radius * 0.58, 0);
-        ctx.lineTo(0, e.radius * 0.34);
-        ctx.lineTo(-e.radius * 0.38, 0);
-        ctx.lineTo(0, -e.radius * 0.34);
-        ctx.closePath();
+        ctx.globalAlpha = 0.92;
+        ctx.save();
+        ctx.rotate(Math.PI / 4);
+        drawPolygonPath(4, e.radius * 0.36);
         ctx.fill();
+        ctx.restore();
       } else if (e.kind === "lancer") {
-        // Red 3-sided Razor Delta with inward-curved stern (Cannon mirror)
+        // Red 3-sided Razor Delta + White Regular Triangle core
         ctx.fillStyle = color;
         drawCurvedTri3Path(e.radius);
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
-        ctx.beginPath();
-        ctx.arc(e.radius * 0.06, 0, e.radius * 0.24, 0, Math.PI * 2);
+        ctx.save();
+        ctx.translate(e.radius * 0.04, 0);
+        drawPolygonPath(3, e.radius * 0.36);
         ctx.fill();
+        ctx.restore();
       } else if (e.kind === "splitter") {
-        // Indigo 8-point Concentric Octa-Star (Nova mirror)
+        // Indigo 8-point Concentric Octa-Star + White Regular Octagon core
         ctx.fillStyle = color;
         drawPolygonPath(4, e.radius * 1.08);
         ctx.fill();
@@ -7856,11 +7847,13 @@
         drawPolygonPath(4, e.radius * 0.94);
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
-        ctx.beginPath();
-        ctx.arc(0, 0, e.radius * 0.36, 0, Math.PI * 2);
+        ctx.save();
+        ctx.rotate(Math.PI / 8);
+        drawPolygonPath(8, e.radius * 0.38);
         ctx.fill();
+        ctx.restore();
       } else if (e.kind === "sentinel") {
-        // Green 6-sided Armored Hexagon (Sentinel mirror)
+        // Green 6-sided Armored Hexagon + White Regular Hexagon core
         const pulse = 1 + Math.sin(elapsed * 6) * 0.07;
         ctx.scale(pulse, pulse);
         ctx.fillStyle = color;
@@ -7870,7 +7863,7 @@
         drawPolygonPath(6, e.radius * 0.44);
         ctx.fill();
       } else if (e.kind === "striker") {
-        // Violet 9-sided Winged Ultraviolet Lance (Striker mirror)
+        // Violet 9-sided Winged Lance + White Regular Nonagon core
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = e.phase === "charge" ? 16 : 10;
@@ -7888,10 +7881,13 @@
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
-        drawPolygonPath(4, 3.8);
+        ctx.save();
+        ctx.translate(-e.radius * 0.14, 0);
+        drawPolygonPath(9, e.radius * 0.32);
         ctx.fill();
+        ctx.restore();
       } else if (e.kind === "spinner") {
-        // Yellow 5-Curved-Side Star (Solar mirror)
+        // Yellow 5-Curved-Side Star + White Regular Pentagon core
         ctx.rotate(-e.angle + (e.spin || elapsed * 4.5));
         ctx.fillStyle = color;
         ctx.shadowColor = color;
@@ -7900,11 +7896,13 @@
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
-        ctx.beginPath();
-        ctx.arc(0, 0, e.radius * 0.32, 0, Math.PI * 2);
+        ctx.save();
+        ctx.rotate(-Math.PI / 2);
+        drawPolygonPath(5, e.radius * 0.36);
         ctx.fill();
+        ctx.restore();
       } else if (e.kind === "coil") {
-        // Indigo Flux Coil (twin-pronged arc coil mirroring playable FLUX!)
+        // Blue 7-sided Twin-Prong Coil + White Regular Heptagon core
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = 10;
@@ -7920,13 +7918,11 @@
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.fillStyle = palette.playerCore;
-        ctx.beginPath();
-        ctx.moveTo(e.radius * 0.58, 0);
-        ctx.lineTo(0, e.radius * 0.3);
-        ctx.lineTo(-e.radius * 0.38, 0);
-        ctx.lineTo(0, -e.radius * 0.3);
-        ctx.closePath();
+        ctx.save();
+        ctx.translate(-e.radius * 0.24, 0);
+        drawPolygonPath(7, e.radius * 0.3);
         ctx.fill();
+        ctx.restore();
       } else if (e.kind === "mini") {
         ctx.fillStyle = color;
         drawPolygonPath(3, e.radius * 1.15);
@@ -8197,29 +8193,33 @@
     ctx.shadowBlur = player.dashActive ? 22 : 12;
 
     if (coreStyle === "cannon") {
-      // Red 3-Sided Razor Delta with inward-curved stern
+      // Red 3-Sided Razor Delta + White Regular Triangle core
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
       drawCurvedTri3Path(player.radius);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(player.radius * 0.06, 0, 3.5, 0, Math.PI * 2);
+      ctx.save();
+      ctx.translate(player.radius * 0.04, 0);
+      drawPolygonPath(3, player.radius * 0.36);
       ctx.fill();
+      ctx.restore();
     } else if (coreStyle === "solar") {
-      // Yellow 5-Curved-Side Spinning Star (5 sharp tips joined by 5 smooth concave arcs)
+      // Yellow 5-Curved-Side Star + White Regular Pentagon core
       ctx.rotate(player.spin * 0.9);
       ctx.fillStyle = styleColor;
       drawCurvedStar5Path(player.radius * 1.28);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(0, 0, player.radius * 0.32, 0, Math.PI * 2);
+      ctx.save();
+      ctx.rotate(-Math.PI / 2);
+      drawPolygonPath(5, player.radius * 0.36);
       ctx.fill();
+      ctx.restore();
     } else if (coreStyle === "construct") {
-      // Green 6-Sided Armored Hexagon Core
+      // Green 6-Sided Armored Hexagon + White Regular Hexagon core
       ctx.rotate(player.spin * 0.5);
       ctx.fillStyle = styleColor;
       drawPolygonPath(6, player.radius * 1.06);
@@ -8229,7 +8229,7 @@
       drawPolygonPath(6, player.radius * 0.44);
       ctx.fill();
     } else if (coreStyle === "flux") {
-      // Blue 7-Sided Twin-Prong Arc Coil
+      // Blue 7-Sided Twin-Prong Coil + White Regular Heptagon core
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
       ctx.beginPath();
@@ -8244,15 +8244,13 @@
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.moveTo(player.radius * 0.62, 0);
-      ctx.lineTo(0, player.radius * 0.32);
-      ctx.lineTo(-player.radius * 0.42, 0);
-      ctx.lineTo(0, -player.radius * 0.32);
-      ctx.closePath();
+      ctx.save();
+      ctx.translate(-player.radius * 0.24, 0);
+      drawPolygonPath(7, player.radius * 0.3);
       ctx.fill();
+      ctx.restore();
     } else if (coreStyle === "pulse") {
-      // Indigo 8-Point Concentric Octa-Star
+      // Indigo 8-Point Concentric Octa-Star + White Regular Octagon core
       ctx.rotate(player.spin * 0.7);
       ctx.fillStyle = styleColor;
       drawPolygonPath(4, player.radius * 1.06);
@@ -8262,11 +8260,13 @@
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(0, 0, player.radius * 0.38, 0, Math.PI * 2);
+      ctx.save();
+      ctx.rotate(Math.PI / 8);
+      drawPolygonPath(8, player.radius * 0.38);
       ctx.fill();
+      ctx.restore();
     } else if (coreStyle === "tether") {
-      // Violet 9-Sided Winged Ultraviolet Lance
+      // Violet 9-Sided Winged Ultraviolet Lance + White Regular Nonagon core
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
       ctx.beginPath();
@@ -8283,15 +8283,13 @@
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.moveTo(player.radius * 0.48, 0);
-      ctx.lineTo(player.radius * 0.08, player.radius * 0.28);
-      ctx.lineTo(-player.radius * 0.32, 0);
-      ctx.lineTo(player.radius * 0.08, -player.radius * 0.28);
-      ctx.closePath();
+      ctx.save();
+      ctx.translate(-player.radius * 0.14, 0);
+      drawPolygonPath(9, player.radius * 0.32);
       ctx.fill();
+      ctx.restore();
     } else if (coreStyle === "prime") {
-      // Prime Circular (∞-Sided) 7-Color ROYGBIV Spectral Prism + Radiant White Starburst
+      // Prime Circular (∞-Sided) 7-Color ROYGBIV Spectral Prism + White Circle core
       const r = player.radius;
       const spectral = [
         palette.bolt,
@@ -8327,24 +8325,14 @@
       ctx.arc(0, 0, pR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Radiant white 4-point clash starburst core
+      // Pure white circular core (∞-gon)
       ctx.globalAlpha = 1;
       ctx.fillStyle = palette.playerCore;
-      const outS = r * 0.62;
-      const inS = r * 0.22;
       ctx.beginPath();
-      ctx.moveTo(0, -outS);
-      ctx.lineTo(inS, -inS);
-      ctx.lineTo(outS, 0);
-      ctx.lineTo(inS, inS);
-      ctx.lineTo(0, outS);
-      ctx.lineTo(-inS, inS);
-      ctx.lineTo(-outS, 0);
-      ctx.lineTo(-inS, -inS);
-      ctx.closePath();
+      ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Orange BLADE: 4-Sided Directional Diamond pointing along aim!
+      // Orange BLADE: 4-Sided Directional Diamond + White Regular Square core
       ctx.rotate(player.angle);
       if (player.dashActive) ctx.scale(1.24, 0.84);
       ctx.fillStyle = styleColor;
@@ -8357,13 +8345,11 @@
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.moveTo(player.radius * 0.58, 0);
-      ctx.lineTo(0, player.radius * 0.34);
-      ctx.lineTo(-player.radius * 0.38, 0);
-      ctx.lineTo(0, -player.radius * 0.34);
-      ctx.closePath();
+      ctx.save();
+      ctx.rotate(Math.PI / 4);
+      drawPolygonPath(4, player.radius * 0.36);
       ctx.fill();
+      ctx.restore();
     }
 
     ctx.restore();
