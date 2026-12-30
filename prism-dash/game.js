@@ -6,6 +6,11 @@
 (function () {
   "use strict";
 
+  const GAME_VERSION = "v1.4.0";
+  document.querySelectorAll("[data-version]").forEach((el) => {
+    el.textContent = GAME_VERSION;
+  });
+
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
