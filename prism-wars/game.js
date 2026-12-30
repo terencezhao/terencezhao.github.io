@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.6.0";
+  const GAME_VERSION = "v1.6.1";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -227,7 +227,7 @@
       actionLabel: "CHAKRAM",
       starter: false,
       unlockHint: "Clear Stage 5",
-      desc: "Orange spectral boomeranger. Hurls a spinning Solar Chakram that slices packs, ricochets off arena walls, and curves back — catch it to cut cooldown."
+      desc: "Orange spectral boomeranger. Launches 1 spinning Solar Chakram that slices packs, ricochets off walls, and curves back — catch it to relaunch immediately."
     },
     {
       id: "cannon",
@@ -531,8 +531,8 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Hurl 2 angled Solar Chakrams at once to carve wide crisscrossing boomerang lanes."
-          : "Unleash a 3-disc Solar Fan that blankets the arena in rebounding blades.",
+          ? "Carry 2 catchable Solar Chakrams at once to juggle crisscrossing boomerang lanes."
+          : "Carry 3 catchable Solar Chakrams simultaneously to blanket the arena in rebounding blades.",
       footer: "Multi-Chakram"
     },
     {
@@ -909,10 +909,14 @@
     return null;
   }
 
+  function getSolarMaxChakrams() {
+    return 1 + getLv("solar_twin");
+  }
+
   function getActionCooldownMax() {
     if (coreStyle === "cannon") return 0.36;
     if (coreStyle === "blade") return 0.56;
-    if (coreStyle === "solar") return 0.62;
+    if (coreStyle === "solar") return 0.16;
     if (coreStyle === "flux") return 0.66;
     if (coreStyle === "construct") return 0.78;
     if (coreStyle === "pulse") return 0.82;
@@ -2108,38 +2112,33 @@
   }
 
   function fireSolarChakram(ox, oy, aimAngle, isPrime = false) {
-    const twinLv = getLv("solar_twin");
+    const maxActive = getSolarMaxChakrams();
+    if (chakrams.length >= maxActive) return;
     const ricoLv = getLv("solar_ricochet");
-    const count = isPrime ? 1 : 1 + twinLv;
-    const spread = 0.24;
-    const half = (count - 1) / 2;
-    const speed = 690 + ricoLv * 55;
+    const speed = 700 + ricoLv * 55;
     const baseR = 16 + ricoLv * 2;
     const bounces = isPrime ? 2 : 2 + ricoLv * 2;
-    const baseDmg = 1.5 + ricoLv * 0.45;
+    const baseDmg = 1.6 + ricoLv * 0.45;
 
-    for (let i = 0; i < count; i++) {
-      const a = aimAngle + (i - half) * spread;
-      if (chakrams.length >= 9) chakrams.shift();
-      chakrams.push({
-        x: ox + Math.cos(a) * 16,
-        y: oy + Math.sin(a) * 16,
-        vx: Math.cos(a) * speed,
-        vy: Math.sin(a) * speed,
-        speed,
-        radius: baseR,
-        damage: baseDmg,
-        bouncesLeft: bounces,
-        outTimer: 0.92 + ricoLv * 0.28,
-        maxLife: 4.5,
-        phase: "out",
-        rot: a,
-        emberTick: 0.05,
-        hitCooldowns: new Map(),
-        bossHitCd: 0,
-        trail: [{ x: ox, y: oy }]
-      });
-    }
+    chakrams.push({
+      x: ox + Math.cos(aimAngle) * 16,
+      y: oy + Math.sin(aimAngle) * 16,
+      vx: Math.cos(aimAngle) * speed,
+      vy: Math.sin(aimAngle) * speed,
+      speed,
+      radius: baseR,
+      damage: baseDmg,
+      bouncesLeft: bounces,
+      outTimer: 0.8 + ricoLv * 0.24,
+      returnTime: 0,
+      maxLife: 6.0,
+      phase: "out",
+      rot: aimAngle,
+      emberTick: 0.05,
+      hitCooldowns: new Map(),
+      bossHitCd: 0,
+      trail: [{ x: ox, y: oy }]
+    });
     if (!isPrime) {
       audio.playChakram();
       addRing(ox, oy, palette.solar, 44, 2.2);
@@ -2570,7 +2569,8 @@
       player.dashCooldown > 0 ||
       tetherCharging ||
       tetherZip !== null ||
-      primeHolding
+      primeHolding ||
+      (coreStyle === "solar" && chakrams.length >= getSolarMaxChakrams())
     ) {
       return;
     }
@@ -3738,16 +3738,23 @@
     if (isTouchDevice) {
       const isChargingTether = canChargeStriker() && tetherCharging;
       const isZippingTether = canChargeStriker() && tetherZip !== null;
-      const onCooldown = player.dashCooldown > 0 && !player.dashActive && !isChargingTether && !isZippingTether;
+      const solarEmpty = coreStyle === "solar" && chakrams.length >= getSolarMaxChakrams();
+      const onCooldown =
+        (player.dashCooldown > 0 || solarEmpty) &&
+        !player.dashActive &&
+        !isChargingTether &&
+        !isZippingTether;
       mobileDashBtn.classList.toggle("cooldown", onCooldown);
       if (mobileDashRing) {
         const progress = isChargingTether
           ? clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1)
           : isZippingTether
             ? 1
-            : onCooldown
-              ? clamp(1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax), 0, 1)
-              : 1;
+            : solarEmpty
+              ? 0.25
+              : onCooldown
+                ? clamp(1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax), 0, 1)
+                : 1;
         mobileDashRing.style.strokeDashoffset = String(
           DASH_RING_CIRCUMFERENCE * (1 - progress)
         );
@@ -4360,25 +4367,30 @@
           c.phase = "return";
         }
       } else {
-        // Boomerang return toward player ship!
+        // Boomerang return toward player ship — steadily accelerates so it always returns crisply!
+        c.returnTime = (c.returnTime || 0) + dt;
         const dx = player.x - c.x;
         const dy = player.y - c.y;
         const d = Math.hypot(dx, dy) || 1;
-        const retSpeed = c.speed * 1.12;
-        c.vx += ((dx / d) * retSpeed - c.vx) * Math.min(1, dt * 11);
-        c.vy += ((dy / d) * retSpeed - c.vy) * Math.min(1, dt * 11);
+        const retSpeed = c.speed * (1.14 + Math.min(1.3, c.returnTime * 0.55));
+        const steer = Math.min(1, dt * (12 + c.returnTime * 10));
+        c.vx += ((dx / d) * retSpeed - c.vx) * steer;
+        c.vy += ((dy / d) * retSpeed - c.vy) * steer;
         c.x += c.vx * dt;
         c.y += c.vy * dt;
 
-        if (d <= player.radius + c.radius + 14) {
-          // Catch returning Chakram: cooldown refund + optional Corona Orbit!
+        if (d <= player.radius + c.radius + 16 || c.returnTime > 3.5) {
+          // Catch returning Chakram: immediately ready to relaunch + optional Corona Orbit!
           chakrams.splice(i, 1);
-          if (player.dashCooldown > 0) {
+          if (coreStyle === "solar") {
+            player.dashCooldown = 0;
+            player.readyFlash = 0.24;
+          } else if (player.dashCooldown > 0) {
             player.dashCooldown = Math.max(0, player.dashCooldown - 0.34);
           }
           audio.playPickup();
-          addRing(player.x, player.y, palette.solar, 42, 2);
-          spawnSparks(player.x, player.y, palette.solar, 7);
+          addRing(player.x, player.y, palette.solar, 44, 2.1);
+          spawnSparks(player.x, player.y, palette.solar, 8);
           if (haloLv > 0) {
             solarHaloTimer = 2.6 + haloLv * 0.9;
           }
@@ -8050,6 +8062,19 @@
       ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + remain * Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
+    } else if (coreStyle === "solar" && chakrams.length >= getSolarMaxChakrams()) {
+      // Waiting to catch returning Chakram(s) before relaunching
+      ctx.save();
+      ctx.rotate(elapsed * 2.4);
+      ctx.strokeStyle = styleColor;
+      ctx.globalAlpha = 0.35 + Math.sin(elapsed * 10) * 0.14;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     } else if (player.dashCooldown > 0) {
       const progress = 1 - player.dashCooldown / Math.max(0.01, player.dashCooldownMax);
       ctx.strokeStyle = palette.cooldownRing;
@@ -8087,7 +8112,8 @@
     }
 
     // Directional aim indicator tick
-    if (!player.dashActive && player.dashCooldown <= 0) {
+    const solarReady = coreStyle !== "solar" || chakrams.length < getSolarMaxChakrams();
+    if (!player.dashActive && player.dashCooldown <= 0 && solarReady) {
       ctx.save();
       ctx.rotate(player.angle);
       ctx.fillStyle = styleColor;
