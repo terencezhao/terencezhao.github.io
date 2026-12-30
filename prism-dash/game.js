@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.5";
+  const GAME_VERSION = "v1.5.6";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -359,8 +359,8 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Deploys 2 autonomous Hunter Drones that orbit you and dart out to shatter threats."
-          : "Deploys 4 autonomous Hunter Drones with longer seek range and armor-cracking strikes.",
+          ? "Deploys +1 autonomous Hunter Drone that orbits you and darts out to shatter threats."
+          : "Deploys +1 additional Hunter Drone with longer seek range and armor-cracking strikes.",
       footer: "Autonomous Fleet"
     },
     {
@@ -1070,7 +1070,7 @@
   // ---------- Roguelite Build Entities (Drones, Decoys, Pylons, Bolts/Missiles) ----------
   function syncDroneCount() {
     const base = coreStyle === "prime" ? 1 : 0;
-    const desired = base + getLv("drone_swarm") * 2;
+    const desired = base + getLv("drone_swarm");
     while (drones.length < desired) {
       drones.push({
         angleOffset: (drones.length / Math.max(1, desired)) * Math.PI * 2,
