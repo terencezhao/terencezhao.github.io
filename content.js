@@ -62,10 +62,10 @@ window.SITE_CONTENT = {
       year: "2026",
       role: "Design & Engineering",
       featured: false,
-      summary: "A 25-stage class-based roguelite reflex arcade game—pick from 6 unique Prism classes, battle rival ships, and evolve your build.",
-      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring 3 starter classes (Blade, Cannon, Sentinel) plus 3 unlockable classes (Nova, Striker, Prime), a 25-stage campaign with bosses every 5 stages, offline PWA support, and a mobile floating thumbstick.",
+      summary: "A 25-stage class-based roguelite reflex arcade game—pick from 8 spectral Prism classes (ROYGBIV + Prime), battle rival ships, and evolve your build.",
+      details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring all 7 spectral ROYGBIV classes (Striker, Solar, Cannon, Sentinel, Blade, Flux, Nova) plus Apex Prime, a 25-stage campaign with bosses every 5 stages, offline PWA support, and a mobile floating thumbstick.",
       highlights: [
-        "6 distinct classes (Blade, Cannon, Sentinel + unlockable Nova, Striker, Prime) with unique ship silhouettes and balance mechanics",
+        "8 spectral classes (ROYGBIV: Striker, Solar, Cannon, Sentinel, Blade, Flux, Nova + Apex Prime) with matching rival enemy factions and upgrade trees",
         "25-stage campaign with natural 5-stage onboarding, 4 bosses, and transformative mechanic evolutions every 5 stages",
         "Procedural Web Audio synth, offline PWA mode, and mobile virtual thumbstick controls"
       ],

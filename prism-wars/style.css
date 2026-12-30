@@ -18,9 +18,11 @@
   --accent-glow: rgba(56, 189, 248, 0.28);
   --accent-fg: #08111b;
   --coral: #fb7185;
+  --orange: #fb923c;
   --gold: #fbbf24;
-  --violet: #a78bfa;
   --teal: #2dd4bf;
+  --indigo: #818cf8;
+  --violet: #c084fc;
   --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   --kbd-bg: rgba(255, 255, 255, 0.08);
 }
@@ -39,9 +41,11 @@
   --accent-glow: rgba(2, 132, 199, 0.22);
   --accent-fg: #ffffff;
   --coral: #e11d48;
+  --orange: #ea580c;
   --gold: #d97706;
-  --violet: #7c3aed;
   --teal: #0d9488;
+  --indigo: #4f46e5;
+  --violet: #9333ea;
   --shadow: 0 24px 56px rgba(15, 23, 42, 0.12);
   --kbd-bg: rgba(15, 23, 42, 0.07);
 }
@@ -439,23 +443,23 @@ body {
 }
 
 .class-start-card {
-  max-width: 560px;
+  max-width: 616px;
   max-height: calc(100dvh - 36px);
   overflow-y: auto;
-  padding: 22px 24px 20px;
+  padding: 20px 22px 18px;
 }
 
 .game-logo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: 5px;
+  margin-bottom: 14px;
 }
 
 .game-logo-emblem {
   display: block;
-  width: 196px;
+  width: 214px;
   height: auto;
   overflow: visible;
   filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 36%, transparent));
@@ -518,9 +522,9 @@ body {
 /* Class Selector Grid */
 .class-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .class-card {
@@ -1422,6 +1426,7 @@ kbd {
   }
 
   .class-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
 

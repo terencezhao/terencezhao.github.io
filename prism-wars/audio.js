@@ -625,6 +625,64 @@
         osc.stop(now + 0.58 + i * 0.09);
       });
     }
+
+    playChakram() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(860, now + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.17);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+
+    playZap() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(1480, now);
+      osc.frequency.exponentialRampToValueAtTime(310, now + 0.12);
+      const hp = ctx.createBiquadFilter();
+      hp.type = "bandpass";
+      hp.frequency.setValueAtTime(1800, now);
+      hp.Q.value = 1.4;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      osc.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.14);
+
+      if (this.noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "highpass";
+        bp.frequency.setValueAtTime(2400, now);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.14, now);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(this.master);
+        noise.start(now);
+        noise.stop(now + 0.08);
+      }
+    }
   }
 
   window.PrismAudio = new SoundEngine();

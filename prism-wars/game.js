@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.53";
+  const GAME_VERSION = "v1.6.0";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -98,9 +98,12 @@
       seeker: "#60a5fa",
       tether: "#fb7185",
       lancer: "#fbbf24",
-      splitter: "#a78bfa",
-      mini: "#c4b5fd",
+      splitter: "#c084fc",
+      mini: "#d8b4fe",
       sentinel: "#2dd4bf",
+      solar: "#fb923c",
+      flux: "#818cf8",
+      fluxDeep: "#6366f1",
       boss: "#f43f5e",
       bossAccent: "#fbbf24",
       beamWarn: "rgba(251, 113, 133, 0.45)",
@@ -124,9 +127,12 @@
       seeker: "#2563eb",
       tether: "#e11d48",
       lancer: "#d97706",
-      splitter: "#7c3aed",
-      mini: "#8b5cf6",
+      splitter: "#9333ea",
+      mini: "#a855f7",
       sentinel: "#0d9488",
+      solar: "#ea580c",
+      flux: "#4f46e5",
+      fluxDeep: "#4338ca",
       boss: "#e11d48",
       bossAccent: "#d97706",
       beamWarn: "rgba(225, 29, 72, 0.35)",
@@ -165,13 +171,15 @@
     GAMEOVER: "gameover"
   };
 
-  // Path metadata & SVG ship/ability icons
+  // Path metadata & SVG ship/ability icons (ROYGBIV + Prime)
   const PATH_META = {
-    blade: { label: "BLADE", cssVar: "var(--accent)" },
+    tether: { label: "STRIKER", cssVar: "var(--coral)" },
+    solar: { label: "SOLAR", cssVar: "var(--orange)" },
     cannon: { label: "CANNON", cssVar: "var(--gold)" },
     construct: { label: "SENTINEL", cssVar: "var(--teal)" },
+    blade: { label: "BLADE", cssVar: "var(--accent)" },
+    flux: { label: "FLUX", cssVar: "var(--indigo)" },
     pulse: { label: "NOVA", cssVar: "var(--violet)" },
-    tether: { label: "STRIKER", cssVar: "var(--coral)" },
     prime: { label: "PRIME", cssVar: "var(--gold)" },
     core: { label: "CORE", cssVar: "var(--violet)" }
   };
@@ -187,25 +195,39 @@
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><circle cx="14" cy="14" r="3.8" fill="#ffffff"/></svg>',
     tether:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 13,19.7 3.3,14 13,8.3" fill="currentColor"/><polygon points="15.8,14 13,16.8 10.2,14 13,11.2" fill="#ffffff"/></svg>',
+    solar:
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2.4 17.4,10.6 25.6,14 17.4,17.4 14,25.6 10.6,17.4 2.4,14 10.6,10.6" fill="currentColor"/><circle cx="14" cy="14" r="5.2" fill="currentColor"/><circle cx="14" cy="14" r="2.7" fill="#ffffff"/></svg>',
+    flux:
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.4,6.4 14.5,12.2 14.5,15.8 24.4,21.6 11.6,21.2 4.2,14 11.6,6.8" fill="currentColor"/><polygon points="19.5,14 13.8,16.8 10.2,14 13.8,11.2" fill="#ffffff"/></svg>',
     prime:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="26.2,14 20.1,24.6 7.9,24.6 1.8,14 7.9,3.4 20.1,3.4" fill="none" stroke="#2dd4bf" stroke-width="1.5" stroke-opacity="0.78" stroke-linejoin="round"/><polygon points="14,3.2 14,14 4.2,14" fill="#38bdf8"/><polygon points="14,3.2 23.8,14 14,14" fill="#fbbf24"/><polygon points="4.2,14 14,14 14,24.8" fill="#a78bfa"/><polygon points="23.8,14 14,24.8 14,14" fill="#fb7185"/><polygon points="14,3.2 23.8,14 14,24.8 4.2,14" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.15" stroke-linejoin="round"/><rect x="8.8" y="8.8" width="10.4" height="10.4" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1"/><polygon points="14,8.6 15.5,12.5 19.4,14 15.5,15.5 14,19.4 12.5,15.5 8.6,14 12.5,12.5" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,1.8 23.5,6.4 25.9,16.7 19.3,25.0 8.7,25.0 2.1,16.7 4.5,6.4" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1"/><polygon points="14,14 14,2.6 22.9,6.9" fill="#fb7185"/><polygon points="14,14 22.9,6.9 25.1,16.5" fill="#fb923c"/><polygon points="14,14 25.1,16.5 18.9,24.3" fill="#fbbf24"/><polygon points="14,14 18.9,24.3 9.1,24.3" fill="#2dd4bf"/><polygon points="14,14 9.1,24.3 2.9,16.5" fill="#38bdf8"/><polygon points="14,14 2.9,16.5 5.1,6.9" fill="#818cf8"/><polygon points="14,14 5.1,6.9 14,2.6" fill="#c084fc"/><polygon points="14,2.6 22.9,6.9 25.1,16.5 18.9,24.3 9.1,24.3 2.9,16.5 5.1,6.9" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="1.15" stroke-linejoin="round"/><polygon points="14,8.2 15.6,12.4 19.8,14 15.6,15.6 14,19.8 12.4,15.6 8.2,14 12.4,12.4" fill="#ffffff"/></svg>',
     core:
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
     lock:
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
   };
 
-  // 6 Playable Prism Classes (3 Starters + 3 Unlockables)
+  // 8 Playable Prism Classes — Spectral ROYGBIV + Apex Prime (3 Starters + 5 Unlockables)
   const CLASSES = [
     {
-      id: "blade",
-      name: "BLADE",
-      role: "Plasma Slash",
+      id: "tether",
+      name: "STRIKER",
+      role: "Charge Laser",
+      shields: 2,
+      actionLabel: "LASER",
+      starter: false,
+      unlockHint: "Reach ×10 Chain",
+      desc: "Red spectral sniper (2 Shields). Hold action to freeze & aim a dotted line, then release to fire a blazing full-map Laser Beam."
+    },
+    {
+      id: "solar",
+      name: "SOLAR",
+      role: "Ricochet Chakram",
       shields: 3,
-      actionLabel: "SLASH",
-      starter: true,
-      unlockHint: "",
-      desc: "Short-range melee slasher. Sweeps a wide plasma cleave that cracks 2 shields and slices enemy bullets — rapid cooldown reset on hit."
+      actionLabel: "CHAKRAM",
+      starter: false,
+      unlockHint: "Clear Stage 5",
+      desc: "Orange spectral boomeranger. Hurls a spinning Solar Chakram that slices packs, ricochets off arena walls, and curves back — catch it to cut cooldown."
     },
     {
       id: "cannon",
@@ -215,7 +237,7 @@
       actionLabel: "FIRE",
       starter: true,
       unlockHint: "",
-      desc: "Fragile 2-shield kiter with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
+      desc: "Yellow spectral kiter (2 Shields) with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
     },
     {
       id: "construct",
@@ -225,7 +247,27 @@
       actionLabel: "MINE",
       starter: true,
       unlockHint: "",
-      desc: "4 Shields. Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
+      desc: "Green spectral fortress (4 Shields). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
+    },
+    {
+      id: "blade",
+      name: "BLADE",
+      role: "Plasma Slash",
+      shields: 3,
+      actionLabel: "SLASH",
+      starter: true,
+      unlockHint: "",
+      desc: "Blue spectral melee slasher. Sweeps a wide plasma cleave that cracks 2 shields and slices enemy bullets — rapid cooldown reset on hit."
+    },
+    {
+      id: "flux",
+      name: "FLUX",
+      role: "Chain Lightning",
+      shields: 3,
+      actionLabel: "ARC",
+      starter: false,
+      unlockHint: "Defeat Stage 15 Boss",
+      desc: "Indigo spectral storm-weaver. Fires crackling Chain Lightning that jumps across nearby packs with escalating damage and brief shock stuns."
     },
     {
       id: "pulse",
@@ -235,17 +277,7 @@
       actionLabel: "NOVA",
       starter: false,
       unlockHint: "Defeat Stage 10 Boss",
-      desc: "Close-quarters shockwave brawler. Unleashes an expanding Nova ring that shatters nearby packs and reflects enemy projectiles back as lethal bolts."
-    },
-    {
-      id: "tether",
-      name: "STRIKER",
-      role: "Charge Laser",
-      shields: 2,
-      actionLabel: "LASER",
-      starter: false,
-      unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield beam sniper. Hold action to freeze & aim a dotted line, then release to fire a blazing, persistent Laser Beam across the arena."
+      desc: "Violet spectral brawler. Unleashes an expanding Nova ring that shatters nearby packs and reflects enemy projectiles back as lethal bolts."
     },
     {
       id: "prime",
@@ -255,7 +287,7 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "Victory reward chassis. Tap for Blade Slash + Cannon Volley + Sentinel Mine + Nova Blast; hold to freeze & fire Striker's Laser Beam. Drafts from every tree."
+      desc: "All 7 spectral colors combined. Tap to unleash Blade + Cannon + Sentinel + Nova + Solar + Flux at once; hold to fire Striker's Laser Beam. Drafts from every tree."
     }
   ];
 
@@ -491,6 +523,98 @@
       footer: "Fast Charge & Slice"
     },
 
+    // ---- SOLAR (Orange — Ricochet Boomerang Chakram) ----
+    {
+      id: "solar_twin",
+      path: "solar",
+      title: "Twin Chakram",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Hurl 2 angled Solar Chakrams at once to carve wide crisscrossing boomerang lanes."
+          : "Unleash a 3-disc Solar Fan that blankets the arena in rebounding blades.",
+      footer: "Multi-Chakram"
+    },
+    {
+      id: "solar_ricochet",
+      path: "solar",
+      title: "Hyper Ricochet",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "+2 wall bounces per Chakram; every rebound enlarges the disc and boosts slice damage."
+          : "+4 wall bounces with superheated discs that grow massive and shatter armored shields.",
+      footer: "Wall Rebound"
+    },
+    {
+      id: "solar_blaze",
+      path: "solar",
+      title: "Solar Wake",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Flying Chakrams scatter scorching orange plasma embers that burn enemies along their path."
+          : "Wider blazing wakes ignite packs, causing enemies slain by Solar to erupt in a fiery flare.",
+      footer: "Flame Trail"
+    },
+    {
+      id: "solar_halo",
+      path: "solar",
+      title: "Corona Orbit",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Catching a returning Chakram spawns an orbiting solar blade that slices close foes & bullets."
+          : "Catching summons twin high-speed Corona Blades with an expanded fiery defense orbit.",
+      footer: "Catch Shield"
+    },
+
+    // ---- FLUX (Indigo — Chain Lightning Storm-Weaver) ----
+    {
+      id: "flux_chain",
+      path: "flux",
+      title: "Overload Chain",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Chain Lightning jumps to +3 more enemies with wider reach and stronger bounce damage."
+          : "+6 extra chain jumps with high-voltage arcs that tear straight through armored shields.",
+      footer: "Extended Chain"
+    },
+    {
+      id: "flux_rebound",
+      path: "flux",
+      title: "Prism Rebound",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Lightning rebounds from the final target back to your ship, blasting nearby foes."
+          : "Supercharged rebound erases enemy projectiles along the return bolt and shocks wider packs.",
+      footer: "Return Shock"
+    },
+    {
+      id: "flux_conductor",
+      path: "flux",
+      title: "Storm Conduit",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Shocked enemies discharge a crackling lightning arc into a nearby foe when shattered."
+          : "Shattered shocked enemies fire twin lethal arcs and trim your action cooldown.",
+      footer: "Death Arc"
+    },
+    {
+      id: "flux_tempest",
+      path: "flux",
+      title: "Static Field",
+      maxLevel: 2,
+      desc: (lv) =>
+        lv === 1
+          ? "Leaves a crackling Indigo Static Node at the final chain target that zaps nearby foes."
+          : "Maintains 2 active Static Nodes that link together with a slicing live lightning tether.",
+      footer: "Arc Nodes"
+    },
+
     // ---- UNIVERSAL DEFENSIVE WILDCARD ----
     {
       id: "aegis",
@@ -558,6 +682,14 @@
   let tethers = [];
   let flares = [];
   let pendingNovas = [];
+  let chakrams = [];
+  let solarEmbers = [];
+  let solarHaloTimer = 0;
+  let solarHaloAngle = 0;
+  let fluxArcs = [];
+  let fluxNodes = [];
+  let enemyArcs = [];
+  let fluxLockTarget = null;
 
   let shatteredCount = 0;
   let grazeCount = 0;
@@ -780,6 +912,8 @@
   function getActionCooldownMax() {
     if (coreStyle === "cannon") return 0.36;
     if (coreStyle === "blade") return 0.56;
+    if (coreStyle === "solar") return 0.62;
+    if (coreStyle === "flux") return 0.66;
     if (coreStyle === "construct") return 0.78;
     if (coreStyle === "pulse") return 0.82;
     if (coreStyle === "tether") return Math.max(0.46, 0.82 - getLv("tether_reach") * 0.18);
@@ -792,6 +926,8 @@
     if (coreStyle === "blade") base = 500;
     if (coreStyle === "cannon") base = 545;
     if (coreStyle === "construct") base = 525;
+    if (coreStyle === "solar") base = 525;
+    if (coreStyle === "flux") base = 515;
     if (coreStyle === "tether") {
       base = 525;
       if (tetherActiveTimer > 0) {
@@ -1572,6 +1708,61 @@
         hitCd: 0,
         points: Math.round(180 * ptsBoost)
       });
+    } else if (kind === "spinner") {
+      // Orange Solar Spinner: cruises smoothly, spins up, and hurls wall-bouncing orange chakrams!
+      const cruiseAngle = Math.random() * Math.PI * 2;
+      const sp = 115 + diff * 55;
+      enemies.push({
+        id: nextEnemyId++,
+        kind: "spinner",
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(cruiseAngle) * sp,
+        vy: Math.sin(cruiseAngle) * sp,
+        angle: cruiseAngle,
+        spin: 0,
+        radius: 15 * sizeBoost,
+        moveSpeed: sp,
+        phase: "cruise",
+        phaseTimer: 1.1 + Math.random() * 0.65,
+        windupDuration: Math.max(0.55, 0.72 - diff * 0.14),
+        cruiseDuration: Math.max(1.5, 2.15 - diff * 0.45),
+        aimAngle: Math.atan2(player.y - pos.y, player.x - pos.x),
+        spawnTimer: 0.5,
+        stunTimer: 0,
+        grazeCd: 0,
+        shields: armor.shields,
+        maxShields: armor.shields,
+        elite: armor.elite,
+        hitFlash: 0,
+        hitCd: 0,
+        points: Math.round(165 * ptsBoost)
+      });
+    } else if (kind === "coil") {
+      // Indigo Flux Coil: pairs with nearby allies to project live crackling electric links!
+      const cruiseAngle = Math.random() * Math.PI * 2;
+      const sp = 95 + diff * 48;
+      enemies.push({
+        id: nextEnemyId++,
+        kind: "coil",
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(cruiseAngle) * sp,
+        vy: Math.sin(cruiseAngle) * sp,
+        angle: Math.atan2(player.y - pos.y, player.x - pos.x),
+        radius: 14 * sizeBoost,
+        moveSpeed: sp,
+        linkCd: 1.35 + Math.random() * 0.8,
+        spawnTimer: 0.5,
+        stunTimer: 0,
+        grazeCd: 0,
+        shields: armor.shields,
+        maxShields: armor.shields,
+        elite: armor.elite,
+        hitFlash: 0,
+        hitCd: 0,
+        points: Math.round(175 * ptsBoost)
+      });
     } else if (kind === "mini") {
       const a = Math.random() * Math.PI * 2;
       enemies.push({
@@ -1719,19 +1910,38 @@
       else trySpawnStriker();
     } else {
       const bonusSpawn = stage >= 14 && Math.random() < Math.min(0.42, (stage - 13) * 0.04);
-      if (r < 0.3) {
-        trySpawn("seeker");
-        if (Math.random() < 0.6) trySpawn("seeker");
-      } else if (r < 0.58) {
-        trySpawn("lancer");
-        if (diff > 0.35 && Math.random() < 0.45) trySpawn("lancer");
-      } else if (r < 0.78) {
-        trySpawn("splitter");
-      } else if (r < 0.93) {
-        trySpawnStriker();
+      if (stage === 6) {
+        if (r < 0.45) trySpawn("spinner");
+        else if (r < 0.7) trySpawn("seeker");
+        else if (r < 0.88) trySpawn("lancer");
+        else trySpawn("splitter");
+      } else if (stage === 8) {
+        if (r < 0.46) {
+          trySpawn("coil");
+          if (Math.random() < 0.55) trySpawn("coil");
+        } else if (r < 0.7) trySpawn("seeker");
+        else if (r < 0.86) trySpawn("spinner");
+        else trySpawn("lancer");
       } else {
-        trySpawn("seeker");
-        trySpawn("lancer");
+        const hasCoil = stage >= 8;
+        if (r < 0.22) {
+          trySpawn("seeker");
+          if (Math.random() < 0.55) trySpawn("seeker");
+        } else if (r < 0.4) {
+          trySpawn("lancer");
+        } else if (r < 0.56) {
+          trySpawn("spinner");
+        } else if (r < 0.7) {
+          trySpawn("splitter");
+        } else if (hasCoil && r < 0.84) {
+          trySpawn("coil");
+          if (Math.random() < 0.4) trySpawn("coil");
+        } else if (r < 0.94) {
+          trySpawnStriker();
+        } else {
+          trySpawn("seeker");
+          trySpawn("spinner");
+        }
       }
       if (bonusSpawn) {
         trySpawn(Math.random() < 0.5 ? "seeker" : "lancer");
@@ -1861,8 +2071,212 @@
     }
   }
 
+  function addFluxArcVisual(x1, y1, x2, y2, color = palette.flux, width = 2.8, life = 0.24) {
+    fluxArcs.push({
+      x1,
+      y1,
+      x2,
+      y2,
+      color,
+      width,
+      life,
+      maxLife: life,
+      seed: Math.random() * 100
+    });
+  }
+
+  function findFluxTarget(ox, oy, dx, dy) {
+    const forward = findForwardTarget(ox, oy, dx, dy, 520, 0.32);
+    if (forward) return forward;
+    let best = null;
+    let bestD2 = 340 * 340;
+    for (const e of enemies) {
+      if (e.spawnTimer > 0) continue;
+      const d2 = distSq(ox, oy, e.x, e.y);
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = e;
+      }
+    }
+    if (boss && boss.spawnTimer <= 0) {
+      const d2 = distSq(ox, oy, boss.x, boss.y);
+      if (d2 < bestD2) {
+        best = boss;
+      }
+    }
+    return best;
+  }
+
+  function fireSolarChakram(ox, oy, aimAngle, isPrime = false) {
+    const twinLv = getLv("solar_twin");
+    const ricoLv = getLv("solar_ricochet");
+    const count = isPrime ? 1 : 1 + twinLv;
+    const spread = 0.24;
+    const half = (count - 1) / 2;
+    const speed = 690 + ricoLv * 55;
+    const baseR = 16 + ricoLv * 2;
+    const bounces = isPrime ? 2 : 2 + ricoLv * 2;
+    const baseDmg = 1.5 + ricoLv * 0.45;
+
+    for (let i = 0; i < count; i++) {
+      const a = aimAngle + (i - half) * spread;
+      if (chakrams.length >= 9) chakrams.shift();
+      chakrams.push({
+        x: ox + Math.cos(a) * 16,
+        y: oy + Math.sin(a) * 16,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        speed,
+        radius: baseR,
+        damage: baseDmg,
+        bouncesLeft: bounces,
+        outTimer: 0.92 + ricoLv * 0.28,
+        maxLife: 4.5,
+        phase: "out",
+        rot: a,
+        emberTick: 0.05,
+        hitCooldowns: new Map(),
+        bossHitCd: 0,
+        trail: [{ x: ox, y: oy }]
+      });
+    }
+    if (!isPrime) {
+      audio.playChakram();
+      addRing(ox, oy, palette.solar, 44, 2.2);
+      spawnSparks(ox + Math.cos(aimAngle) * 14, oy + Math.sin(aimAngle) * 14, palette.solar, 7);
+    }
+  }
+
+  function fireFluxArc(ox, oy, aimAngle, isPrime = false) {
+    const chainLv = getLv("flux_chain");
+    const reboundLv = getLv("flux_rebound");
+    const tempestLv = getLv("flux_tempest");
+    const dx = Math.cos(aimAngle);
+    const dy = Math.sin(aimAngle);
+    const first = findFluxTarget(ox, oy, dx, dy);
+
+    if (!isPrime) {
+      audio.playZap();
+      addRing(ox, oy, palette.flux, 48, 2.2);
+    }
+
+    if (!first) {
+      // No target in range: discharge a forward indigo lightning lance
+      const endPt = clipRayToArena(ox, oy, dx, dy, 310, 14);
+      addFluxArcVisual(ox + dx * 12, oy + dy * 12, endPt.x, endPt.y, palette.flux, 3.0, 0.24);
+      spawnSparks(endPt.x, endPt.y, palette.flux, 7);
+      if (tempestLv > 0) {
+        if (fluxNodes.length >= tempestLv) fluxNodes.shift();
+        fluxNodes.push({ x: endPt.x, y: endPt.y, life: 3.8, maxLife: 3.8, zapCd: 0.35, radius: 165 });
+      }
+      return;
+    }
+
+    const maxJumps = isPrime ? 3 : 4 + chainLv * 3;
+    const jumpR = 235 + chainLv * 70;
+    const visited = new Set();
+    let curX = ox + dx * 10;
+    let curY = oy + dy * 10;
+    let target = first;
+    let lastX = first.x;
+    let lastY = first.y;
+
+    for (let jump = 0; jump < maxJumps && target; jump++) {
+      const tx = target.x;
+      const ty = target.y;
+      lastX = tx;
+      lastY = ty;
+      addFluxArcVisual(curX, curY, tx, ty, palette.flux, 2.8 + Math.min(2.2, jump * 0.3), 0.26);
+      spawnSparks(tx, ty, palette.flux, 6);
+
+      // Erase enemy bullets along lightning arcs at Prism Rebound Lv2
+      if (reboundLv >= 2) {
+        for (let bIdx = bossBullets.length - 1; bIdx >= 0; bIdx--) {
+          const bb = bossBullets[bIdx];
+          if (pointToSegmentDistSq(bb.x, bb.y, curX, curY, tx, ty) <= (18 + bb.radius) ** 2) {
+            spawnSparks(bb.x, bb.y, palette.flux, 4);
+            bossBullets.splice(bIdx, 1);
+          }
+        }
+      }
+
+      const jumpDmg =
+        chainLv >= 2
+          ? 2 + Math.floor(jump / 2)
+          : 1 + Math.floor((jump + chainLv) / 2);
+
+      if (target === boss) {
+        visited.add("boss");
+        damageBoss(1.15 + chainLv * 0.45 + jump * 0.15, tx, ty, "ARC");
+        if (gameState !== STATE.PLAYING) return;
+      } else {
+        visited.add(target.id);
+        target.stunTimer = Math.max(target.stunTimer, 0.34 + chainLv * 0.1);
+        target.shockedTimer = 2.8;
+        hitEnemy(target, {
+          fromDash: false,
+          damage: jumpDmg,
+          sourceX: curX,
+          sourceY: curY,
+          label: jump >= 2 ? "CHAIN!" : "ARC"
+        });
+        if (gameState !== STATE.PLAYING) return;
+      }
+
+      curX = tx;
+      curY = ty;
+
+      // Pick nearest unvisited active enemy or boss within jumpR
+      let next = null;
+      let bestD2 = jumpR * jumpR;
+      for (const e of enemies) {
+        if (e.spawnTimer > 0 || visited.has(e.id)) continue;
+        const d2 = distSq(curX, curY, e.x, e.y);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          next = e;
+        }
+      }
+      if (boss && boss.spawnTimer <= 0 && !visited.has("boss")) {
+        const d2 = distSq(curX, curY, boss.x, boss.y);
+        if (d2 < bestD2) {
+          next = boss;
+        }
+      }
+      target = next;
+    }
+
+    // Prism Rebound: bolt returns from last target to player ship + local shock blast!
+    if (reboundLv > 0) {
+      addFluxArcVisual(lastX, lastY, player.x, player.y, palette.playerCore, 3.2, 0.28);
+      for (let bIdx = bossBullets.length - 1; bIdx >= 0; bIdx--) {
+        const bb = bossBullets[bIdx];
+        if (pointToSegmentDistSq(bb.x, bb.y, lastX, lastY, player.x, player.y) <= (24 + bb.radius) ** 2) {
+          spawnSparks(bb.x, bb.y, palette.flux, 4);
+          bossBullets.splice(bIdx, 1);
+        }
+      }
+      blastArea(player.x, player.y, 102 + reboundLv * 28, palette.flux, "REBOUND!", 1 + reboundLv);
+      if (gameState !== STATE.PLAYING) return;
+    }
+
+    // Static Field: deploy crackling indigo Static Node at final chain target
+    if (tempestLv > 0) {
+      if (fluxNodes.length >= tempestLv) fluxNodes.shift();
+      fluxNodes.push({
+        x: lastX,
+        y: lastY,
+        life: 3.8 + tempestLv * 0.6,
+        maxLife: 3.8 + tempestLv * 0.6,
+        zapCd: 0.35,
+        radius: 165 + tempestLv * 25
+      });
+      addRing(lastX, lastY, palette.flux, 44, 1.8);
+    }
+  }
+
   function triggerPrimeOriginAbilities(ox, oy, dx, dy, aimAngle) {
-    // Sentinel: drop Timed Bomb at origin
+    // Sentinel: drop Proximity Mine at origin
     spawnDecoy(ox, oy);
 
     // Cannon: fire forward-cone locking Prism Volley
@@ -1872,6 +2286,13 @@
       ? Math.atan2(target.y - oy, target.x - ox)
       : aimAngle;
     fireCannonVolley(ox, oy, boltAngle);
+
+    // Solar: hurl rebounding Orange Chakram
+    fireSolarChakram(ox, oy, aimAngle, true);
+
+    // Flux: discharge Indigo Chain Lightning
+    fireFluxArc(ox, oy, aimAngle, true);
+    if (gameState !== STATE.PLAYING) return;
 
     // Nova: unleash Shockwave Blast (+ Resonance Echo if drafted)
     const primeNovaR = 112;
@@ -2240,7 +2661,26 @@
       return;
     }
 
-    // 5. PRIME: Quick tap = Blade Dash + Cannon Volley + Sentinel Bomb + Nova Blast; Hold = charge Striker Laser Zoom!
+    // 4.5. SOLAR: Hurls spinning ricochet boomerang Chakram(s)
+    if (coreStyle === "solar") {
+      player.angle = aimAngle;
+      fireSolarChakram(player.x, player.y, aimAngle, false);
+      player.dashCooldownMax = getActionCooldownMax();
+      player.dashCooldown = player.dashCooldownMax;
+      return;
+    }
+
+    // 4.6. FLUX: Discharges Indigo Chain Lightning across packs
+    if (coreStyle === "flux") {
+      player.angle = aimAngle;
+      fireFluxArc(player.x, player.y, aimAngle, false);
+      if (gameState !== STATE.PLAYING) return;
+      player.dashCooldownMax = getActionCooldownMax();
+      player.dashCooldown = player.dashCooldownMax;
+      return;
+    }
+
+    // 5. PRIME: Quick tap = all 6 instant abilities; Hold = charge Striker Laser Beam!
     if (coreStyle === "prime") {
       if (actionHeld) {
         primeHolding = true;
@@ -2400,7 +2840,11 @@
               ? palette.sentinel
               : e.kind === "striker"
                 ? palette.tether
-                : palette.mini;
+                : e.kind === "spinner"
+                  ? palette.solar
+                  : e.kind === "coil"
+                    ? palette.flux
+                    : palette.mini;
 
     spawnShatterParticles(e.x, e.y, color, e.kind === "splitter" ? 20 : 13, 310);
     addRing(
@@ -2438,6 +2882,40 @@
       bladeSurgeTimer = 1.8;
       blastArea(player.x, player.y, 145 + (novaLv - 1) * 55, palette.blade, "CLEAVE NOVA!", 2);
       if (gameState !== STATE.PLAYING) return;
+    }
+
+    // Solar Wake Lv2: enemies slain by Solar erupt in a fiery flare!
+    if (
+      getLv("solar_blaze") >= 2 &&
+      (opts.label === "CHAKRAM" || opts.label === "EMBER" || opts.label === "CORONA")
+    ) {
+      blastArea(e.x, e.y, 92, palette.solar, "SOLAR FLARE!", 2);
+      if (gameState !== STATE.PLAYING) return;
+    }
+
+    // Flux Storm Conduit: shattered shocked enemies discharge lightning into nearby foes!
+    const conduitLv = getLv("flux_conductor");
+    if (conduitLv > 0 && e.shockedTimer > 0 && opts.label !== "CONDUIT!") {
+      const zapTargets = enemies
+        .filter((other) => other !== e && other.spawnTimer <= 0 && distSq(e.x, e.y, other.x, other.y) <= 195 * 195)
+        .sort((a, b) => distSq(e.x, e.y, a.x, a.y) - distSq(e.x, e.y, b.x, b.y))
+        .slice(0, conduitLv);
+      for (const zt of zapTargets) {
+        if (enemies.indexOf(zt) === -1) continue;
+        addFluxArcVisual(e.x, e.y, zt.x, zt.y, palette.flux, 2.4, 0.22);
+        zt.shockedTimer = 2.4;
+        hitEnemy(zt, {
+          fromDash: false,
+          damage: conduitLv >= 2 ? 2 : 1,
+          sourceX: e.x,
+          sourceY: e.y,
+          label: "CONDUIT!"
+        });
+        if (gameState !== STATE.PLAYING) return;
+      }
+      if (conduitLv >= 2 && player.dashCooldown > 0) {
+        player.dashCooldown = Math.max(0, player.dashCooldown - 0.14);
+      }
     }
 
     // Special enemy shatter behaviors
@@ -2530,9 +3008,12 @@
         addFloater(player.x, player.y - 34, "+1 SHIELD RESTORED", palette.player, 1.12);
       }
 
-      // Unlock PULSE class upon conquering the Stage 10 Boss!
+      // Unlock NOVA class at Stage 10 Boss and FLUX class at Stage 15 Boss!
       if (stage >= 10) {
         unlockClass("pulse");
+      }
+      if (stage >= 15) {
+        unlockClass("flux");
       }
 
       beginStageClear();
@@ -2560,6 +3041,13 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
+    chakrams = [];
+    solarEmbers = [];
+    solarHaloTimer = 0;
+    fluxArcs = [];
+    fluxNodes = [];
+    enemyArcs = [];
+    fluxLockTarget = null;
     primeHolding = false;
     primeHoldTimer = 0;
     tetherCharging = false;
@@ -2611,6 +3099,12 @@
       } else if (stage === 5) {
         spawnEnemy("seeker", null, 1);
         spawnEnemy("seeker", null, 1);
+      } else if (stage === 6) {
+        spawnEnemy("spinner");
+        spawnEnemy("seeker");
+      } else if (stage === 8) {
+        spawnEnemy("coil");
+        spawnEnemy("coil");
       } else {
         spawnEnemy("seeker");
         spawnEnemy("lancer");
@@ -2648,6 +3142,13 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
+    chakrams = [];
+    solarEmbers = [];
+    solarHaloTimer = 0;
+    fluxArcs = [];
+    fluxNodes = [];
+    enemyArcs = [];
+    fluxLockTarget = null;
     actionHeld = false;
     actionTouchId = null;
     primeHolding = false;
@@ -2658,6 +3159,11 @@
     tetherActiveTimer = 0;
     tetherBossHitCd = 0;
     tetherLoopCd = 0;
+
+    // Unlock SOLAR class upon clearing Stage 5!
+    if (stage >= 5) {
+      unlockClass("solar");
+    }
 
     const bannerTitle = isFinalClear
       ? "VICTORY!"
@@ -2884,6 +3390,13 @@
     tethers = [];
     flares = [];
     pendingNovas = [];
+    chakrams = [];
+    solarEmbers = [];
+    solarHaloTimer = 0;
+    fluxArcs = [];
+    fluxNodes = [];
+    enemyArcs = [];
+    fluxLockTarget = null;
     motes = [];
     particles = [];
     rings = [];
@@ -3117,6 +3630,12 @@
       cannonLockTarget = findForwardTarget(player.x, player.y, aim.dx, aim.dy, 640, 0.6);
     } else {
       cannonLockTarget = null;
+    }
+    if (coreStyle === "flux") {
+      const aim = getAimDirection();
+      fluxLockTarget = findFluxTarget(player.x, player.y, aim.dx, aim.dy);
+    } else {
+      fluxLockTarget = null;
     }
 
     // Construct Aegis Bastion Defensive Aura
@@ -3511,6 +4030,12 @@
     if (gameState !== STATE.PLAYING) return;
     updatePendingNovas(dt);
     if (gameState !== STATE.PLAYING) return;
+    updateSolar(dt);
+    if (gameState !== STATE.PLAYING) return;
+    updateFlux(dt);
+    if (gameState !== STATE.PLAYING) return;
+    updateEnemyArcs(dt);
+    if (gameState !== STATE.PLAYING) return;
     updateBeams(dt);
     if (gameState !== STATE.PLAYING) return;
     updateMotes(dt);
@@ -3776,6 +4301,336 @@
     }
   }
 
+  function updateSolar(dt) {
+    const ricoLv = getLv("solar_ricochet");
+    const blazeLv = getLv("solar_blaze");
+    const haloLv = getLv("solar_halo");
+
+    // 1. Flying Ricochet Boomerang Chakrams
+    for (let i = chakrams.length - 1; i >= 0; i--) {
+      const c = chakrams[i];
+      c.maxLife -= dt;
+      c.rot += dt * 16;
+      if (c.bossHitCd > 0) c.bossHitCd = Math.max(0, c.bossHitCd - dt);
+      for (const [eid, cd] of c.hitCooldowns.entries()) {
+        if (cd - dt <= 0) c.hitCooldowns.delete(eid);
+        else c.hitCooldowns.set(eid, cd - dt);
+      }
+
+      if (c.phase === "out") {
+        c.outTimer -= dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+
+        // Ricochet off arena walls!
+        const pad = c.radius + 4;
+        let bounced = false;
+        if (c.x < pad) {
+          c.x = pad;
+          c.vx = Math.abs(c.vx);
+          bounced = true;
+        } else if (c.x > width - pad) {
+          c.x = width - pad;
+          c.vx = -Math.abs(c.vx);
+          bounced = true;
+        }
+        if (c.y < pad) {
+          c.y = pad;
+          c.vy = Math.abs(c.vy);
+          bounced = true;
+        } else if (c.y > height - pad) {
+          c.y = height - pad;
+          c.vy = -Math.abs(c.vy);
+          bounced = true;
+        }
+
+        if (bounced) {
+          c.bouncesLeft -= 1;
+          c.radius = Math.min(34, c.radius + (ricoLv > 0 ? 3.2 : 1.8));
+          c.damage += ricoLv >= 2 ? 0.8 : ricoLv === 1 ? 0.55 : 0.35;
+          c.hitCooldowns.clear();
+          c.bossHitCd = 0;
+          audio.playGraze();
+          addRing(c.x, c.y, palette.solar, c.radius + 18, 2);
+          spawnSparks(c.x, c.y, palette.solar, 7);
+          if (c.bouncesLeft <= 0) {
+            c.phase = "return";
+          }
+        } else if (c.outTimer <= 0) {
+          c.phase = "return";
+        }
+      } else {
+        // Boomerang return toward player ship!
+        const dx = player.x - c.x;
+        const dy = player.y - c.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const retSpeed = c.speed * 1.12;
+        c.vx += ((dx / d) * retSpeed - c.vx) * Math.min(1, dt * 11);
+        c.vy += ((dy / d) * retSpeed - c.vy) * Math.min(1, dt * 11);
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+
+        if (d <= player.radius + c.radius + 14) {
+          // Catch returning Chakram: cooldown refund + optional Corona Orbit!
+          chakrams.splice(i, 1);
+          if (player.dashCooldown > 0) {
+            player.dashCooldown = Math.max(0, player.dashCooldown - 0.34);
+          }
+          audio.playPickup();
+          addRing(player.x, player.y, palette.solar, 42, 2);
+          spawnSparks(player.x, player.y, palette.solar, 7);
+          if (haloLv > 0) {
+            solarHaloTimer = 2.6 + haloLv * 0.9;
+          }
+          continue;
+        }
+      }
+
+      c.trail.push({ x: c.x, y: c.y });
+      if (c.trail.length > 10) c.trail.shift();
+
+      // Solar Wake: drop scorching orange plasma embers along trajectory
+      if (blazeLv > 0) {
+        c.emberTick -= dt;
+        if (c.emberTick <= 0) {
+          c.emberTick = 0.085;
+          if (solarEmbers.length >= 26) solarEmbers.shift();
+          solarEmbers.push({
+            x: c.x,
+            y: c.y,
+            radius: blazeLv >= 2 ? 30 : 22,
+            life: blazeLv >= 2 ? 1.85 : 1.35,
+            maxLife: blazeLv >= 2 ? 1.85 : 1.35,
+            tickCd: 0.06
+          });
+        }
+      }
+
+      // Slice enemies
+      const snap = enemies.slice();
+      for (let j = 0; j < snap.length; j++) {
+        if (gameState !== STATE.PLAYING) return;
+        const e = snap[j];
+        if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+        if (c.hitCooldowns.has(e.id)) continue;
+        const hitR = c.radius + e.radius;
+        if (distSq(c.x, c.y, e.x, e.y) <= hitR * hitR) {
+          c.hitCooldowns.set(e.id, 0.22);
+          hitEnemy(e, {
+            fromDash: false,
+            damage: Math.max(1, Math.round(c.damage)),
+            sourceX: c.x,
+            sourceY: c.y,
+            label: "CHAKRAM"
+          });
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+
+      // Slice Boss
+      if (boss && boss.spawnTimer <= 0 && c.bossHitCd <= 0) {
+        const hitR = c.radius + boss.radius;
+        if (distSq(c.x, c.y, boss.x, boss.y) <= hitR * hitR) {
+          c.bossHitCd = 0.26;
+          damageBoss(c.damage * 0.9, c.x, c.y, "CHAKRAM");
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+
+      if (c.maxLife <= 0) {
+        chakrams.splice(i, 1);
+      }
+    }
+
+    // 2. Solar Wake Burning Embers
+    for (let i = solarEmbers.length - 1; i >= 0; i--) {
+      const em = solarEmbers[i];
+      em.life -= dt;
+      em.tickCd -= dt;
+      if (em.tickCd <= 0) {
+        em.tickCd = 0.26;
+        const snap = enemies.slice();
+        for (let j = 0; j < snap.length; j++) {
+          if (gameState !== STATE.PLAYING) return;
+          const e = snap[j];
+          if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+          const hitR = em.radius + e.radius;
+          if (distSq(em.x, em.y, e.x, e.y) <= hitR * hitR) {
+            hitEnemy(e, {
+              fromDash: false,
+              damage: 1,
+              sourceX: em.x,
+              sourceY: em.y,
+              label: "EMBER"
+            });
+            if (gameState !== STATE.PLAYING) return;
+          }
+        }
+        if (boss && boss.spawnTimer <= 0 && distSq(em.x, em.y, boss.x, boss.y) <= (em.radius + boss.radius) ** 2) {
+          damageBoss(0.45, em.x, em.y, "EMBER");
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+      if (em.life <= 0) solarEmbers.splice(i, 1);
+    }
+
+    // 3. Corona Orbit Blades (triggered on Chakram catch)
+    if (solarHaloTimer > 0 && haloLv > 0) {
+      solarHaloTimer = Math.max(0, solarHaloTimer - dt);
+      solarHaloAngle += dt * (haloLv >= 2 ? 7.2 : 5.6);
+      const bladeCount = haloLv >= 2 ? 2 : 1;
+      const orbitR = haloLv >= 2 ? 64 : 54;
+      for (let b = 0; b < bladeCount; b++) {
+        const a = solarHaloAngle + (b / bladeCount) * Math.PI * 2;
+        const bx = player.x + Math.cos(a) * orbitR;
+        const by = player.y + Math.sin(a) * orbitR;
+        for (let bi = bossBullets.length - 1; bi >= 0; bi--) {
+          const bb = bossBullets[bi];
+          if (distSq(bx, by, bb.x, bb.y) <= (16 + bb.radius) ** 2) {
+            spawnSparks(bb.x, bb.y, palette.solar, 4);
+            bossBullets.splice(bi, 1);
+          }
+        }
+        const snap = enemies.slice();
+        for (let j = 0; j < snap.length; j++) {
+          if (gameState !== STATE.PLAYING) return;
+          const e = snap[j];
+          if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+          if (distSq(bx, by, e.x, e.y) <= (16 + e.radius) ** 2) {
+            hitEnemy(e, {
+              fromDash: false,
+              damage: haloLv >= 2 ? 2 : 1,
+              sourceX: bx,
+              sourceY: by,
+              label: "CORONA"
+            });
+            if (gameState !== STATE.PLAYING) return;
+          }
+        }
+      }
+    }
+  }
+
+  function updateFlux(dt) {
+    for (let i = fluxArcs.length - 1; i >= 0; i--) {
+      fluxArcs[i].life -= dt;
+      if (fluxArcs[i].life <= 0) fluxArcs.splice(i, 1);
+    }
+
+    // Static Field Nodes (zapping nearby enemies + live node-to-node lightning tether at Lv2)
+    for (let i = fluxNodes.length - 1; i >= 0; i--) {
+      const n = fluxNodes[i];
+      n.life -= dt;
+      n.zapCd -= dt;
+      if (n.zapCd <= 0) {
+        n.zapCd = 0.48;
+        let best = null;
+        let bestD2 = n.radius * n.radius;
+        for (const e of enemies) {
+          if (e.spawnTimer > 0) continue;
+          const d2 = distSq(n.x, n.y, e.x, e.y);
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            best = e;
+          }
+        }
+        if (best) {
+          addFluxArcVisual(n.x, n.y, best.x, best.y, palette.flux, 2.2, 0.18);
+          best.shockedTimer = 2.4;
+          hitEnemy(best, {
+            fromDash: false,
+            damage: 1,
+            sourceX: n.x,
+            sourceY: n.y,
+            label: "STATIC"
+          });
+          if (gameState !== STATE.PLAYING) return;
+        } else if (boss && boss.spawnTimer <= 0 && distSq(n.x, n.y, boss.x, boss.y) <= (n.radius + boss.radius) ** 2) {
+          addFluxArcVisual(n.x, n.y, boss.x, boss.y, palette.flux, 2.2, 0.18);
+          damageBoss(0.75, boss.x, boss.y, "STATIC");
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+      if (n.life <= 0) fluxNodes.splice(i, 1);
+    }
+
+    // Static Field Lv2: twin nodes crackle a slicing lightning tether between them!
+    if (fluxNodes.length >= 2) {
+      const n1 = fluxNodes[0];
+      const n2 = fluxNodes[1];
+      const snap = enemies.slice();
+      for (let j = 0; j < snap.length; j++) {
+        if (gameState !== STATE.PLAYING) return;
+        const e = snap[j];
+        if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+        if (pointToSegmentDistSq(e.x, e.y, n1.x, n1.y, n2.x, n2.y) <= (14 + e.radius) ** 2) {
+          e.shockedTimer = 2.4;
+          hitEnemy(e, {
+            fromDash: false,
+            damage: 1,
+            sourceX: (n1.x + n2.x) * 0.5,
+            sourceY: (n1.y + n2.y) * 0.5,
+            label: "ARC LINK"
+          });
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+    }
+  }
+
+  function updateEnemyArcs(dt) {
+    for (let i = enemyArcs.length - 1; i >= 0; i--) {
+      const arc = enemyArcs[i];
+      arc.timer -= dt;
+
+      // Track live endpoints if linked to ships (killing either ship snaps the link!)
+      if (arc.fromEnemy || arc.toEnemy) {
+        if (
+          (arc.fromEnemy && enemies.indexOf(arc.fromEnemy) === -1) ||
+          (arc.toEnemy && enemies.indexOf(arc.toEnemy) === -1)
+        ) {
+          enemyArcs.splice(i, 1);
+          continue;
+        }
+        if (arc.fromEnemy) {
+          arc.x1 = arc.fromEnemy.x;
+          arc.y1 = arc.fromEnemy.y;
+        }
+        if (arc.toEnemy) {
+          arc.x2 = arc.toEnemy.x;
+          arc.y2 = arc.toEnemy.y;
+        }
+        if (distSq(arc.x1, arc.y1, arc.x2, arc.y2) > 360 * 360) {
+          enemyArcs.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (arc.state === "warn") {
+        if (arc.timer <= 0) {
+          arc.state = "live";
+          arc.timer = arc.liveDuration || 2.1;
+          audio.playZap();
+        }
+      } else {
+        const d2 = pointToSegmentDistSq(player.x, player.y, arc.x1, arc.y1, arc.x2, arc.y2);
+        const hitR = player.hurtRadius + 7;
+        if (d2 <= hitR * hitR) {
+          if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
+            damagePlayer((arc.x1 + arc.x2) * 0.5, (arc.y1 + arc.y2) * 0.5);
+            if (gameState !== STATE.PLAYING) return;
+          }
+        } else if (!arc.grazed && d2 <= (hitR + 28) ** 2) {
+          arc.grazed = true;
+          onGraze(player.x, player.y - 10, 24);
+        }
+        if (arc.timer <= 0) {
+          enemyArcs.splice(i, 1);
+        }
+      }
+    }
+  }
+
   function getEnemyTarget() {
     return player;
   }
@@ -4016,6 +4871,51 @@
                 isCrescent: true
               });
             }
+          } else if (mode === "solar") {
+            // 6. SOLAR: Hurls wall-bouncing orange Chakrams in an aimed fan!
+            const discs = enraged ? 5 : 3;
+            const step = 0.28;
+            const half = (discs - 1) / 2;
+            const sp = enraged ? 355 : 320;
+            audio.playChakram();
+            addRing(boss.x, boss.y, palette.solar, 82, 2.5);
+            for (let i = 0; i < discs; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              bossBullets.push({
+                x: boss.x + Math.cos(a) * (boss.radius + 10),
+                y: boss.y + Math.sin(a) * (boss.radius + 10),
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                radius: 11,
+                bounces: 1,
+                rot: a,
+                grazed: false,
+                color: palette.solar,
+                isChakram: true
+              });
+            }
+          } else if (mode === "flux") {
+            // 7. FLUX: Projects twin crackling indigo lightning barriers & aimed spark volley!
+            audio.playZap();
+            addRing(boss.x, boss.y, palette.flux, 92, 2.5);
+            const rays = enraged ? 3 : 2;
+            const spread = 0.42;
+            const half = (rays - 1) / 2;
+            for (let i = 0; i < rays; i++) {
+              const a = boss.aimAngle + (i - half) * spread;
+              const endPt = clipRayToArena(boss.x, boss.y, Math.cos(a), Math.sin(a), 360, 20);
+              enemyArcs.push({
+                x1: boss.x + Math.cos(a) * (boss.radius * 0.8),
+                y1: boss.y + Math.sin(a) * (boss.radius * 0.8),
+                x2: endPt.x,
+                y2: endPt.y,
+                state: "warn",
+                timer: 0.46,
+                liveDuration: 1.5,
+                grazed: false,
+                seed: Math.random() * 50
+              });
+            }
           }
           if (boss.zipTimer <= 0) {
             boss.attackTimer = enraged ? 1.4 : 1.75;
@@ -4032,7 +4932,7 @@
 
         boss.attackTimer -= dt;
         if (boss.attackTimer <= 0) {
-          const modes = ["nova", "cannon", "sentinel", "striker", "blade"];
+          const modes = ["nova", "cannon", "sentinel", "striker", "blade", "solar", "flux"];
           const mode = modes[boss.attackIndex % modes.length];
           boss.attackIndex += 1;
           boss.charging = true;
@@ -4055,7 +4955,11 @@
                   ? palette.lancer
                   : mode === "sentinel"
                     ? palette.sentinel
-                    : palette.blade;
+                    : mode === "solar"
+                      ? palette.solar
+                      : mode === "flux"
+                        ? palette.flux
+                        : palette.blade;
             addRing(boss.x, boss.y, cueColor, 95, 2.2);
           }
         }
@@ -4148,6 +5052,36 @@
       const b = bossBullets[i];
       b.x += b.vx * dt;
       b.y += b.vy * dt;
+      if (b.isChakram) {
+        b.rot = (b.rot || 0) + dt * 13;
+        if (b.bounces > 0) {
+          const pad = b.radius + 4;
+          let hitWall = false;
+          if (b.x < pad && b.vx < 0) {
+            b.x = pad;
+            b.vx = Math.abs(b.vx);
+            hitWall = true;
+          } else if (b.x > width - pad && b.vx > 0) {
+            b.x = width - pad;
+            b.vx = -Math.abs(b.vx);
+            hitWall = true;
+          }
+          if (b.y < pad && b.vy < 0) {
+            b.y = pad;
+            b.vy = Math.abs(b.vy);
+            hitWall = true;
+          } else if (b.y > height - pad && b.vy > 0) {
+            b.y = height - pad;
+            b.vy = -Math.abs(b.vy);
+            hitWall = true;
+          }
+          if (hitWall) {
+            b.bounces -= 1;
+            spawnSparks(b.x, b.y, b.color || palette.solar, 5);
+            addRing(b.x, b.y, b.color || palette.solar, b.radius + 12, 1.5);
+          }
+        }
+      }
       if (b.x < -30 || b.x > width + 30 || b.y < -30 || b.y > height + 30) {
         bossBullets.splice(i, 1);
         continue;
@@ -4207,6 +5141,7 @@
 
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
       if (e.hitCd > 0) e.hitCd = Math.max(0, e.hitCd - dt);
+      if (e.shockedTimer > 0) e.shockedTimer = Math.max(0, e.shockedTimer - dt);
 
       if (e.spawnTimer > 0) {
         e.spawnTimer = Math.max(0, e.spawnTimer - dt);
@@ -4532,6 +5467,123 @@
             e.vy = Math.sin(driftA) * 72;
             e.phase = "wait";
             e.phaseTimer = e.waitDuration + Math.random() * 0.55;
+          }
+        }
+      } else if (e.kind === "spinner") {
+        // Orange Solar Spinner: glides in arcs, winds up, and throws a wall-bouncing orange chakram!
+        const pad = 34;
+        e.spin = (e.spin || 0) + dt * (e.phase === "windup" ? 14 : 5.5);
+        if (e.phase === "cruise") {
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (e.x < pad && e.vx < 0) { e.x = pad; e.vx = Math.abs(e.vx); }
+          else if (e.x > width - pad && e.vx > 0) { e.x = width - pad; e.vx = -Math.abs(e.vx); }
+          if (e.y < pad && e.vy < 0) { e.y = pad; e.vy = Math.abs(e.vy); }
+          else if (e.y > height - pad && e.vy > 0) { e.y = height - pad; e.vy = -Math.abs(e.vy); }
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            e.phase = "windup";
+            e.phaseTimer = e.windupDuration;
+            e.aimAngle = Math.atan2(target.y - e.y, target.x - e.x);
+          }
+        } else {
+          e.vx *= Math.pow(0.02, dt);
+          e.vy *= Math.pow(0.02, dt);
+          if (e.phaseTimer > 0.22) {
+            e.aimAngle = Math.atan2(target.y - e.y, target.x - e.x);
+          }
+          e.phaseTimer -= dt;
+          if (e.phaseTimer <= 0) {
+            audio.playChakram();
+            const sp = 325;
+            bossBullets.push({
+              x: e.x + Math.cos(e.aimAngle) * (e.radius + 8),
+              y: e.y + Math.sin(e.aimAngle) * (e.radius + 8),
+              vx: Math.cos(e.aimAngle) * sp,
+              vy: Math.sin(e.aimAngle) * sp,
+              radius: 9.5,
+              bounces: 1,
+              rot: e.aimAngle,
+              grazed: false,
+              color: palette.solar,
+              isChakram: true
+            });
+            addRing(e.x, e.y, palette.solar, 34, 1.8);
+            const nextA = Math.random() * Math.PI * 2;
+            e.vx = Math.cos(nextA) * e.moveSpeed;
+            e.vy = Math.sin(nextA) * e.moveSpeed;
+            e.phase = "cruise";
+            e.phaseTimer = e.cruiseDuration + Math.random() * 0.5;
+          }
+        }
+      } else if (e.kind === "coil") {
+        // Indigo Flux Coil: patrols and links with nearby allies via a live crackling electric tether!
+        const pad = 34;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        if (e.x < pad && e.vx < 0) { e.x = pad; e.vx = Math.abs(e.vx); }
+        else if (e.x > width - pad && e.vx > 0) { e.x = width - pad; e.vx = -Math.abs(e.vx); }
+        if (e.y < pad && e.vy < 0) { e.y = pad; e.vy = Math.abs(e.vy); }
+        else if (e.y > height - pad && e.vy > 0) { e.y = height - pad; e.vy = -Math.abs(e.vy); }
+
+        const toP = Math.atan2(target.y - e.y, target.x - e.x);
+        let dA = toP - e.angle;
+        while (dA > Math.PI) dA -= Math.PI * 2;
+        while (dA < -Math.PI) dA += Math.PI * 2;
+        e.angle += dA * Math.min(1, dt * 4.5);
+
+        e.linkCd -= dt;
+        if (e.linkCd <= 0) {
+          // Prefer linking to another Coil, otherwise any nearby non-mini ally within 250px
+          let partner = null;
+          let bestScore = Infinity;
+          for (const other of enemies) {
+            if (other === e || other.spawnTimer > 0 || other.kind === "mini") continue;
+            const d = Math.hypot(other.x - e.x, other.y - e.y);
+            if (d < 65 || d > 260) continue;
+            const alreadyLinked = enemyArcs.some(
+              (a) =>
+                (a.fromEnemy === e && a.toEnemy === other) ||
+                (a.fromEnemy === other && a.toEnemy === e)
+            );
+            if (alreadyLinked) continue;
+            const score = other.kind === "coil" ? d * 0.5 : d;
+            if (score < bestScore) {
+              bestScore = score;
+              partner = other;
+            }
+          }
+          if (partner && enemyArcs.length < 4) {
+            enemyArcs.push({
+              fromEnemy: e,
+              toEnemy: partner,
+              x1: e.x,
+              y1: e.y,
+              x2: partner.x,
+              y2: partner.y,
+              state: "warn",
+              timer: 0.72,
+              liveDuration: 2.1,
+              grazed: false,
+              seed: Math.random() * 50
+            });
+            addRing(e.x, e.y, palette.flux, 28, 1.5);
+            e.linkCd = 3.1 + Math.random() * 0.7;
+          } else {
+            // Isolated fallback: fire a crisp indigo spark dart toward player
+            audio.playZap();
+            const a = Math.atan2(target.y - e.y, target.x - e.x);
+            bossBullets.push({
+              x: e.x + Math.cos(a) * (e.radius + 6),
+              y: e.y + Math.sin(a) * (e.radius + 6),
+              vx: Math.cos(a) * 355,
+              vy: Math.sin(a) * 355,
+              radius: 6,
+              grazed: false,
+              color: palette.flux,
+              isDart: true
+            });
+            e.linkCd = 2.25 + Math.random() * 0.5;
           }
         }
       } else if (e.kind === "mini") {
@@ -5713,6 +6765,234 @@
       }
       ctx.restore();
     }
+
+    // Flux Chain Lightning Lock-On Reticle
+    if (coreStyle === "flux" && fluxLockTarget && gameState === STATE.PLAYING) {
+      const t = fluxLockTarget;
+      const r = (t.radius || 16) + 11;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(-elapsed * 3.1);
+      ctx.strokeStyle = palette.flux;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 5]);
+      drawPolygonPath(4, r);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+
+  function drawJaggedLightning(x1, y1, x2, y2, color, lineWidth, alpha, seed = 0) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 4) return;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const segs = Math.max(4, Math.min(12, Math.floor(len / 28)));
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    const tracePath = () => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      for (let s = 1; s < segs; s++) {
+        const t = s / segs;
+        const jag = Math.sin(seed * 17.3 + s * 9.7 + elapsed * 48) * Math.min(16, len * 0.08);
+        ctx.lineTo(x1 + dx * t + nx * jag, y1 + dy * t + ny * jag);
+      }
+      ctx.lineTo(x2, y2);
+    };
+
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14;
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.lineWidth = lineWidth * 1.9;
+    tracePath();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = palette.playerCore;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = Math.max(1.2, lineWidth * 0.65);
+    tracePath();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSolarAndFlux() {
+    // 1. Solar Wake Burning Embers
+    for (const em of solarEmbers) {
+      const frac = clamp(em.life / Math.max(0.01, em.maxLife), 0, 1);
+      ctx.save();
+      ctx.translate(em.x, em.y);
+      ctx.fillStyle = palette.solar;
+      ctx.globalAlpha = frac * 0.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, em.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = palette.solar;
+      ctx.globalAlpha = frac * 0.55;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, em.radius * (0.65 + (1 - frac) * 0.35), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Solar Boomerang Chakrams
+    for (const c of chakrams) {
+      if (c.trail && c.trail.length > 1) {
+        ctx.save();
+        for (let t = 1; t < c.trail.length; t++) {
+          const p0 = c.trail[t - 1];
+          const p1 = c.trail[t];
+          const f = t / c.trail.length;
+          ctx.strokeStyle = palette.solar;
+          ctx.globalAlpha = f * 0.42;
+          ctx.lineWidth = f * c.radius * 0.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.shadowColor = palette.solar;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = palette.solar;
+      ctx.beginPath();
+      const blades = 4;
+      for (let k = 0; k < blades * 2; k++) {
+        const a = (k / (blades * 2)) * Math.PI * 2;
+        const rad = k % 2 === 0 ? c.radius : c.radius * 0.42;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = palette.playerCore;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, c.radius * 0.34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Corona Orbit Blades around player
+    const haloLv = getLv("solar_halo");
+    if (solarHaloTimer > 0 && haloLv > 0 && gameState === STATE.PLAYING) {
+      const bladeCount = haloLv >= 2 ? 2 : 1;
+      const orbitR = haloLv >= 2 ? 64 : 54;
+      ctx.save();
+      ctx.strokeStyle = palette.solar;
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, orbitR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      for (let b = 0; b < bladeCount; b++) {
+        const a = solarHaloAngle + (b / bladeCount) * Math.PI * 2;
+        const bx = player.x + Math.cos(a) * orbitR;
+        const by = player.y + Math.sin(a) * orbitR;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(elapsed * 14);
+        ctx.fillStyle = palette.solar;
+        ctx.shadowColor = palette.solar;
+        ctx.shadowBlur = 10;
+        drawPolygonPath(4, 11);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 4. Flux Static Field Nodes (+ Twin Node Tether)
+    if (fluxNodes.length >= 2) {
+      drawJaggedLightning(
+        fluxNodes[0].x,
+        fluxNodes[0].y,
+        fluxNodes[1].x,
+        fluxNodes[1].y,
+        palette.flux,
+        2.6,
+        0.92,
+        1.7
+      );
+    }
+    for (const n of fluxNodes) {
+      const frac = clamp(n.life / Math.max(0.01, n.maxLife), 0, 1);
+      ctx.save();
+      ctx.translate(n.x, n.y);
+      ctx.strokeStyle = palette.flux;
+      ctx.globalAlpha = frac * 0.22;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, n.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.rotate(elapsed * 3.5);
+      ctx.globalAlpha = clamp(frac + 0.2, 0, 1);
+      ctx.fillStyle = palette.flux;
+      ctx.shadowColor = palette.flux;
+      ctx.shadowBlur = 12;
+      drawPolygonPath(4, 10);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5. Player Flux Chain Lightning Bolts
+    for (const arc of fluxArcs) {
+      const frac = clamp(arc.life / Math.max(0.01, arc.maxLife), 0, 1);
+      drawJaggedLightning(arc.x1, arc.y1, arc.x2, arc.y2, arc.color, arc.width, frac, arc.seed);
+    }
+
+    // 6. Enemy Indigo Coil Electric Links
+    for (const ea of enemyArcs) {
+      if (ea.state === "warn") {
+        ctx.save();
+        ctx.strokeStyle = palette.flux;
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(elapsed * 32);
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ea.x1, ea.y1);
+        ctx.lineTo(ea.x2, ea.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      } else {
+        drawJaggedLightning(ea.x1, ea.y1, ea.x2, ea.y2, palette.flux, 3.0, 0.96, ea.seed || 2.1);
+      }
+    }
   }
 
   function drawBolts() {
@@ -5739,7 +7019,29 @@
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angle);
-      if (b.isCrescent) {
+      if (b.isChakram) {
+        const sColor = b.color || palette.solar;
+        ctx.rotate(b.rot || elapsed * 12);
+        ctx.fillStyle = sColor;
+        ctx.shadowColor = sColor;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const rad = k % 2 === 0 ? b.radius * 1.25 : b.radius * 0.48;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.radius * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b.isCrescent) {
         ctx.shadowColor = b.color;
         ctx.shadowBlur = 14;
         ctx.strokeStyle = b.color;
@@ -5884,6 +7186,44 @@
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
+          } else if (boss.primeMode === "solar") {
+            // Orange Solar Chakram spread telegraph
+            const discs = boss.hp <= boss.maxHp * 0.5 ? 5 : 3;
+            const step = 0.28;
+            const half = (discs - 1) / 2;
+            ctx.save();
+            ctx.strokeStyle = palette.solar;
+            ctx.globalAlpha = 0.35 + p * 0.55;
+            ctx.lineWidth = 1.8 + p * 1.1;
+            ctx.setLineDash([7, 6]);
+            for (let i = 0; i < discs; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * (r + 8), Math.sin(a) * (r + 8));
+              ctx.lineTo(Math.cos(a) * 260, Math.sin(a) * 260);
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "flux") {
+            // Indigo Flux Lightning cone telegraph
+            const rays = boss.hp <= boss.maxHp * 0.5 ? 3 : 2;
+            const spread = 0.42;
+            const half = (rays - 1) / 2;
+            ctx.save();
+            ctx.strokeStyle = palette.flux;
+            ctx.globalAlpha = 0.35 + p * 0.55;
+            ctx.lineWidth = 2.0 + p * 1.2;
+            ctx.setLineDash([6, 6]);
+            for (let i = 0; i < rays; i++) {
+              const a = boss.aimAngle + (i - half) * spread;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+              ctx.lineTo(Math.cos(a) * 320, Math.sin(a) * 320);
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
           } else if (boss.primeMode === "striker") {
             const tColor = palette.beamHot;
             const dxL = boss.zipEndX - boss.x;
@@ -5922,89 +7262,86 @@
           }
         }
 
-        // Outer tactical dashed ring + counter-rotating Sentinel Teal Hex Halo
+        // Outer tactical dashed ring + counter-rotating 7-point spectral halo
+        const spectral = [
+          palette.tether,
+          palette.solar,
+          palette.bolt,
+          palette.construct,
+          palette.blade,
+          palette.flux,
+          palette.splitter
+        ];
         ctx.save();
-        ctx.rotate(-boss.rot * 0.5);
-        ctx.strokeStyle = palette.construct;
-        ctx.globalAlpha = 0.78;
-        ctx.lineWidth = 2.6;
-        drawPolygonPath(6, r * 1.25);
-        ctx.stroke();
-        ctx.rotate(boss.rot * 0.3);
+        ctx.rotate(-boss.rot * 0.45);
+        for (let s = 0; s < 7; s++) {
+          const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
+          const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
+          ctx.strokeStyle = spectral[s];
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a0) * r * 1.32, Math.sin(a0) * r * 1.32);
+          ctx.lineTo(Math.cos(a1) * r * 1.32, Math.sin(a1) * r * 1.32);
+          ctx.stroke();
+        }
+        ctx.rotate(boss.rot * 0.25);
         ctx.strokeStyle = palette.playerCore;
         ctx.globalAlpha = 0.24;
         ctx.lineWidth = 1.4;
         ctx.setLineDash([12, 8]);
         ctx.beginPath();
-        ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
+        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
 
-        // Central 4-faction faceted diamond crest
+        // Central 7-Color ROYGBIV Spectral Heptagon Prism Crest
         ctx.rotate(boss.zipTimer > 0 ? boss.aimAngle : boss.rot * 0.65);
         if (boss.zipTimer > 0) ctx.scale(1.22, 0.85);
-        const dR = r * 1.1;
+        const pR = r * 1.14;
         ctx.shadowColor = boss.hitFlash > 0 ? palette.playerCore : palette.mote;
         ctx.shadowBlur = 24;
 
         if (boss.hitFlash > 0) {
           ctx.fillStyle = palette.playerCore;
-          drawPolygonPath(4, dR);
+          drawPolygonPath(7, pR);
           ctx.fill();
         } else {
-          // Top-Left: Blade Cyan
-          ctx.fillStyle = palette.blade;
-          ctx.beginPath();
-          ctx.moveTo(0, -dR);
-          ctx.lineTo(0, 0);
-          ctx.lineTo(-dR, 0);
-          ctx.closePath();
-          ctx.fill();
-          // Top-Right: Cannon Gold
-          ctx.fillStyle = palette.bolt;
-          ctx.beginPath();
-          ctx.moveTo(0, -dR);
-          ctx.lineTo(dR, 0);
-          ctx.lineTo(0, 0);
-          ctx.closePath();
-          ctx.fill();
-          // Bottom-Left: Nova Violet
-          ctx.fillStyle = palette.splitter;
-          ctx.beginPath();
-          ctx.moveTo(-dR, 0);
-          ctx.lineTo(0, 0);
-          ctx.lineTo(0, dR);
-          ctx.closePath();
-          ctx.fill();
-          // Bottom-Right: Striker Coral
-          ctx.fillStyle = palette.tether;
-          ctx.beginPath();
-          ctx.moveTo(dR, 0);
-          ctx.lineTo(0, dR);
-          ctx.lineTo(0, 0);
-          ctx.closePath();
-          ctx.fill();
+          for (let s = 0; s < 7; s++) {
+            const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
+            const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
+            ctx.fillStyle = spectral[s];
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a0) * pR, Math.sin(a0) * pR);
+            ctx.lineTo(Math.cos(a1) * pR, Math.sin(a1) * pR);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
 
-        // White glass rim & rotated square crown
+        // White glass prism rim
         ctx.shadowBlur = 0;
         ctx.strokeStyle = palette.playerCore;
         ctx.globalAlpha = 0.94;
         ctx.lineWidth = 2.6;
-        drawPolygonPath(4, dR);
+        ctx.beginPath();
+        for (let s = 0; s < 7; s++) {
+          const a = -Math.PI / 2 + (s / 7) * Math.PI * 2;
+          const px = Math.cos(a) * pR;
+          const py = Math.sin(a) * pR;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
         ctx.stroke();
-
-        ctx.globalAlpha = 0.52;
-        ctx.lineWidth = 2;
-        const sq = dR * 0.52;
-        ctx.strokeRect(-sq, -sq, sq * 2, sq * 2);
 
         // Radiant White 4-Point Clash Starburst Core
         ctx.globalAlpha = 1;
         ctx.fillStyle = palette.playerCore;
-        const outS = r * 0.56;
-        const inS = r * 0.2;
+        const outS = r * 0.6;
+        const inS = r * 0.22;
         ctx.beginPath();
         ctx.moveTo(0, -outS);
         ctx.lineTo(inS, -inS);
@@ -6061,7 +7398,29 @@
     for (const b of bossBullets) {
       ctx.save();
       ctx.translate(b.x, b.y);
-      if (b.isCrescent) {
+      if (b.isChakram) {
+        const sColor = b.color || palette.solar;
+        ctx.rotate(b.rot || elapsed * 12);
+        ctx.fillStyle = sColor;
+        ctx.shadowColor = sColor;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const rad = k % 2 === 0 ? b.radius * 1.25 : b.radius * 0.48;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.radius * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b.isCrescent) {
         const cColor = b.color || palette.blade;
         ctx.rotate(Math.atan2(b.vy, b.vx));
         ctx.strokeStyle = cColor;
@@ -6240,7 +7599,11 @@
                   ? palette.sentinel
                   : e.kind === "striker"
                     ? palette.tether
-                    : palette.mini;
+                    : e.kind === "spinner"
+                      ? palette.solar
+                      : e.kind === "coil"
+                        ? palette.flux
+                        : palette.mini;
 
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -6280,6 +7643,25 @@
         ctx.setLineDash([6, 5]);
         ctx.beginPath();
         ctx.arc(0, 0, sR, -1.05, 1.05);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      if (e.kind === "spinner" && e.phase === "windup" && e.stunTimer <= 0) {
+        const p = clamp(1 - e.phaseTimer / Math.max(0.01, e.windupDuration || 0.65), 0, 1);
+        ctx.save();
+        ctx.strokeStyle = palette.solar;
+        ctx.globalAlpha = 0.35 + p * 0.55;
+        ctx.lineWidth = 1.6 + p;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius + 8 + (1 - p) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.rotate(e.aimAngle);
+        ctx.beginPath();
+        ctx.moveTo(e.radius + 4, 0);
+        ctx.lineTo(e.radius + 78 * p + 18, 0);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
@@ -6448,6 +7830,52 @@
         ctx.fillStyle = palette.playerCore;
         drawPolygonPath(4, 3.8);
         ctx.fill();
+      } else if (e.kind === "spinner") {
+        // Orange Solar Spinner (4-blade spinning star mirroring playable SOLAR!)
+        ctx.rotate(-e.angle + (e.spin || elapsed * 5));
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = e.phase === "windup" ? 16 : 8;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const rad = k % 2 === 0 ? e.radius * 1.24 : e.radius * 0.48;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (e.kind === "coil") {
+        // Indigo Flux Coil (twin-pronged arc coil mirroring playable FLUX!)
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 1.26, -e.radius * 0.72);
+        ctx.lineTo(e.radius * 0.12, -e.radius * 0.18);
+        ctx.lineTo(e.radius * 0.12, e.radius * 0.18);
+        ctx.lineTo(e.radius * 1.26, e.radius * 0.72);
+        ctx.lineTo(-e.radius * 0.22, e.radius * 0.84);
+        ctx.lineTo(-e.radius * 1.08, 0);
+        ctx.lineTo(-e.radius * 0.22, -e.radius * 0.84);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 0.58, 0);
+        ctx.lineTo(0, e.radius * 0.3);
+        ctx.lineTo(-e.radius * 0.38, 0);
+        ctx.lineTo(0, -e.radius * 0.3);
+        ctx.closePath();
+        ctx.fill();
       } else if (e.kind === "mini") {
         ctx.fillStyle = color;
         drawPolygonPath(3, e.radius * 1.15);
@@ -6529,9 +7957,13 @@
             ? palette.splitter
             : coreStyle === "tether"
               ? palette.tether
-              : coreStyle === "prime"
-                ? palette.mote
-                : palette.player;
+              : coreStyle === "solar"
+                ? palette.solar
+                : coreStyle === "flux"
+                  ? palette.flux
+                  : coreStyle === "prime"
+                    ? palette.mote
+                    : palette.player;
 
     // Silk ribbon trail
     if (player.trail.length > 1) {
@@ -6743,77 +8175,99 @@
       ctx.fillStyle = palette.playerCore;
       drawPolygonPath(4, 3.8);
       ctx.fill();
-    } else if (coreStyle === "prime") {
-      // Prime 5-Faction Crowned Prism Avatar (Sentinel hex halo + 4-faction faceted diamond + white crown + starburst)
-      const r = player.radius;
-
-      // Subtle counter-rotating Sentinel teal hex halo
-      ctx.save();
-      ctx.rotate(-player.spin * 0.45);
+    } else if (coreStyle === "solar") {
+      // Orange 4-Blade Spinning Chakram Star Ship
+      ctx.rotate(player.spin * 1.15);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const rad = k % 2 === 0 ? player.radius * 1.24 : player.radius * 0.5;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = palette.construct;
-      ctx.globalAlpha = 0.78;
-      ctx.lineWidth = 1.7;
-      drawPolygonPath(6, r * 1.24);
-      ctx.stroke();
-      ctx.restore();
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (coreStyle === "flux") {
+      // Indigo Twin-Prong Arc Coil Ship pointing along aim
+      ctx.rotate(player.angle);
+      ctx.fillStyle = styleColor;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 1.26, -player.radius * 0.72);
+      ctx.lineTo(player.radius * 0.12, -player.radius * 0.18);
+      ctx.lineTo(player.radius * 0.12, player.radius * 0.18);
+      ctx.lineTo(player.radius * 1.26, player.radius * 0.72);
+      ctx.lineTo(-player.radius * 0.22, player.radius * 0.84);
+      ctx.lineTo(-player.radius * 1.08, 0);
+      ctx.lineTo(-player.radius * 0.22, -player.radius * 0.84);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = palette.playerCore;
+      ctx.beginPath();
+      ctx.moveTo(player.radius * 0.62, 0);
+      ctx.lineTo(0, player.radius * 0.32);
+      ctx.lineTo(-player.radius * 0.42, 0);
+      ctx.lineTo(0, -player.radius * 0.32);
+      ctx.closePath();
+      ctx.fill();
+    } else if (coreStyle === "prime") {
+      // Prime 7-Color ROYGBIV Spectral Heptagon Prism Crest + Radiant White Starburst
+      const r = player.radius;
+      const spectral = [
+        palette.tether,
+        palette.solar,
+        palette.bolt,
+        palette.construct,
+        palette.blade,
+        palette.flux,
+        palette.splitter
+      ];
 
-      // Central 4-faction faceted diamond crest
-      ctx.rotate(player.dashActive || tetherZip ? player.angle : player.spin * 0.55);
-      if (player.dashActive || tetherZip) ctx.scale(1.28, 0.82);
+      ctx.rotate(player.dashActive || tetherZip ? player.angle : player.spin * 0.52);
+      if (player.dashActive || tetherZip) ctx.scale(1.24, 0.84);
 
-      const dR = r * 1.14;
-      // Top-Left: Blade Cyan
-      ctx.fillStyle = palette.blade;
-      ctx.beginPath();
-      ctx.moveTo(0, -dR);
-      ctx.lineTo(0, 0);
-      ctx.lineTo(-dR, 0);
-      ctx.closePath();
-      ctx.fill();
-      // Top-Right: Cannon Gold
-      ctx.fillStyle = palette.bolt;
-      ctx.beginPath();
-      ctx.moveTo(0, -dR);
-      ctx.lineTo(dR, 0);
-      ctx.lineTo(0, 0);
-      ctx.closePath();
-      ctx.fill();
-      // Bottom-Left: Nova Violet
-      ctx.fillStyle = palette.splitter;
-      ctx.beginPath();
-      ctx.moveTo(-dR, 0);
-      ctx.lineTo(0, 0);
-      ctx.lineTo(0, dR);
-      ctx.closePath();
-      ctx.fill();
-      // Bottom-Right: Striker Coral
-      ctx.fillStyle = palette.tether;
-      ctx.beginPath();
-      ctx.moveTo(dR, 0);
-      ctx.lineTo(0, dR);
-      ctx.lineTo(0, 0);
-      ctx.closePath();
-      ctx.fill();
+      const pR = r * 1.2;
+      for (let s = 0; s < 7; s++) {
+        const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
+        const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
+        ctx.fillStyle = spectral[s];
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a0) * pR, Math.sin(a0) * pR);
+        ctx.lineTo(Math.cos(a1) * pR, Math.sin(a1) * pR);
+        ctx.closePath();
+        ctx.fill();
+      }
 
-      // Crisp white diamond rim & rotated crown frame
+      // Crisp white prism rim
       ctx.shadowBlur = 0;
       ctx.strokeStyle = palette.playerCore;
-      ctx.globalAlpha = 0.92;
-      ctx.lineWidth = 1.4;
-      drawPolygonPath(4, dR);
+      ctx.globalAlpha = 0.94;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let s = 0; s < 7; s++) {
+        const a = -Math.PI / 2 + (s / 7) * Math.PI * 2;
+        const px = Math.cos(a) * pR;
+        const py = Math.sin(a) * pR;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
       ctx.stroke();
-
-      ctx.globalAlpha = 0.5;
-      ctx.lineWidth = 1.1;
-      const sq = dR * 0.52;
-      ctx.strokeRect(-sq, -sq, sq * 2, sq * 2);
 
       // Radiant white 4-point clash starburst core
       ctx.globalAlpha = 1;
       ctx.fillStyle = palette.playerCore;
-      const outS = r * 0.56;
-      const inS = r * 0.2;
+      const outS = r * 0.62;
+      const inS = r * 0.22;
       ctx.beginPath();
       ctx.moveTo(0, -outS);
       ctx.lineTo(inS, -inS);
@@ -7027,6 +8481,7 @@
       drawConstructs();
       drawMotes();
       drawBolts();
+      drawSolarAndFlux();
       drawEnemies();
       drawBoss();
       drawPlayer();
