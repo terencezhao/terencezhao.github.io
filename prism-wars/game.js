@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.26";
+  const GAME_VERSION = "v1.5.27";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -3528,9 +3528,13 @@
           const ny = dyT / distT;
           const tx = -ny * e.strafeDir;
           const ty = nx * e.strafeDir;
-          const radial = distT < 185 ? -0.75 : distT > 340 ? 0.72 : 0.08;
-          const desiredVx = (nx * radial + tx * 0.82) * e.moveSpeed;
-          const desiredVy = (ny * radial + ty * 0.82) * e.moveSpeed;
+          const isTaunted = target !== player;
+          const radial = isTaunted
+            ? distT > 42 ? 0.78 : 0.08
+            : distT > 260 ? 0.68 : 0.14;
+          const strafe = isTaunted ? 0.35 : 0.58;
+          const desiredVx = (nx * radial + tx * strafe) * e.moveSpeed;
+          const desiredVy = (ny * radial + ty * strafe) * e.moveSpeed;
           e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
           e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
           e.x += e.vx * dt;
@@ -3581,8 +3585,8 @@
               color: palette.lancer,
               isDart: true
             });
-            e.vx = -fx * 145;
-            e.vy = -fy * 145;
+            e.vx = -fx * 55;
+            e.vy = -fy * 55;
             addRing(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 24, 1.5);
             spawnSparks(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 5);
             e.phase = "reposition";
