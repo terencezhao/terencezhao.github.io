@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.9.1";
+  const GAME_VERSION = "v1.9.2";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -164,6 +164,7 @@
   // Viewport
   let width = window.innerWidth;
   let height = window.innerHeight;
+  let worldScale = 1;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   // Persistent best score
@@ -1171,12 +1172,16 @@
   // ---------- Resize & Attract Mode ----------
   function resize() {
     const rect = arenaWrapEl ? arenaWrapEl.getBoundingClientRect() : null;
-    width = Math.max(1, Math.round((rect && rect.width) || window.innerWidth));
-    height = Math.max(1, Math.round((rect && rect.height) || window.innerHeight));
+    const cssW = Math.max(1, (rect && rect.width) || window.innerWidth);
+    const cssH = Math.max(1, (rect && rect.height) || window.innerHeight);
+    // Zoom camera out smoothly on phones/small viewports so the tactical arena feels spacious like desktop
+    worldScale = clamp(Math.min(cssW, cssH) / 680, 0.54, 1);
+    width = Math.max(1, Math.round(cssW / worldScale));
+    height = Math.max(1, Math.round(cssH / worldScale));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.floor(cssW * dpr);
+    canvas.height = Math.floor(cssH * dpr);
+    ctx.setTransform(dpr * worldScale, 0, 0, dpr * worldScale, 0, 0);
 
     player.x = clamp(player.x, 24, width - 24);
     player.y = clamp(player.y, 24, height - 24);
@@ -8528,8 +8533,8 @@
   canvas.addEventListener("mousemove", (e) => {
     if (performance.now() - lastTouchTime < 600) return;
     const rect = canvas.getBoundingClientRect();
-    pointer.x = e.clientX - rect.left;
-    pointer.y = e.clientY - rect.top;
+    pointer.x = (e.clientX - rect.left) / worldScale;
+    pointer.y = (e.clientY - rect.top) / worldScale;
     pointer.active = true;
     inputMode = "mouse";
   });
@@ -8538,8 +8543,8 @@
     if (e.button !== 0 || performance.now() - lastTouchTime < 600) return;
     audio.unlock();
     const rect = canvas.getBoundingClientRect();
-    pointer.x = e.clientX - rect.left;
-    pointer.y = e.clientY - rect.top;
+    pointer.x = (e.clientX - rect.left) / worldScale;
+    pointer.y = (e.clientY - rect.top) / worldScale;
     pointer.active = true;
     inputMode = "mouse";
     if (gameState === STATE.PLAYING) {
