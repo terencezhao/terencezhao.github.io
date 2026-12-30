@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.34";
+  const GAME_VERSION = "v1.5.35";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -919,13 +919,9 @@
       const pct = clamp((boss.hp / boss.maxHp) * 100, 0, 100);
       stageBarFillEl.style.width = pct + "%";
     } else {
-      const quotaLeft = Math.max(0, stageQuota - stageKills);
-      const pendingMinions = enemies.length + splitterBombs.length * 2;
+      const left = Math.max(0, stageQuota - stageKills);
       stageLabelEl.textContent = `STAGE ${stage} / ${MAX_STAGE}`;
-      stageProgressTextEl.textContent =
-        quotaLeft === 0 && pendingMinions > 0
-          ? `${enemies.length > 0 ? enemies.length : pendingMinions} LEFT`
-          : `${quotaLeft} LEFT`;
+      stageProgressTextEl.textContent = `${left} LEFT`;
       const pct = clamp((stageKills / Math.max(1, stageQuota)) * 100, 0, 100);
       stageBarFillEl.style.width = pct + "%";
     }
@@ -2175,7 +2171,7 @@
   function checkStageClear() {
     if (isBossStage || gameState !== STATE.PLAYING) return;
     if (stageKills < stageQuota) return;
-    if (enemies.length > 0 || splitterBombs.length > 0) return;
+    if (enemies.length > 0) return;
     beginStageClear();
   }
 
@@ -4025,7 +4021,7 @@
           onGraze(player.x, player.y - 10, 25);
         }
 
-        // Friendly-fire death detonation: damages nearby enemies & Boss before spawning its 2 minions!
+        // Friendly-fire death detonation: damages nearby enemies & Boss!
         const blastSnap = enemies.slice();
         for (let k = 0; k < blastSnap.length; k++) {
           if (gameState !== STATE.PLAYING) return;
@@ -4051,12 +4047,21 @@
         const sbIdx = splitterBombs.indexOf(sb);
         if (sbIdx !== -1) splitterBombs.splice(sbIdx, 1);
 
-        // Spawn 2 purple minions from the blast (excluded from stage kill count)
-        for (let k = 0; k < 2; k++) {
-          const a = Math.random() * Math.PI * 2;
-          spawnEnemy("mini", {
-            x: clamp(sb.x + Math.cos(a) * 20, 26, width - 26),
-            y: clamp(sb.y + Math.sin(a) * 20, 26, height - 26)
+        // Fire an 8-way radial burst of glowing violet projectiles in all directions!
+        const shardCount = 8;
+        const baseRot = Math.random() * (Math.PI / 4);
+        const shardSpeed = 290 + Math.min(110, stage * 4.5);
+        for (let k = 0; k < shardCount; k++) {
+          const a = baseRot + (k / shardCount) * Math.PI * 2;
+          bossBullets.push({
+            x: sb.x + Math.cos(a) * 14,
+            y: sb.y + Math.sin(a) * 14,
+            vx: Math.cos(a) * shardSpeed,
+            vy: Math.sin(a) * shardSpeed,
+            radius: 5.8,
+            grazed: false,
+            color: palette.splitter,
+            isDart: true
           });
         }
         syncStageUI();
