@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.19";
+  const GAME_VERSION = "v1.5.20";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -632,6 +632,7 @@
   let pylons = [];
   let mines = [];
   let splitterBombs = [];
+  let enemyMines = [];
   let motes = [];
   let particles = [];
   let rings = [];
@@ -1451,7 +1452,8 @@
         hitFlash: 0,
         hitCd: 0,
         points: 200,
-        life: 11.5
+        life: 11.5,
+        mineCd: 1.15
       });
     } else if (kind === "mini") {
       const a = Math.random() * Math.PI * 2;
@@ -2133,6 +2135,14 @@
       });
     } else if (e.kind === "sentinel") {
       triggerEmpPulse(e.x, e.y, 260);
+      // Shattering the Sentinel also disarms nearby hostile mines!
+      for (let mIdx = enemyMines.length - 1; mIdx >= 0; mIdx--) {
+        const em = enemyMines[mIdx];
+        if (distSq(e.x, e.y, em.x, em.y) <= 280 * 280) {
+          spawnSparks(em.x, em.y, palette.sentinel, 5);
+          enemyMines.splice(mIdx, 1);
+        }
+      }
       addFloater(e.x, e.y - 30, "EMP PULSE!", palette.sentinel, 1.2);
       spawnMotes(e.x, e.y, 4);
     } else {
@@ -2219,6 +2229,7 @@
     beams = [];
     mines = [];
     splitterBombs = [];
+    enemyMines = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2300,6 +2311,7 @@
     bossBullets = [];
     mines = [];
     splitterBombs = [];
+    enemyMines = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2520,6 +2532,7 @@
     pylons = [];
     mines = [];
     splitterBombs = [];
+    enemyMines = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -3052,6 +3065,8 @@
     updateMines(dt);
     if (gameState !== STATE.PLAYING) return;
     updateSplitterBombs(dt);
+    if (gameState !== STATE.PLAYING) return;
+    updateEnemyMines(dt);
     if (gameState !== STATE.PLAYING) return;
     updateTethers(dt);
     if (gameState !== STATE.PLAYING) return;
@@ -3600,6 +3615,26 @@
         if (e.x > width - 30 && e.vx > 0) e.vx *= -1;
         if (e.y < 30 && e.vy < 0) e.vy *= -1;
         if (e.y > height - 30 && e.vy > 0) e.vy *= -1;
+
+        // Lay timed hostile mines as it patrols
+        e.mineCd = (e.mineCd !== undefined ? e.mineCd : 1.5) - dt;
+        if (e.mineCd <= 0) {
+          e.mineCd = 2.05 + Math.random() * 0.45;
+          if (enemyMines.length >= 4) enemyMines.shift();
+          enemyMines.push({
+            x: e.x,
+            y: e.y,
+            timer: 2.2,
+            maxTimer: 2.2,
+            armTimer: 0.35,
+            radius: 74,
+            triggered: false,
+            grazed: false
+          });
+          addRing(e.x, e.y, palette.sentinel, 30, 1.6);
+          spawnSparks(e.x, e.y, palette.sentinel, 4);
+        }
+
         if (e.life <= 0) {
           enemies.splice(idx, 1);
           continue;
@@ -4026,6 +4061,46 @@
     }
   }
 
+  function updateEnemyMines(dt) {
+    for (let i = enemyMines.length - 1; i >= 0; i--) {
+      const em = enemyMines[i];
+      if (em.armTimer > 0) em.armTimer = Math.max(0, em.armTimer - dt);
+      em.timer -= dt;
+
+      // Proximity trigger: drifting close arms a rapid 0.45s detonation
+      if (em.armTimer <= 0 && !em.triggered && em.timer > 0.45) {
+        if (distSq(player.x, player.y, em.x, em.y) <= (em.radius * 0.65) ** 2) {
+          em.triggered = true;
+          em.timer = 0.45;
+          addRing(em.x, em.y, palette.beamHot, em.radius * 0.65, 1.8);
+        }
+      }
+
+      if (em.timer <= 0) {
+        enemyMines.splice(i, 1);
+        audio.playEmp();
+        addShake(4.5);
+        addRing(em.x, em.y, palette.sentinel, em.radius, 3);
+        addRing(em.x, em.y, palette.beamHot, em.radius * 0.78, 2);
+        addRipple(em.x, em.y, palette.sentinel, em.radius + 55, 12);
+        spawnShatterParticles(em.x, em.y, palette.sentinel, 12, 230);
+        spawnSparks(em.x, em.y, palette.beamHot, 7);
+
+        const d2 = distSq(player.x, player.y, em.x, em.y);
+        const hitR = em.radius + player.hurtRadius * 0.5;
+        if (d2 <= hitR * hitR) {
+          if (!player.dashActive && player.invulnTimer <= 0) {
+            damagePlayer(em.x, em.y);
+            if (gameState !== STATE.PLAYING) return;
+          }
+        } else if (!em.grazed && d2 <= (em.radius + 34) ** 2) {
+          em.grazed = true;
+          onGraze(player.x, player.y - 10, 24);
+        }
+      }
+    }
+  }
+
   function updateBeams(dt) {
     for (let i = beams.length - 1; i >= 0; i--) {
       const b = beams[i];
@@ -4334,6 +4409,53 @@
       ctx.fillStyle = progress > 0.78 && Math.sin(elapsed * 45) > 0 ? palette.playerCore : palette.splitter;
       ctx.globalAlpha = 0.92;
       drawPolygonPath(6, 9 + progress * 5);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Hostile Sentinel Timed Mines (teal hex shell + coral danger core & blast ring)
+    for (const em of enemyMines) {
+      const progress = clamp(1 - em.timer / Math.max(0.01, em.maxTimer), 0, 1);
+      const urgent = em.triggered || em.timer < 0.6;
+      const blink = urgent ? 0.55 + 0.45 * Math.sin(elapsed * 38) : 1;
+      ctx.save();
+      ctx.translate(em.x, em.y);
+
+      // Soft hostile blast zone fill
+      ctx.fillStyle = palette.beamHot;
+      ctx.globalAlpha = (0.04 + progress * 0.1) * blink;
+      ctx.beginPath();
+      ctx.arc(0, 0, em.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dashed hostile perimeter ring
+      ctx.strokeStyle = urgent ? palette.beamHot : palette.sentinel;
+      ctx.globalAlpha = (0.35 + progress * 0.55) * blink;
+      ctx.lineWidth = urgent ? 2.1 : 1.4;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, em.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Shrinking/expanding inner fuse ring
+      ctx.strokeStyle = palette.beamHot;
+      ctx.globalAlpha = (0.5 + progress * 0.45) * blink;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12 + progress * (em.radius - 12), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Teal hex mine body with glowing coral warning core
+      ctx.rotate(elapsed * (urgent ? 5.5 : 1.6));
+      ctx.strokeStyle = palette.sentinel;
+      ctx.globalAlpha = 0.92;
+      ctx.lineWidth = 2.2;
+      drawPolygonPath(6, 10.5);
+      ctx.stroke();
+      ctx.fillStyle = urgent && Math.sin(elapsed * 42) > 0 ? palette.playerCore : palette.beamHot;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
