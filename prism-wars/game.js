@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.6.1";
+  const GAME_VERSION = "v1.7.0";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -110,6 +110,8 @@
       beamHot: "#f43f5e",
       beamCore: "#fff1f2",
       mote: "#fbbf24",
+      moteOrb: "#ffffff",
+      moteRim: "rgba(255, 255, 255, 0.55)",
       graze: "#38bdf8",
       bolt: "#fbbf24",
       construct: "#2dd4bf",
@@ -139,6 +141,8 @@
       beamHot: "#e11d48",
       beamCore: "#ffffff",
       mote: "#d97706",
+      moteOrb: "#ffffff",
+      moteRim: "#334155",
       graze: "#0284c7",
       bolt: "#d97706",
       construct: "#0d9488",
@@ -213,81 +217,81 @@
       id: "tether",
       name: "STRIKER",
       role: "Charge Laser",
-      shields: 2,
+      hp: 80,
       actionLabel: "LASER",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Red spectral sniper (2 Shields). Hold action to freeze & aim a dotted line, then release to fire a blazing full-map Laser Beam."
+      desc: "Red spectral sniper (80 HP). Hold action to freeze & aim a dotted line, then release to fire a blazing full-map Laser Beam."
     },
     {
       id: "solar",
       name: "SOLAR",
       role: "Ricochet Chakram",
-      shields: 3,
+      hp: 100,
       actionLabel: "CHAKRAM",
       starter: false,
       unlockHint: "Clear Stage 5",
-      desc: "Orange spectral boomeranger. Launches 1 spinning Solar Chakram that slices packs, ricochets off walls, and curves back — catch it to relaunch immediately."
+      desc: "Orange spectral boomeranger (100 HP). Launches 1 spinning Solar Chakram that slices packs, ricochets off walls, and curves back — catch it to relaunch immediately."
     },
     {
       id: "cannon",
       name: "CANNON",
       role: "Artillery Fire",
-      shields: 2,
+      hp: 80,
       actionLabel: "FIRE",
       starter: true,
       unlockHint: "",
-      desc: "Yellow spectral kiter (2 Shields) with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
+      desc: "Yellow spectral kiter (80 HP) with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
     },
     {
       id: "construct",
       name: "SENTINEL",
       role: "Proximity Mines",
-      shields: 4,
+      hp: 140,
       actionLabel: "MINE",
       starter: true,
       unlockHint: "",
-      desc: "Green spectral fortress (4 Shields). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
+      desc: "Green spectral fortress (140 HP). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
     },
     {
       id: "blade",
       name: "BLADE",
       role: "Plasma Slash",
-      shields: 3,
+      hp: 100,
       actionLabel: "SLASH",
       starter: true,
       unlockHint: "",
-      desc: "Blue spectral melee slasher. Sweeps a wide plasma cleave that cracks 2 shields and slices enemy bullets — rapid cooldown reset on hit."
+      desc: "Blue spectral melee slasher (100 HP). Sweeps a wide heavy-damage plasma cleave that slices enemy bullets — rapid cooldown reset on hit."
     },
     {
       id: "flux",
       name: "FLUX",
       role: "Chain Lightning",
-      shields: 3,
+      hp: 100,
       actionLabel: "ARC",
       starter: false,
       unlockHint: "Defeat Stage 15 Boss",
-      desc: "Indigo spectral storm-weaver. Fires crackling Chain Lightning that jumps across nearby packs with escalating damage and brief shock stuns."
+      desc: "Indigo spectral storm-weaver (100 HP). Fires crackling Chain Lightning that jumps across nearby packs with escalating damage and brief shock stuns."
     },
     {
       id: "pulse",
       name: "NOVA",
       role: "Shockwave Blast",
-      shields: 3,
+      hp: 100,
       actionLabel: "NOVA",
       starter: false,
       unlockHint: "Defeat Stage 10 Boss",
-      desc: "Violet spectral brawler. Unleashes an expanding Nova ring that shatters nearby packs and reflects enemy projectiles back as lethal bolts."
+      desc: "Violet spectral brawler (100 HP). Unleashes an expanding Nova ring that blasts nearby packs and reflects enemy projectiles back as lethal bolts."
     },
     {
       id: "prime",
       name: "PRIME",
       role: "Apex Hybrid",
-      shields: 3,
+      hp: 110,
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "All 7 spectral colors combined. Tap to unleash Blade + Cannon + Sentinel + Nova + Solar + Flux at once; hold to fire Striker's Laser Beam. Drafts from every tree."
+      desc: "All 7 spectral colors combined (110 HP). Tap to unleash Blade + Cannon + Sentinel + Nova + Solar + Flux at once; hold to fire Striker's Laser Beam. Drafts from every tree."
     }
   ];
 
@@ -426,8 +430,8 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "+1 Max Shield Pip (heals +1) and projects a Defensive Aura that pushes foes back & erases close bullets."
-          : "+1 Max Shield Pip (heals +1) with a wide pulsing Bastion Aura that freezes threats near you.",
+          ? "+25 Max HP (heals +25) and projects a Defensive Aura that pushes foes back & erases close bullets."
+          : "+25 Max HP (heals +25) with a wide pulsing Bastion Aura that freezes threats near you.",
       footer: "Defensive Aura"
     },
 
@@ -622,8 +626,8 @@
       title: "Aegis Plating",
       maxLevel: 2,
       desc: () =>
-        "+1 Max Shield Pip, immediate +1 Shield heal, and breaking a shield releases a freezing EMP shockwave.",
-      footer: "Armor & EMP"
+        "+30 Max HP, immediate +30 HP heal, and taking a hit discharges a freezing EMP shockwave.",
+      footer: "Vitality & EMP"
     }
   ];
 
@@ -651,8 +655,7 @@
   let unlockedClasses = loadUnlockedClasses();
   let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
-  const SHIELD_REPAIR_COST = 40;
-  let shieldRepairMotes = 0;
+  const MOTE_HEAL_AMOUNT = 2;
   let decoyCooldown = 0;
   let missileCooldown = 0;
   let pylonSpawnTimer = 4.0;
@@ -741,8 +744,9 @@
     spin: 0,
     radius: 13,
     hurtRadius: 8.5,
-    shields: 3,
-    maxShields: 3,
+    hp: 100,
+    maxHp: 100,
+    empHitCd: 0,
     dashActive: false,
     dashTimer: 0,
     dashDuration: 0.135,
@@ -1053,10 +1057,8 @@
       const selected = unlocked && coreStyle === cls.id;
       const meta = PATH_META[cls.id] || PATH_META.blade;
       const icon = unlocked ? ICONS[cls.id] || ICONS.blade : ICONS.lock;
-      const pips = unlocked
-        ? `<div class="class-card-pips">${Array.from({ length: cls.shields })
-            .map(() => '<span class="mini-pip"></span>')
-            .join("")}</div>`
+      const hpTag = unlocked
+        ? `<span class="class-card-hp tabular">${cls.hp} HP</span>`
         : "";
       return `
         <button
@@ -1070,7 +1072,7 @@
           <span class="class-card-icon">${icon}</span>
           <span class="class-card-name">${cls.name}</span>
           <span class="class-card-role">${unlocked ? cls.role : cls.unlockHint}</span>
-          ${pips}
+          ${hpTag}
         </button>
       `;
     }).join("");
@@ -1081,7 +1083,7 @@
     classDetailEl.innerHTML = `
       <div class="class-detail-head">
         <span class="class-detail-name">${active.name} · ${active.role.toUpperCase()}</span>
-        <span class="class-detail-stat">${active.shields} SHIELDS · ${active.actionLabel}</span>
+        <span class="class-detail-stat">${active.hp} HP · ${active.actionLabel}</span>
       </div>
       <div class="class-detail-desc">${active.desc}</div>
     `;
@@ -1092,26 +1094,23 @@
     return Math.floor(n).toLocaleString("en-US");
   }
 
-  function syncShieldUI() {
-    if (player.shields >= player.maxShields) {
-      shieldRepairMotes = 0;
-    }
-    shieldBarEl.innerHTML = "";
-    for (let i = 0; i < player.maxShields; i++) {
-      const pip = document.createElement("span");
-      const isCharging =
-        i === player.shields &&
-        player.shields < player.maxShields &&
-        shieldRepairMotes > 0;
-      pip.className =
-        "shield-pip" +
-        (i >= player.shields ? " empty" : "") +
-        (isCharging ? " charging" : "");
-      if (isCharging) {
-        const pct = Math.round((shieldRepairMotes / SHIELD_REPAIR_COST) * 100);
-        pip.style.setProperty("--repair-pct", `${pct}%`);
-      }
-      shieldBarEl.appendChild(pip);
+  function syncHealthUI(healed = false) {
+    const hp = Math.max(0, Math.ceil(player.hp));
+    const maxHp = Math.max(1, Math.ceil(player.maxHp));
+    const pct = clamp((player.hp / maxHp) * 100, 0, 100);
+    const stateClass = pct <= 25 ? " low" : pct <= 50 ? " mid" : "";
+    shieldBarEl.className = "shield-bar health-bar" + stateClass;
+    shieldBarEl.innerHTML = `
+      <span class="hp-icon" aria-hidden="true"></span>
+      <div class="hp-track">
+        <div class="hp-fill" style="width:${pct.toFixed(1)}%"></div>
+      </div>
+      <span class="hp-text tabular">${hp}/${maxHp}</span>
+    `;
+    if (healed) {
+      shieldBarEl.classList.remove("heal-pop");
+      void shieldBarEl.offsetWidth;
+      shieldBarEl.classList.add("heal-pop");
     }
   }
 
@@ -1540,37 +1539,51 @@
     };
   }
 
-  function rollEnemyArmor(kind, forceShields = null) {
-    if (forceShields !== null) {
-      return { shields: forceShields, elite: false };
-    }
-    if (kind === "sentinel" || kind === "mini" || stage < 5) {
-      return { shields: 0, elite: false };
-    }
-    if (stage === 5) {
-      return { shields: Math.random() < 0.68 ? 1 : 0, elite: false };
-    }
-    // 25-stage campaign armor curve (challenging & winnable with 4 mechanic milestones)
-    const armorChance = Math.min(0.76, 0.34 + (stage - 6) * 0.025);
-    if (Math.random() > armorChance) {
-      return { shields: 0, elite: false };
-    }
-    const eliteChance = stage >= 11 ? Math.min(0.24, 0.08 + (stage - 11) * 0.015) : 0;
-    const elite = Math.random() < eliteChance;
-    const baseShields = stage >= 16 && Math.random() < 0.45 ? 2 : 1;
-    return {
-      shields: Math.min(3, baseShields + (elite ? 1 : 0)),
-      elite
+  function rollEnemyStats(kind, forceTough = null) {
+    const baseTable = {
+      mini: 8,
+      seeker: 14,
+      lancer: 14,
+      striker: 18,
+      splitter: 22,
+      sentinel: 22,
+      coil: 22,
+      spinner: 24
     };
+    const baseHp = baseTable[kind] || 16;
+    if (kind === "mini") {
+      return { maxHp: baseHp, tough: false, elite: false, ptsMult: 1 };
+    }
+    const stageMult = stage <= 4 ? 1 : 1 + (stage - 4) * 0.08;
+    let tough = false;
+    let elite = false;
+    if (forceTough !== null) {
+      tough = forceTough > 0;
+    } else if (kind !== "sentinel" && stage >= 5) {
+      if (stage === 5) {
+        tough = Math.random() < 0.68;
+      } else {
+        const toughChance = Math.min(0.76, 0.34 + (stage - 6) * 0.025);
+        if (Math.random() < toughChance) {
+          tough = true;
+          const eliteChance = stage >= 11 ? Math.min(0.24, 0.08 + (stage - 11) * 0.015) : 0;
+          elite = Math.random() < eliteChance;
+        }
+      }
+    }
+    const tierMult = elite ? 2.35 : tough ? 1.65 : 1;
+    const maxHp = Math.round(baseHp * stageMult * tierMult);
+    const ptsMult = elite ? 2.2 : tough ? 1.45 : 1;
+    return { maxHp, tough, elite, ptsMult };
   }
 
-  function spawnEnemy(kind, customPos = null, forceShields = null) {
+  function spawnEnemy(kind, customPos = null, forceTough = null) {
     const pos = customPos || pickSafeSpawnPos(195);
     // Gentle onboarding speeds across stages 1-5, then smooth infinite ramp
     const diff = 1 - Math.exp(-Math.max(0, stage - 1) * 0.14);
-    const armor = rollEnemyArmor(kind, forceShields);
-    const sizeBoost = armor.elite ? 1.2 : 1;
-    const ptsBoost = (1 + armor.shields * 0.55) * (armor.elite ? 1.75 : 1);
+    const stats = rollEnemyStats(kind, forceTough);
+    const sizeBoost = stats.elite ? 1.2 : stats.tough ? 1.08 : 1;
+    const ptsBoost = stats.ptsMult;
 
     if (kind === "seeker") {
       enemies.push({
@@ -1592,9 +1605,10 @@
         spawnTimer: 0.52,
         stunTimer: 0,
         grazeCd: 0,
-        shields: armor.shields,
-        maxShields: armor.shields,
-        elite: armor.elite,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: stats.tough,
+        elite: stats.elite,
         hitFlash: 0,
         hitCd: 0,
         points: Math.round(100 * ptsBoost)
@@ -1622,9 +1636,10 @@
         spawnTimer: 0.45,
         stunTimer: 0,
         grazeCd: 0,
-        shields: armor.shields,
-        maxShields: armor.shields,
-        elite: armor.elite,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: stats.tough,
+        elite: stats.elite,
         hitFlash: 0,
         hitCd: 0,
         points: Math.round(140 * ptsBoost)
@@ -1650,9 +1665,10 @@
         spawnTimer: 0.58,
         stunTimer: 0,
         grazeCd: 0,
-        shields: armor.shields,
-        maxShields: armor.shields,
-        elite: armor.elite,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: stats.tough,
+        elite: stats.elite,
         hitFlash: 0,
         hitCd: 0,
         points: Math.round(160 * ptsBoost)
@@ -1672,8 +1688,9 @@
         spawnTimer: 0.52,
         stunTimer: 0,
         grazeCd: 0,
-        shields: 0,
-        maxShields: 0,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: false,
         elite: false,
         hitFlash: 0,
         hitCd: 0,
@@ -1705,9 +1722,10 @@
         spawnTimer: 0.5,
         stunTimer: 0,
         grazeCd: 0,
-        shields: armor.shields,
-        maxShields: armor.shields,
-        elite: armor.elite,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: stats.tough,
+        elite: stats.elite,
         hitFlash: 0,
         hitCd: 0,
         points: Math.round(180 * ptsBoost)
@@ -1735,9 +1753,10 @@
         spawnTimer: 0.5,
         stunTimer: 0,
         grazeCd: 0,
-        shields: armor.shields,
-        maxShields: armor.shields,
-        elite: armor.elite,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: stats.tough,
+        elite: stats.elite,
         hitFlash: 0,
         hitCd: 0,
         points: Math.round(165 * ptsBoost)
@@ -1760,9 +1779,10 @@
         spawnTimer: 0.5,
         stunTimer: 0,
         grazeCd: 0,
-        shields: armor.shields,
-        maxShields: armor.shields,
-        elite: armor.elite,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: stats.tough,
+        elite: stats.elite,
         hitFlash: 0,
         hitCd: 0,
         points: Math.round(175 * ptsBoost)
@@ -1782,8 +1802,9 @@
         spawnTimer: 0,
         stunTimer: 0.36,
         grazeCd: 0.4,
-        shields: 0,
-        maxShields: 0,
+        hp: stats.maxHp,
+        maxHp: stats.maxHp,
+        tough: false,
         elite: false,
         hitFlash: 0,
         hitCd: 0,
@@ -1801,7 +1822,7 @@
       "HYPER ARCHITECT",
       "APEX PRIME"
     ];
-    const hpTable = [18, 30, 44, 62];
+    const hpTable = [180, 300, 440, 620];
     const name = names[tier - 1];
     const maxHp = hpTable[tier - 1];
     const bx = width * 0.5;
@@ -2201,8 +2222,10 @@
 
       const jumpDmg =
         chainLv >= 2
-          ? 2 + Math.floor(jump / 2)
-          : 1 + Math.floor((jump + chainLv) / 2);
+          ? 2.2 + jump * 0.55
+          : chainLv === 1
+            ? 1.7 + jump * 0.45
+            : 1.4 + jump * 0.35;
 
       if (target === boss) {
         visited.add("boss");
@@ -2696,51 +2719,67 @@
   }
 
   // ---------- Damage, Shatter & Boss Combat ----------
-  function damagePlayer(sourceX, sourceY) {
+  function damagePlayer(sourceX, sourceY, amount = 18) {
     if (gameState !== STATE.PLAYING) return;
     if (debugInvuln || player.invulnTimer > 0 || player.dashActive || isTetherSurging()) return;
 
-    player.shields -= 1;
-    syncShieldUI();
+    const dmg = Math.max(1, Math.round(amount));
+    const wasAboveLow = player.hp > player.maxHp * 0.35;
+    player.hp = Math.max(0, player.hp - dmg);
+    syncHealthUI(false);
 
-    if (player.shields <= 0) {
+    if (player.hp <= 0) {
       triggerGameOver();
       return;
     }
 
     audio.playShieldHit();
-    player.invulnTimer = 1.45;
-    combo = 1;
-    comboTimer = 0;
-    updateComboUI();
-
-    addShake(11);
-    flashColor = palette.tether;
-    flashAlpha = 0.24;
-    addRing(player.x, player.y, palette.player, 180, 3.2);
-    addRipple(player.x, player.y, palette.tether, 280, 18);
-    spawnShatterParticles(player.x, player.y, palette.player, 16, 260);
-    addFloater(player.x, player.y - 24, "SHIELD BREAK!", palette.tether, 1.15);
-
-    // Deflect nearby enemies away for breathing room
-    const pushR = 215;
-    for (const e of enemies) {
-      const dx = e.x - player.x;
-      const dy = e.y - player.y;
-      const d = Math.hypot(dx, dy) || 1;
-      if (d < pushR) {
-        e.vx = (dx / d) * 320;
-        e.vy = (dy / d) * 320;
-        e.stunTimer = Math.max(e.stunTimer, 0.7);
-      }
+    const heavy = dmg >= 24;
+    const crossedLow = wasAboveLow && player.hp <= player.maxHp * 0.35;
+    player.invulnTimer = heavy ? 1.0 : 0.74;
+    if (heavy) {
+      combo = 1;
+      comboTimer = 0;
+      updateComboUI();
+    } else if (combo > 1) {
+      combo = Math.max(1, Math.ceil(combo * 0.5));
+      updateComboUI();
     }
 
-    // Clear nearby boss bullets
-    bossBullets = bossBullets.filter(
-      (b) => distSq(b.x, b.y, player.x, player.y) > 150 * 150
+    addShake(clamp(5.5 + dmg * 0.24, 6, 13));
+    flashColor = palette.tether;
+    flashAlpha = heavy ? 0.24 : 0.16;
+    addRing(player.x, player.y, palette.tether, heavy ? 175 : 110, heavy ? 3.2 : 2.2);
+    addRipple(player.x, player.y, palette.tether, heavy ? 260 : 170, heavy ? 16 : 10);
+    spawnShatterParticles(player.x, player.y, palette.tether, heavy ? 14 : 8, 230);
+    addFloater(
+      player.x,
+      player.y - 24,
+      `-${dmg} HP`,
+      palette.tether,
+      heavy ? 1.15 : 1.0
     );
 
-    if (getLv("aegis") > 0 || getLv("aegis_bastion") > 0) {
+    // Defensive breathing room push on heavy hits or entering critical HP
+    if (heavy || crossedLow) {
+      const pushR = 195;
+      for (const e of enemies) {
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < pushR) {
+          e.vx = (dx / d) * 290;
+          e.vy = (dy / d) * 290;
+          e.stunTimer = Math.max(e.stunTimer, 0.55);
+        }
+      }
+      bossBullets = bossBullets.filter(
+        (b) => distSq(b.x, b.y, player.x, player.y) > 135 * 135
+      );
+    }
+
+    if ((getLv("aegis") > 0 || getLv("aegis_bastion") > 0) && player.empHitCd <= 0) {
+      player.empHitCd = 2.6;
       triggerEmpPulse(player.x, player.y, 220);
     }
   }
@@ -2751,20 +2790,21 @@
     if (idx === -1) return;
 
     const fromDash = opts.fromDash !== undefined ? opts.fromDash : true;
-    // Prevent same-frame multi-pellet or continuous wire hits from bypassing shields
-    if (e.hitCd > 0) return;
+    // Throttle continuous beam/wire hits cleanly while letting discrete multi-hits stack
+    if (opts.throttle && e.hitCd > 0) return;
 
-    // Armored / Shielded enemy: shields absorb the hit so the enemy survives until shields are stripped!
-    if (e.shields > 0) {
-      const armorDmg = Math.max(1, Math.floor(opts.damage || 1));
-      e.shields = Math.max(0, e.shields - armorDmg);
-      e.hitFlash = 0.2;
-      e.hitCd = 0.22;
+    const hpDmg = Math.max(1, Math.round((opts.damage !== undefined ? opts.damage : 1) * 10));
+    e.hp = Math.max(0, e.hp - hpDmg);
+    e.hitFlash = 0.16;
+    if (opts.throttle) {
+      e.hitCd = 0.18;
+    }
 
+    if (e.hp > 0) {
       if (fromDash) {
         player.dashHitCount += 1;
         player.dashCooldown = 0;
-        player.invulnTimer = Math.max(player.invulnTimer, 0.22);
+        player.invulnTimer = Math.max(player.invulnTimer, 0.2);
       } else if (opts.resetCooldown) {
         player.dashCooldown = 0;
       }
@@ -2774,24 +2814,20 @@
       const dx = e.x - sx;
       const dy = e.y - sy;
       const d = Math.hypot(dx, dy) || 1;
-      e.vx = (dx / d) * 260;
-      e.vy = (dy / d) * 260;
-      e.stunTimer = Math.max(e.stunTimer, 0.36);
+      e.vx += (dx / d) * 145;
+      e.vy += (dy / d) * 145;
+      e.stunTimer = Math.max(e.stunTimer, hpDmg >= 20 ? 0.24 : 0.12);
 
-      const broken = e.shields === 0;
-      addScore((broken ? 60 : 40) * combo);
-      refreshComboTimer(1.3);
-      audio.playArmorCrack();
-      spawnSparks(e.x, e.y, broken ? palette.mote : palette.playerCore, broken ? 12 : 8);
-      addRing(e.x, e.y, broken ? palette.mote : palette.player, e.radius + (broken ? 34 : 24), 2.4);
-      addShake(broken ? 5.2 : 3.8);
-      addFloater(
-        e.x,
-        e.y - 16,
-        broken ? "SHIELD BROKEN!" : "SHIELD CRACK!",
-        broken ? palette.mote : palette.player,
-        broken ? 1.0 : 0.92
-      );
+      addScore(Math.round(hpDmg * 1.5 * combo));
+      refreshComboTimer(1.1);
+      if (hpDmg >= 20) {
+        audio.playArmorCrack();
+      } else {
+        audio.playGraze();
+      }
+      spawnSparks(e.x, e.y, palette.playerCore, hpDmg >= 20 ? 8 : 5);
+      addRing(e.x, e.y, palette.playerCore, e.radius + 16, 1.8);
+      addShake(hpDmg >= 20 ? 3.2 : 1.8);
       return;
     }
 
@@ -2965,17 +3001,18 @@
 
   function damageBoss(amount, hitX, hitY, tag = "HIT") {
     if (!boss || boss.spawnTimer > 0 || gameState !== STATE.PLAYING) return;
-    boss.hp = Math.max(0, boss.hp - amount);
+    const hpDmg = Math.max(1, Math.round(amount * 10));
+    boss.hp = Math.max(0, boss.hp - hpDmg);
     boss.hitFlash = 0.16;
     syncStageUI();
 
-    const pts = Math.round(90 * amount * combo);
+    const pts = Math.round(9 * hpDmg * combo);
     addScore(pts);
     refreshComboTimer(1.5);
     spawnSparks(hitX, hitY, palette.bossAccent, 8);
     addRing(hitX, hitY, palette.bossAccent, 52, 2.2);
     addShake(5.5);
-    addFloater(hitX, hitY - 16, `${tag} -${amount.toFixed(amount % 1 ? 1 : 0)}`, palette.bossAccent, 1.0);
+    addFloater(hitX, hitY - 16, `${tag} -${hpDmg}`, palette.bossAccent, 1.0);
     audio.playBossHit();
 
     if (boss.hp <= 0) {
@@ -3001,11 +3038,12 @@
       spawnMotes(bx, by, 10);
       addFloater(bx, by - 26, `BOSS SHATTERED! +${formatNumber(bonus)}`, palette.mote, 1.35);
 
-      // Heal 1 Shield Pip on Boss Clear
-      if (player.shields < player.maxShields) {
-        player.shields += 1;
-        syncShieldUI();
-        addFloater(player.x, player.y - 34, "+1 SHIELD RESTORED", palette.player, 1.12);
+      // Restore +30 HP on Boss Clear
+      if (player.hp < player.maxHp) {
+        const heal = Math.min(30, player.maxHp - player.hp);
+        player.hp += heal;
+        syncHealthUI(true);
+        addFloater(player.x, player.y - 34, `+${heal} HP RESTORED`, palette.moteOrb, 1.12);
       }
 
       // Unlock NOVA class at Stage 10 Boss and FLUX class at Stage 15 Boss!
@@ -3296,10 +3334,14 @@
     audio.playUpgradePick();
 
     upgrades[opt.id] = (upgrades[opt.id] || 0) + 1;
-    if (opt.id === "aegis" || opt.id === "aegis_bastion") {
-      player.maxShields = Math.min(6, player.maxShields + 1);
-      player.shields = Math.min(player.maxShields, player.shields + 1);
-      syncShieldUI();
+    if (opt.id === "aegis") {
+      player.maxHp += 30;
+      player.hp = Math.min(player.maxHp, player.hp + 30);
+      syncHealthUI(true);
+    } else if (opt.id === "aegis_bastion") {
+      player.maxHp += 25;
+      player.hp = Math.min(player.maxHp, player.hp + 25);
+      syncHealthUI(true);
     }
 
     syncDroneCount();
@@ -3356,7 +3398,6 @@
     const cls = getClassDef(coreStyle);
     upgrades = {};
     runVictory = false;
-    shieldRepairMotes = 0;
     decoyCooldown = 0;
     missileCooldown = 0;
     droneOverclockTimer = 0;
@@ -3413,8 +3454,9 @@
     tetherLastY = player.y;
     player.vx = 0;
     player.vy = 0;
-    player.shields = cls.shields;
-    player.maxShields = cls.shields;
+    player.hp = cls.hp;
+    player.maxHp = cls.hp;
+    player.empHitCd = 0;
     player.dashActive = false;
     player.dashTimer = 0;
     player.dashCooldown = 0;
@@ -3430,7 +3472,7 @@
     comboHudEl.hidden = true;
     shieldBarEl.hidden = false;
     stageHudEl.hidden = false;
-    syncShieldUI();
+    syncHealthUI(false);
 
     startOverlay.classList.remove("active");
     pauseOverlay.classList.remove("active");
@@ -3556,28 +3598,19 @@
       player.dashCooldown = Math.max(0, player.dashCooldown - 0.11);
       if (player.dashCooldown === 0) {
         player.readyFlash = 0.28;
-        addRing(player.x, player.y, palette.player, 34, 1.8);
+        addRing(player.x, player.y, palette.moteOrb, 34, 1.8);
       }
     }
 
-    if (player.shields < player.maxShields) {
-      shieldRepairMotes += 1;
-      if (shieldRepairMotes >= SHIELD_REPAIR_COST) {
-        shieldRepairMotes = 0;
-        player.shields = Math.min(player.maxShields, player.shields + 1);
-        audio.playUpgradePick();
-        addRing(player.x, player.y, palette.mote, 96, 2.8);
-        spawnSparks(player.x, player.y, palette.mote, 12);
-        addFloater(player.x, player.y - 26, "+1 SHIELD!", palette.mote, 1.15);
-      } else {
-        audio.playPickup();
-      }
-      syncShieldUI();
-    } else {
-      audio.playPickup();
+    if (player.hp < player.maxHp) {
+      const heal = Math.min(MOTE_HEAL_AMOUNT, player.maxHp - player.hp);
+      player.hp += heal;
+      syncHealthUI(true);
+      addFloater(m.x, m.y - 10, `+${heal}`, palette.moteOrb, 0.85);
     }
 
-    spawnSparks(m.x, m.y, palette.mote, 4);
+    audio.playPickup();
+    spawnSparks(m.x, m.y, palette.moteOrb, 5);
   }
 
   function updateStageClear(dt) {
@@ -3621,6 +3654,7 @@
     }
 
     elapsed += dt;
+    if (player.empHitCd > 0) player.empHitCd = Math.max(0, player.empHitCd - dt);
     if (decoyCooldown > 0) decoyCooldown = Math.max(0, decoyCooldown - dt);
     if (missileCooldown > 0) missileCooldown = Math.max(0, missileCooldown - dt);
     if (droneOverclockTimer > 0) droneOverclockTimer = Math.max(0, droneOverclockTimer - dt);
@@ -4224,6 +4258,7 @@
           hitEnemy(e, {
             fromDash: false,
             resetCooldown: false,
+            throttle: true,
             damage: t.damage,
             sourceX: (t.x1 + t.x2) * 0.5,
             sourceY: (t.y1 + t.y2) * 0.5,
@@ -4430,7 +4465,7 @@
           c.hitCooldowns.set(e.id, 0.22);
           hitEnemy(e, {
             fromDash: false,
-            damage: Math.max(1, Math.round(c.damage)),
+            damage: c.damage,
             sourceX: c.x,
             sourceY: c.y,
             label: "CHAKRAM"
@@ -4579,6 +4614,7 @@
           e.shockedTimer = 2.4;
           hitEnemy(e, {
             fromDash: false,
+            throttle: true,
             damage: 1,
             sourceX: (n1.x + n2.x) * 0.5,
             sourceY: (n1.y + n2.y) * 0.5,
@@ -4629,7 +4665,7 @@
         const hitR = player.hurtRadius + 7;
         if (d2 <= hitR * hitR) {
           if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
-            damagePlayer((arc.x1 + arc.x2) * 0.5, (arc.y1 + arc.y2) * 0.5);
+            damagePlayer((arc.x1 + arc.x2) * 0.5, (arc.y1 + arc.y2) * 0.5, 20);
             if (gameState !== STATE.PLAYING) return;
           }
         } else if (!arc.grazed && d2 <= (hitR + 28) ** 2) {
@@ -4746,7 +4782,7 @@
             const pd2 = distSq(player.x, player.y, boss.x, boss.y);
             if (pd2 <= (novaR + player.hurtRadius * 0.5) ** 2) {
               if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
-                damagePlayer(boss.x, boss.y);
+                damagePlayer(boss.x, boss.y, 28);
                 if (gameState !== STATE.PLAYING) return;
               }
             } else if (pd2 <= (novaR + 36) ** 2) {
@@ -4864,7 +4900,7 @@
             while (diffP < -Math.PI) diffP += Math.PI * 2;
             if (pDist <= cleaveR + player.hurtRadius * 0.6 && (pDist < boss.radius + 20 || Math.abs(diffP) <= halfArc)) {
               if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
-                damagePlayer(boss.x, boss.y);
+                damagePlayer(boss.x, boss.y, 26);
                 if (gameState !== STATE.PLAYING) return;
               }
             } else if (pDist <= cleaveR + 36 && Math.abs(diffP) <= halfArc + 0.18) {
@@ -5053,7 +5089,7 @@
     } else if (!player.dashActive) {
       const hitR = player.hurtRadius + boss.radius * 0.85;
       if (distSq(player.x, player.y, boss.x, boss.y) <= hitR * hitR) {
-        damagePlayer(boss.x, boss.y);
+        damagePlayer(boss.x, boss.y, 24);
       }
     }
   }
@@ -5111,7 +5147,7 @@
 
       if (d2 <= (player.hurtRadius + b.radius * 0.8) ** 2) {
         bossBullets.splice(i, 1);
-        damagePlayer(b.x, b.y);
+        damagePlayer(b.x, b.y, b.isChakram || b.isCrescent ? 20 : 14);
         if (gameState !== STATE.PLAYING) return;
       } else if (!b.grazed && d2 <= (32 * grazeBonus) ** 2) {
         b.grazed = true;
@@ -5207,7 +5243,7 @@
             while (diffP < -Math.PI) diffP += Math.PI * 2;
             if (pDist <= sRange + player.hurtRadius * 0.5 && (pDist < 28 || Math.abs(diffP) <= sArc)) {
               if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
-                damagePlayer(e.x, e.y);
+                damagePlayer(e.x, e.y, 20);
                 if (gameState !== STATE.PLAYING) return;
               }
             } else if (pDist <= sRange + 32 && Math.abs(diffP) <= sArc + 0.2) {
@@ -5336,7 +5372,7 @@
             const pHitR = r + player.hurtRadius * 0.5;
             if (pd2 <= pHitR * pHitR) {
               if (!player.dashActive && player.invulnTimer <= 0) {
-                damagePlayer(e.x, e.y);
+                damagePlayer(e.x, e.y, 26);
                 if (gameState !== STATE.PLAYING) return;
               }
             } else if (pd2 <= (r + 34) ** 2) {
@@ -5615,6 +5651,7 @@
           if (d2 <= shatterR * shatterR) {
             hitEnemy(e, {
               fromDash: true,
+              throttle: true,
               damage: coreStyle === "blade" || coreStyle === "prime" ? 2 : 1,
               sourceX: player.x,
               sourceY: player.y
@@ -5628,7 +5665,7 @@
         const hitR = player.hurtRadius + e.radius * 0.78;
         if (d2 <= hitR * hitR) {
           if (player.invulnTimer <= 0 && e.kind !== "sentinel" && e.stunTimer <= 0) {
-            damagePlayer(e.x, e.y);
+            damagePlayer(e.x, e.y, e.kind === "mini" ? 12 : 18);
             if (gameState !== STATE.PLAYING) return;
           }
         } else if (e.kind !== "sentinel" && e.grazeCd <= 0) {
@@ -6020,7 +6057,7 @@
         const hitR = sb.radius + player.hurtRadius * 0.55;
         if (d2 <= hitR * hitR) {
           if (!player.dashActive && player.invulnTimer <= 0) {
-            damagePlayer(sb.x, sb.y);
+            damagePlayer(sb.x, sb.y, 30);
             if (gameState !== STATE.PLAYING) return;
           }
         } else if (!sb.grazed && d2 <= (sb.radius + 36) ** 2) {
@@ -6106,7 +6143,7 @@
         const hitR = em.radius + player.hurtRadius * 0.5;
         if (d2 <= hitR * hitR) {
           if (!player.dashActive && player.invulnTimer <= 0) {
-            damagePlayer(em.x, em.y);
+            damagePlayer(em.x, em.y, 28);
             if (gameState !== STATE.PLAYING) return;
           }
         } else if (!em.grazed && d2 <= (em.radius + 34) ** 2) {
@@ -6162,7 +6199,7 @@
         } else {
           const d2 = pointToSegmentDistSq(player.x, player.y, b.x1, b.y1, tipX, tipY);
           if (d2 <= (player.hurtRadius + 6) ** 2) {
-            damagePlayer(player.x, player.y);
+            damagePlayer(player.x, player.y, 30);
             if (gameState !== STATE.PLAYING) return;
           } else if (!b.grazed && d2 <= 34 * 34) {
             b.grazed = true;
@@ -7905,31 +7942,35 @@
         ctx.setLineDash([]);
       }
 
-      // Armored Enemy Shield Rings & Elite Halo
-      if (e.shields > 0) {
-        ctx.rotate(-e.angle + elapsed * 1.4);
-        const shieldColor = e.hitFlash > 0 ? palette.playerCore : e.elite ? palette.mote : palette.player;
-        const segments = e.shields;
-        const ringR = e.radius + 7.5;
-        const gap = segments > 1 ? 0.32 : 0;
-        const arcSpan = (Math.PI * 2) / segments - gap;
-
-        ctx.strokeStyle = shieldColor;
-        ctx.globalAlpha = 0.92;
-        ctx.lineWidth = e.elite ? 3 : 2.3;
-        for (let s = 0; s < segments; s++) {
-          const startA = s * ((Math.PI * 2) / segments) + gap * 0.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, ringR, startA, startA + arcSpan);
-          ctx.stroke();
-        }
-      } else if (e.elite) {
-        ctx.strokeStyle = palette.mote;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, e.radius + 4.5, 0, Math.PI * 2);
+      // Elite Golden Halo & Diegetic Enemy Health Bar
+      if (e.elite) {
+        ctx.save();
+        ctx.rotate(-e.angle + elapsed * 1.2);
+        ctx.strokeStyle = e.hitFlash > 0 ? palette.playerCore : palette.mote;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2;
+        drawPolygonPath(4, e.radius + 7);
         ctx.stroke();
+        ctx.restore();
+      }
+
+      if (e.maxHp > 0 && (e.hp < e.maxHp || e.tough || e.elite)) {
+        ctx.save();
+        ctx.rotate(-e.angle);
+        const barW = Math.max(26, e.radius * 2.15);
+        const barH = 4;
+        const bx = -barW * 0.5;
+        const by = e.radius + 9;
+        const pct = clamp(e.hp / e.maxHp, 0, 1);
+
+        ctx.fillStyle = currentTheme === "dark" ? "rgba(15, 23, 42, 0.78)" : "rgba(15, 23, 42, 0.22)";
+        ctx.globalAlpha = 0.92;
+        ctx.fillRect(bx, by, barW, barH);
+
+        ctx.fillStyle = e.hitFlash > 0 ? palette.playerCore : e.elite ? palette.mote : color;
+        ctx.globalAlpha = 0.96;
+        ctx.fillRect(bx, by, barW * pct, barH);
+        ctx.restore();
       }
 
       ctx.restore();
@@ -7937,7 +7978,7 @@
   }
 
   function drawMotes() {
-    const needsShield = player.shields < player.maxShields;
+    const needsHeal = player.hp < player.maxHp;
     for (const m of motes) {
       ctx.save();
       ctx.translate(m.x, m.y);
@@ -7946,13 +7987,17 @@
         ? clamp(m.life / 1.4, 0, 1) * (0.55 + 0.45 * Math.sin(elapsed * 22))
         : 1;
       ctx.globalAlpha = fadeAlpha;
-      if (needsShield) {
-        ctx.shadowColor = palette.mote;
-        ctx.shadowBlur = 10;
+      if (needsHeal) {
+        ctx.shadowColor = palette.moteOrb;
+        ctx.shadowBlur = 11;
       }
-      ctx.fillStyle = palette.mote;
-      drawPolygonPath(4, needsShield ? 6.2 : 5.5);
+      ctx.fillStyle = palette.moteOrb;
+      drawPolygonPath(4, needsHeal ? 6.4 : 5.4);
       ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = palette.moteRim;
+      ctx.lineWidth = currentTheme === "light" ? 1.4 : 1.0;
+      ctx.stroke();
       ctx.restore();
     }
   }
