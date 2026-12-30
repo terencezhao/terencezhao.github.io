@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.4";
+  const GAME_VERSION = "v1.5.5";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -473,8 +473,8 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Extends passive Laser Tail (1.35s), Surge ribbon endurance (3.6s), and longer Surge duration."
-          : "Long 1.95s passive tail, 5.0s enduring Surge ribbons, and extended Surge window.",
+          ? "Extends passive Laser Tail (0.55s), Surge ribbon endurance (3.4s), and longer Surge duration."
+          : "Extended 0.8s passive tail, 4.8s enduring Surge ribbons, and longer Surge window.",
       footer: "Enduring Trail"
     },
     {
@@ -2961,8 +2961,8 @@
     const sliceWidth = (surged ? 11 : 8) + arcLv * 12;
     const wireDmg = 1 + arcLv;
     const wireDuration = surged
-      ? (webLv === 0 ? 2.2 : webLv === 1 ? 3.6 : 5.0)
-      : (webLv === 0 ? 0.78 : webLv === 1 ? 1.35 : 1.95);
+      ? (webLv === 0 ? 2.2 : webLv === 1 ? 3.4 : 4.8)
+      : (webLv === 0 ? 0.32 : webLv === 1 ? 0.55 : 0.8);
 
     const seg = {
       x1,
@@ -2972,7 +2972,7 @@
       width: sliceWidth,
       damage: wireDmg,
       surged: !!surged,
-      armTimer: 0.16,
+      armTimer: surged ? 0.15 : 0.12,
       timer: wireDuration,
       maxTimer: wireDuration,
       ribbonId: tetherRibbonId,
