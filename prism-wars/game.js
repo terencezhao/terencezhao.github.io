@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.40";
+  const GAME_VERSION = "v1.5.41";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -718,7 +718,7 @@
   }
 
   function isTetherSurging() {
-    return coreStyle === "tether" && tetherActiveTimer > 0;
+    return (coreStyle === "tether" || coreStyle === "prime") && tetherActiveTimer > 0;
   }
 
   function getActionCooldownMax() {
@@ -3210,8 +3210,10 @@
           tetherLastY = player.y;
           if (gameState !== STATE.PLAYING) return;
         }
-        if (coreStyle === "tether") {
+        if (coreStyle === "tether" || coreStyle === "prime") {
           player.invulnTimer = Math.max(player.invulnTimer, 0.12);
+        }
+        if (coreStyle === "tether") {
           player.dashCooldownMax = getActionCooldownMax();
           player.dashCooldown = player.dashCooldownMax;
         }
