@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.37";
+  const GAME_VERSION = "v1.5.38";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -245,7 +245,7 @@
       actionLabel: "SURGE",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield light-cycle weaver. Passively emits a short Laser Tail behind your ship — activate Surge for a burst of speed to weave long, enduring laser traps."
+      desc: "Fragile 2-shield light-cycle weaver. Passively emits a short Laser Tail — activate an invulnerable Surge burst to phase through threats and weave long traps."
     },
     {
       id: "prime",
@@ -717,12 +717,16 @@
     return getClassDef(coreStyle).name;
   }
 
+  function isTetherSurging() {
+    return coreStyle === "tether" && tetherActiveTimer > 0;
+  }
+
   function getActionCooldownMax() {
     if (coreStyle === "cannon") return 0.36;
     if (coreStyle === "blade") return 0.72;
     if (coreStyle === "construct") return 0.78;
     if (coreStyle === "pulse") return 0.82;
-    if (coreStyle === "tether") return Math.max(0.85, 1.55 - getLv("tether_reach") * 0.3);
+    if (coreStyle === "tether") return Math.max(1.05, 1.65 - getLv("tether_reach") * 0.28);
     if (coreStyle === "prime") return 0.64;
     return 0.76;
   }
@@ -1873,13 +1877,12 @@
       return;
     }
 
-    // 4. TETHER: Activates Speed Surge — boosts movement speed & supercharges your passive Laser Tail into long enduring traps!
+    // 4. TETHER: Activates an invulnerable Speed Surge — phases through threats & supercharges your Laser Tail into long enduring traps!
     if (coreStyle === "tether") {
       const webLv = getLv("tether_web");
-      tetherActiveMax = 1.15 + webLv * 0.45;
+      tetherActiveMax = 1.05 + webLv * 0.35;
       tetherActiveTimer = tetherActiveMax;
       tetherAfterimageTick = 0;
-      player.invulnTimer = Math.max(player.invulnTimer, 0.22);
       player.dashCooldownMax = getActionCooldownMax();
       audio.playPhase();
       addRing(player.x, player.y, palette.tether, 58, 2.4);
@@ -1953,7 +1956,7 @@
   // ---------- Damage, Shatter & Boss Combat ----------
   function damagePlayer(sourceX, sourceY) {
     if (gameState !== STATE.PLAYING) return;
-    if (debugInvuln || player.invulnTimer > 0 || player.dashActive) return;
+    if (debugInvuln || player.invulnTimer > 0 || player.dashActive || isTetherSurging()) return;
 
     player.shields -= 1;
     syncShieldUI();
@@ -3199,6 +3202,7 @@
           if (gameState !== STATE.PLAYING) return;
         }
         if (coreStyle === "tether") {
+          player.invulnTimer = Math.max(player.invulnTimer, 0.12);
           player.dashCooldownMax = getActionCooldownMax();
           player.dashCooldown = player.dashCooldownMax;
         }
@@ -3418,9 +3422,9 @@
       }
 
       const d2 = distSq(player.x, player.y, b.x, b.y);
-      if (player.dashActive) {
-        // Phase Blade can slice boss projectiles out of the air!
-        if (coreStyle === "blade" && d2 < (getShatterHitRadius() + b.radius) ** 2) {
+      if (player.dashActive || isTetherSurging()) {
+        // Phase Blade can slice boss projectiles out of the air; Tether Surge phases cleanly through!
+        if (player.dashActive && coreStyle === "blade" && d2 < (getShatterHitRadius() + b.radius) ** 2) {
           spawnSparks(b.x, b.y, palette.blade, 5);
           bossBullets.splice(i, 1);
         }
@@ -4140,7 +4144,7 @@
           }
         }
 
-        if (player.dashActive || player.invulnTimer > 0) {
+        if (player.dashActive || player.invulnTimer > 0 || isTetherSurging()) {
           const crossed =
             segmentsIntersect(player.prevX, player.prevY, player.x, player.y, b.x1, b.y1, tipX, tipY) ||
             pointToSegmentDistSq(player.x, player.y, b.x1, b.y1, tipX, tipY) < 26 * 26;
@@ -5154,8 +5158,13 @@
       ctx.restore();
     }
 
-    // Blink softly during post-hit invulnerability frames
-    if (player.invulnTimer > 0.2 && !player.dashActive && Math.floor(elapsed * 22) % 2 === 0) {
+    // Blink softly during post-hit invulnerability frames (not during Surge phase)
+    if (
+      player.invulnTimer > 0.2 &&
+      !player.dashActive &&
+      !isTetherSurging() &&
+      Math.floor(elapsed * 22) % 2 === 0
+    ) {
       return;
     }
 
@@ -5164,17 +5173,24 @@
 
     // Diegetic Action Active / Cooldown / Ready Ring
     const ringR = player.radius + 11;
-    if (coreStyle === "tether" && tetherActiveTimer > 0) {
+    if (isTetherSurging()) {
       const remain = clamp(tetherActiveTimer / Math.max(0.01, tetherActiveMax), 0, 1);
+      // Translucent phase shield aura while invulnerable during Surge
+      ctx.fillStyle = styleColor;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR + 2, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.strokeStyle = styleColor;
-      ctx.globalAlpha = 0.25;
+      ctx.globalAlpha = 0.28;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, ringR, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.globalAlpha = 0.95;
-      ctx.lineWidth = 3;
+      ctx.globalAlpha = 0.98;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(0, 0, ringR, -Math.PI / 2, -Math.PI / 2 + remain * Math.PI * 2);
       ctx.stroke();
