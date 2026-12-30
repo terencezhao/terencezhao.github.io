@@ -1,89 +1,95 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="bg" cx="44%" cy="38%" r="72%">
-      <stop offset="0%" stop-color="#151d2e"/>
-      <stop offset="100%" stop-color="#080b11"/>
+    <radialGradient id="bg" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#171e30"/>
+      <stop offset="100%" stop-color="#070a10"/>
     </radialGradient>
-    <linearGradient id="wake" x1="0%" y1="50%" x2="100%" y2="50%">
+    <radialGradient id="clashGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="38%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="72%" stop-color="#fb7185" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#070a10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="slashCyan" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+      <stop offset="42%" stop-color="#38bdf8" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#e0f2fe" stop-opacity="1"/>
+      <stop offset="58%" stop-color="#38bdf8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="facetTL" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="slashCoral" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0"/>
+      <stop offset="42%" stop-color="#fb7185" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#fff1f2" stop-opacity="1"/>
+      <stop offset="58%" stop-color="#fb7185" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="crestTL" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#e0f2fe"/>
       <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
-    <linearGradient id="facetTR" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#2dd4bf"/>
+    <linearGradient id="crestTR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
     </linearGradient>
-    <linearGradient id="facetBL" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
+    <linearGradient id="crestBL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a78bfa"/>
       <stop offset="100%" stop-color="#6366f1"/>
     </linearGradient>
-    <linearGradient id="facetBR" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#818cf8"/>
-      <stop offset="100%" stop-color="#a78bfa"/>
+    <linearGradient id="crestBR" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
     </linearGradient>
-    <linearGradient id="rayGold" x1="0%" y1="50%" x2="100%" y2="20%">
-      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="rayCyan" x1="0%" y1="50%" x2="100%" y2="45%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="rayViolet" x1="0%" y1="50%" x2="100%" y2="62%">
-      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="rayCoral" x1="0%" y1="50%" x2="100%" y2="85%">
-      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="prismGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/>
-      <stop offset="60%" stop-color="#a78bfa" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#080b11" stop-opacity="0"/>
-    </radialGradient>
   </defs>
 
-  <!-- Base Rounded Tile -->
+  <!-- Base Obsidian Tile -->
   <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#94a3b8" stroke-opacity="0.14" stroke-width="4"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="none" stroke="#94a3b8" stroke-opacity="0.16" stroke-width="4"/>
 
-  <!-- Ambient Glow -->
-  <circle cx="244" cy="256" r="196" fill="url(#prismGlow)"/>
+  <!-- Clash Ambient Glow -->
+  <circle cx="256" cy="256" r="210" fill="url(#clashGlow)"/>
 
-  <!-- Kinetic Phase Ring Arc -->
-  <circle cx="240" cy="256" r="154" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="6" stroke-dasharray="140 52 96 42" stroke-linecap="round"/>
+  <!-- Tactical Construct Hex Arena Frame -->
+  <polygon points="418,256 337,396 175,396 94,256 175,116 337,116" fill="none" stroke="#2dd4bf" stroke-opacity="0.28" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="184" fill="none" stroke="#94a3b8" stroke-opacity="0.18" stroke-width="3" stroke-dasharray="28 18"/>
 
-  <!-- Incoming Dash Wake Streaks -->
-  <polygon points="46,256 146,243 146,269" fill="url(#wake)"/>
-  <polygon points="78,206 164,200 164,210" fill="url(#wake)" opacity="0.7"/>
-  <polygon points="94,306 164,302 164,312" fill="url(#wake)" opacity="0.6"/>
+  <!-- Crossed Clash Beams (Cyan Blade vs. Coral Tether) -->
+  <polygon points="78,96 96,78 434,416 416,434" fill="url(#slashCyan)"/>
+  <polygon points="78,416 416,78 434,96 96,434" fill="url(#slashCoral)"/>
 
-  <!-- Outgoing Prismatic Spectrum Refraction Fan -->
-  <polygon points="322,232 456,144 468,176 330,248" fill="url(#rayGold)"/>
-  <polygon points="334,246 476,222 476,256 334,262" fill="url(#rayCyan)"/>
-  <polygon points="330,262 468,288 456,318 322,276" fill="url(#rayViolet)"/>
-  <polygon points="314,278 446,356 428,382 302,292" fill="url(#rayCoral)"/>
+  <!-- 4 Rival Class Squadron Silhouettes at Corners -->
+  <!-- Top-Left: Cyan Blade Diamond -->
+  <g transform="translate(118,118) rotate(45)">
+    <polygon points="28,0 0,18 -22,0 0,-18" fill="#38bdf8"/>
+    <polygon points="10,0 0,7 -8,0 0,-7" fill="#ffffff"/>
+  </g>
+  <!-- Top-Right: Coral Tether Razor Kite -->
+  <g transform="translate(394,118) rotate(135)">
+    <polygon points="32,0 0,14 -24,0 0,-14" fill="#fb7185"/>
+    <polygon points="9,0 0,6 -7,0 0,-6" fill="#ffffff"/>
+  </g>
+  <!-- Bottom-Left: Gold Cannon Chevron -->
+  <g transform="translate(118,394) rotate(-45)">
+    <polygon points="28,0 -20,20 -9,0 -20,-20" fill="#fbbf24"/>
+    <circle cx="4" cy="0" r="6" fill="#ffffff"/>
+  </g>
+  <!-- Bottom-Right: Violet Pulse Octa-Star -->
+  <g transform="translate(394,394)">
+    <polygon points="24,0 0,24 -24,0 0,-24" fill="#a78bfa"/>
+    <rect x="-15" y="-15" width="30" height="30" fill="#a78bfa"/>
+    <circle cx="0" cy="0" r="8" fill="#ffffff"/>
+  </g>
 
-  <!-- Faceted Crystal Prism (4 Bevel Facets) -->
-  <polygon points="248,118 240,256 132,256" fill="url(#facetTL)"/>
-  <polygon points="248,118 352,256 240,256" fill="url(#facetTR)"/>
-  <polygon points="132,256 240,256 232,394" fill="url(#facetBL)"/>
-  <polygon points="352,256 232,394 240,256" fill="url(#facetBR)"/>
+  <!-- Central Faceted Battle Prism Crest -->
+  <polygon points="256,126 256,256 146,256" fill="url(#crestTL)"/>
+  <polygon points="256,126 366,256 256,256" fill="url(#crestTR)"/>
+  <polygon points="146,256 256,256 256,386" fill="url(#crestBL)"/>
+  <polygon points="366,256 256,386 256,256" fill="url(#crestBR)"/>
 
-  <!-- Crisp Glass Edge Rim & Ridge Lines -->
-  <polygon points="248,118 352,256 232,394 132,256" fill="none" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="5" stroke-linejoin="round"/>
-  <line x1="248" y1="118" x2="232" y2="394" stroke="#ffffff" stroke-opacity="0.32" stroke-width="3"/>
-  <line x1="132" y1="256" x2="352" y2="256" stroke="#ffffff" stroke-opacity="0.28" stroke-width="3"/>
+  <!-- Prime Crowned Frame & Facet Ridges -->
+  <polygon points="256,126 366,256 256,386 146,256" fill="none" stroke="#f8fafc" stroke-opacity="0.9" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="184" y="184" width="144" height="144" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="4"/>
 
-  <!-- Luminous Inner Prism Core -->
-  <polygon points="244,206 290,256 236,306 192,256" fill="#ffffff"/>
-
-  <!-- Floating Geometric Shatter Shards -->
-  <polygon points="418,130 432,144 418,158 404,144" fill="#fbbf24"/>
-  <polygon points="444,244 456,256 444,268 432,256" fill="#38bdf8"/>
-  <polygon points="402,364 414,376 402,388 390,376" fill="#fb7185"/>
+  <!-- White Core Starburst -->
+  <polygon points="256,198 274,238 314,256 274,274 256,314 238,274 198,256 238,238" fill="#ffffff"/>
 </svg>

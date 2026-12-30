@@ -126,79 +126,96 @@
     <section id="startOverlay" class="overlay active" aria-labelledby="gameTitle">
       <div class="card start-card class-start-card">
         <div class="game-logo" aria-label="Prism Wars">
-          <svg class="game-logo-emblem" viewBox="0 0 220 84" width="176" height="67" aria-hidden="true">
+          <svg class="game-logo-emblem" viewBox="0 0 240 88" width="196" height="72" aria-hidden="true">
             <defs>
-              <linearGradient id="logoWake" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stop-color="var(--accent)" stop-opacity="0" />
-                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.92" />
+              <linearGradient id="pwSlashCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+                <stop offset="44%" stop-color="#38bdf8" stop-opacity="0.92" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="56%" stop-color="#38bdf8" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
               </linearGradient>
-              <linearGradient id="logoFacetTL" x1="0%" y1="0%" x2="100%" y2="100%">
+              <linearGradient id="pwSlashCoral" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fb7185" stop-opacity="0" />
+                <stop offset="44%" stop-color="#fb7185" stop-opacity="0.92" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="56%" stop-color="#fb7185" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="pwCrestTL" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#e0f2fe" />
                 <stop offset="100%" stop-color="#38bdf8" />
               </linearGradient>
-              <linearGradient id="logoFacetTR" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#2dd4bf" />
+              <linearGradient id="pwCrestTR" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fde68a" />
+                <stop offset="100%" stop-color="#fbbf24" />
               </linearGradient>
-              <linearGradient id="logoFacetBL" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" />
+              <linearGradient id="pwCrestBL" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#a78bfa" />
                 <stop offset="100%" stop-color="#6366f1" />
               </linearGradient>
-              <linearGradient id="logoFacetBR" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#818cf8" />
-                <stop offset="100%" stop-color="#a78bfa" />
+              <linearGradient id="pwCrestBR" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fb7185" />
+                <stop offset="100%" stop-color="#e11d48" />
               </linearGradient>
-              <linearGradient id="logoRayGold" x1="0%" y1="50%" x2="100%" y2="25%">
-                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95" />
-                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+              <linearGradient id="pwBeamLeft" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.85" />
               </linearGradient>
-              <linearGradient id="logoRayCyan" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
-                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
-              </linearGradient>
-              <linearGradient id="logoRayViolet" x1="0%" y1="50%" x2="100%" y2="62%">
-                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.92" />
+              <linearGradient id="pwBeamRight" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.85" />
                 <stop offset="100%" stop-color="#a78bfa" stop-opacity="0" />
-              </linearGradient>
-              <linearGradient id="logoRayCoral" x1="0%" y1="50%" x2="100%" y2="85%">
-                <stop offset="0%" stop-color="#fb7185" stop-opacity="0.92" />
-                <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
               </linearGradient>
             </defs>
 
-            <!-- Kinetic Ring Arc -->
-            <circle cx="104" cy="42" r="34" fill="none" stroke="var(--accent)" stroke-opacity="0.24" stroke-width="1.6" stroke-dasharray="36 14 22 12" stroke-linecap="round" />
+            <!-- Tactical Construct Hex Arena Ring -->
+            <polygon points="158,44 139,77 101,77 82,44 101,11 139,11" fill="none" stroke="var(--teal)" stroke-opacity="0.34" stroke-width="1.6" stroke-linejoin="round" />
+            <circle cx="120" cy="44" r="39" fill="none" stroke="var(--border-strong)" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="10 7" />
 
-            <!-- Incoming Dash Wake -->
-            <polygon points="14,42 74,38.2 74,45.8" fill="url(#logoWake)" />
-            <polygon points="30,29 79,27.2 79,30.6" fill="url(#logoWake)" opacity="0.72" />
-            <polygon points="40,55 79,53.4 79,56.8" fill="url(#logoWake)" opacity="0.62" />
+            <!-- Crossed Battle Slashes (Blade Cyan vs Tether Coral) -->
+            <polygon points="62,10 67,6 178,78 173,82" fill="url(#pwSlashCyan)" />
+            <polygon points="62,78 173,6 178,10 67,82" fill="url(#pwSlashCoral)" />
 
-            <!-- Refracted Prismatic Spectrum Fan -->
-            <polygon points="126,35 196,12 200,21 129,39" fill="url(#logoRayGold)" />
-            <polygon points="130,39 208,34 208,43 130,44" fill="url(#logoRayCyan)" />
-            <polygon points="129,44 202,52 197,61 126,48" fill="url(#logoRayViolet)" />
-            <polygon points="123,49 186,70 180,76 119,53" fill="url(#logoRayCoral)" />
+            <!-- Flanking Fire Lines -->
+            <polygon points="18,44 82,42 82,46" fill="url(#pwBeamLeft)" opacity="0.7" />
+            <polygon points="158,42 222,44 158,46" fill="url(#pwBeamRight)" opacity="0.7" />
 
-            <!-- Faceted Crystal Prism -->
-            <polygon points="107,10 104,42 73,42" fill="url(#logoFacetTL)" />
-            <polygon points="107,10 135,42 104,42" fill="url(#logoFacetTR)" />
-            <polygon points="73,42 104,42 101,74" fill="url(#logoFacetBL)" />
-            <polygon points="135,42 101,74 104,42" fill="url(#logoFacetBR)" />
-            <polygon points="107,10 135,42 101,74 73,42" fill="none" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="1.5" stroke-linejoin="round" />
-            <line x1="107" y1="10" x2="101" y2="74" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1" />
-            <line x1="73" y1="42" x2="135" y2="42" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1" />
+            <!-- Flanking Rival Prism Ships -->
+            <!-- Left Top: Cyan Blade -->
+            <g transform="translate(52,19) rotate(22)">
+              <polygon points="12,0 0,7.5 -9,0 0,-7.5" fill="#38bdf8" />
+              <polygon points="4.5,0 0,3 -3.5,0 0,-3" fill="#ffffff" />
+            </g>
+            <!-- Left Bottom: Gold Cannon -->
+            <g transform="translate(34,62) rotate(-18)">
+              <polygon points="12,0 -8.5,8.2 -3.8,0 -8.5,-8.2" fill="#fbbf24" />
+              <circle cx="2" cy="0" r="2.4" fill="#ffffff" />
+            </g>
+            <!-- Right Top: Coral Tether -->
+            <g transform="translate(188,19) rotate(158)">
+              <polygon points="13.5,0 0,6 -10,0 0,-6" fill="#fb7185" />
+              <polygon points="4,0 0,2.6 -3,0 0,-2.6" fill="#ffffff" />
+            </g>
+            <!-- Right Bottom: Violet Pulse -->
+            <g transform="translate(204,62)">
+              <polygon points="9.5,0 0,9.5 -9.5,0 0,-9.5" fill="#a78bfa" />
+              <rect x="-6" y="-6" width="12" height="12" fill="#a78bfa" />
+              <circle cx="0" cy="0" r="3.2" fill="#ffffff" />
+            </g>
 
-            <!-- Inner Luminous Core -->
-            <polygon points="105,30 116,42 103,54 92,42" fill="#ffffff" />
+            <!-- Central 4-Faction Faceted Prism Crest -->
+            <polygon points="120,12 120,44 92,44" fill="url(#pwCrestTL)" />
+            <polygon points="120,12 148,44 120,44" fill="url(#pwCrestTR)" />
+            <polygon points="92,44 120,44 120,76" fill="url(#pwCrestBL)" />
+            <polygon points="148,44 120,76 120,44" fill="url(#pwCrestBR)" />
+            <polygon points="120,12 148,44 120,76 92,44" fill="none" stroke="#f8fafc" stroke-opacity="0.88" stroke-width="1.6" stroke-linejoin="round" />
+            <rect x="103" y="27" width="34" height="34" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.2" />
 
-            <!-- Shatter Shards -->
-            <polygon points="175,14 179.5,18.5 175,23 170.5,18.5" fill="#fbbf24" />
-            <polygon points="190,39 193.5,42.5 190,46 186.5,42.5" fill="#38bdf8" />
-            <polygon points="170,63 174,67 170,71 166,67" fill="#fb7185" />
+            <!-- Central White Clash Starburst -->
+            <polygon points="120,29 124.5,39.5 135,44 124.5,48.5 120,59 115.5,48.5 105,44 115.5,39.5" fill="#ffffff" />
           </svg>
           <h1 id="gameTitle" class="title logo-wordmark">
-            <span class="logo-prism">PRISM</span><span class="logo-slash" aria-hidden="true"></span><span class="logo-dash">WARS</span>
+            <span class="logo-prism">PRISM</span><span class="logo-clash-pip" aria-hidden="true"></span><span class="logo-wars">WARS</span>
           </h1>
         </div>
 
@@ -213,7 +230,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version hidden>v1.5.21</span>
+        <span class="version-tag" data-version hidden>v1.5.22</span>
       </div>
     </section>
 
@@ -228,7 +245,7 @@
           <button id="changeClassPauseBtn" class="btn ghost" type="button">CHANGE CLASS</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version hidden>v1.5.21</span>
+        <span class="version-tag" data-version hidden>v1.5.22</span>
       </div>
     </section>
 
