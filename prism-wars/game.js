@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.9";
+  const GAME_VERSION = "v1.8.10";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -7936,23 +7936,48 @@
     for (const m of motes) {
       ctx.save();
       ctx.translate(m.x, m.y);
-      ctx.rotate(m.rot);
       const fadeAlpha = m.life < 1.4
         ? clamp(m.life / 1.4, 0, 1) * (0.55 + 0.45 * Math.sin(elapsed * 22))
         : 1;
-      ctx.globalAlpha = fadeAlpha;
-      if (needsHeal) {
-        ctx.shadowColor = palette.moteOrb;
-        ctx.shadowBlur = 11;
-      }
+      // Independent gentle starlight twinkle per mote
+      const twinkle = 0.5 + 0.5 * Math.sin(elapsed * 6.5 + m.rot * 2.3);
+      const baseR = needsHeal ? 3.2 : 2.7;
+      const r = baseR * (0.76 + twinkle * 0.42);
+      const starAlpha = fadeAlpha * (0.55 + twinkle * 0.45);
+
+      // Soft distant-star halo glow
+      ctx.globalAlpha = starAlpha * (needsHeal ? 0.34 : 0.22);
       ctx.fillStyle = palette.moteOrb;
       ctx.beginPath();
-      ctx.arc(0, 0, needsHeal ? 5.6 : 4.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = palette.moteRim;
-      ctx.lineWidth = currentTheme === "light" ? 1.4 : 1.0;
+
+      // Delicate twinkling 4-point starlight cross-glint
+      const glintLen = r * (1.8 + twinkle * 1.9);
+      ctx.strokeStyle = currentTheme === "light" ? palette.moteRim : palette.moteOrb;
+      ctx.globalAlpha = starAlpha * (0.28 + twinkle * 0.52);
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-glintLen, 0);
+      ctx.lineTo(glintLen, 0);
+      ctx.moveTo(0, -glintLen);
+      ctx.lineTo(0, glintLen);
       ctx.stroke();
+
+      // Crisp pinpoint white circle core
+      ctx.globalAlpha = starAlpha;
+      ctx.shadowColor = palette.moteOrb;
+      ctx.shadowBlur = 4 + twinkle * 7;
+      ctx.fillStyle = palette.moteOrb;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (currentTheme === "light") {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = palette.moteRim;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
