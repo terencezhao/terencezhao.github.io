@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.50";
+  const GAME_VERSION = "v1.5.51";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -200,12 +200,12 @@
     {
       id: "blade",
       name: "BLADE",
-      role: "Melee Dash",
+      role: "Plasma Slash",
       shields: 3,
-      actionLabel: "DASH",
+      actionLabel: "SLASH",
       starter: true,
       unlockHint: "",
-      desc: "Fast, wide plasma cleave Dash that slices boss bullets and cracks 2 shields. Instant reset on shatter — whiffing leaves you exposed in melee."
+      desc: "Short-range melee slasher. Sweeps a wide plasma cleave that cracks 2 shields and slices enemy bullets — rapid cooldown reset on hit."
     },
     {
       id: "cannon",
@@ -240,12 +240,12 @@
     {
       id: "tether",
       name: "STRIKER",
-      role: "Laser Zoom",
+      role: "Charge Laser",
       shields: 2,
-      actionLabel: "CHARGE",
+      actionLabel: "LASER",
       starter: false,
       unlockHint: "Reach ×10 Chain",
-      desc: "Fragile 2-shield laser striker. Hold action to freeze & aim a dotted line, then release to zoom invulnerably across the arena leaving an armed Laser Beam."
+      desc: "Fragile 2-shield beam sniper. Hold action to freeze & aim a dotted line, then release to fire a blazing, persistent Laser Beam across the arena."
     },
     {
       id: "prime",
@@ -255,13 +255,13 @@
       actionLabel: "PRIME",
       starter: false,
       unlockHint: "Beat Stage 25",
-      desc: "Victory reward chassis. Tap for Blade Dash + Cannon Volley + Sentinel Bomb + Nova Blast; hold to freeze & charge Striker's Laser Zoom. Drafts from every tree."
+      desc: "Victory reward chassis. Tap for Blade Slash + Cannon Volley + Sentinel Bomb + Nova Blast; hold to freeze & fire Striker's Laser Beam. Drafts from every tree."
     }
   ];
 
   // Archetype-Specific Mechanic Upgrades (drafted every 5 stages: Stage 5, 10, 15, 20)
   const UPGRADE_CATALOG = [
-    // ---- PHASE BLADE (Aggressive Dash Mastery) ----
+    // ---- PHASE BLADE (Short-Range Plasma Slash Mastery) ----
     {
       id: "aftershock",
       path: "blade",
@@ -269,31 +269,31 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Every Dash leaves glowing plasma mines along your slash line that detonate shortly after in wide blasts."
-          : "Supercharges Aftershock mines with massive 115px blasts that crack multiple shields.",
-      footer: "Explosive Dash Trail"
+          ? "Every Slash plants glowing plasma charges ahead along your arc that detonate in wide blasts."
+          : "Supercharges Aftershock charges with massive 115px blasts that crack multiple shields.",
+      footer: "Explosive Arc"
     },
     {
       id: "ricochet_dash",
       path: "blade",
-      title: "Ricochet Edge",
+      title: "Crescent Wave",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Dashing into an arena wall rebounds you inward for a chained double-slash and wall shockwave."
-          : "Double wall-rebound slash with huge 110px impact shockwaves on every bounce.",
-      footer: "Wall-Bounce Slash"
+          ? "Every Slash launches a piercing cyan energy crescent forward that rebounds off arena walls."
+          : "Launches a wider hyper-velocity Crescent Wave that pierces packs and ricochets twice.",
+      footer: "Flying Crescent"
     },
     {
       id: "phantom_snap",
       path: "blade",
-      title: "Phantom Snap",
+      title: "Phantom Cleave",
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Leaves a gravitational prism echo at your Dash origin that pulls nearby foes in and detonates."
-          : "Massive origin vortex that drags enemies across a wide radius and shatters armored cores.",
-      footer: "Origin Vortex"
+          ? "Creates a gravitational prism echo in your slash zone that pulls nearby foes in and detonates."
+          : "Massive slash vortex that drags enemies tightly together and shatters armored cores.",
+      footer: "Slash Vortex"
     },
     {
       id: "cleave_nova",
@@ -302,7 +302,7 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Multi-shattering in a single Dash (or striking a Boss) erupts a 150px Cleave Nova and boosts speed."
+          ? "Multi-shattering in a single Slash (or striking a Boss) erupts a 150px Cleave Nova and boosts speed."
           : "Erupts a 205px Cleave Nova on every multi-shatter or Boss strike, shredding shields and bullets.",
       footer: "Chain Shockwave"
     },
@@ -642,6 +642,7 @@
   let mines = [];
   let splitterBombs = [];
   let enemyMines = [];
+  let slashArcs = [];
   let motes = [];
   let particles = [];
   let rings = [];
@@ -778,11 +779,11 @@
 
   function getActionCooldownMax() {
     if (coreStyle === "cannon") return 0.36;
-    if (coreStyle === "blade") return 0.72;
+    if (coreStyle === "blade") return 0.56;
     if (coreStyle === "construct") return 0.78;
     if (coreStyle === "pulse") return 0.82;
-    if (coreStyle === "tether") return Math.max(0.55, 0.95 - getLv("tether_reach") * 0.2);
-    if (coreStyle === "prime") return 0.64;
+    if (coreStyle === "tether") return Math.max(0.46, 0.82 - getLv("tether_reach") * 0.18);
+    if (coreStyle === "prime") return 0.58;
     return 0.76;
   }
 
@@ -1203,6 +1204,7 @@
       damage: options.damage || 1 + railLv * 0.35,
       homing: !!options.homing,
       isMissile: !!options.isMissile,
+      isCrescent: !!options.isCrescent,
       splashRadius: options.splashRadius || 0,
       knockback: options.knockback || 0,
       trail: [],
@@ -1440,6 +1442,11 @@
         radius: 14 * sizeBoost,
         speed: stage === 1 ? 128 : 142 + diff * 130,
         turnRate: stage === 1 ? 2.6 : 3.0 + diff * 1.4,
+        slashWindup: 0,
+        slashWindupMax: 0.42,
+        slashCd: 0.4,
+        slashAngle: 0,
+        slashRange: 96,
         spawnTimer: 0.52,
         stunTimer: 0,
         grazeCd: 0,
@@ -1879,27 +1886,140 @@
     }
   }
 
+  function executeBladeSlash(ox, oy, aimAngle, isPrime = false) {
+    const slashRange = 132;
+    const halfArc = 1.18; // ~68 deg half-angle wide plasma cleave
+    const slashColor = isPrime ? palette.mote : palette.blade;
+    const dx = Math.cos(aimAngle);
+    const dy = Math.sin(aimAngle);
+
+    player.angle = aimAngle;
+    player.dashHitCount = 0;
+    player.invulnTimer = Math.max(player.invulnTimer, 0.2);
+
+    slashArcs.push({
+      x: ox,
+      y: oy,
+      angle: aimAngle,
+      radius: slashRange,
+      halfArc,
+      color: slashColor,
+      life: 0.22,
+      maxLife: 0.22
+    });
+
+    audio.playDash();
+    addRing(ox + dx * 28, oy + dy * 28, slashColor, 62, 2.2);
+    addRipple(ox + dx * 48, oy + dy * 48, slashColor, 175, 10);
+    spawnSparks(ox + dx * 56, oy + dy * 56, slashColor, 8);
+
+    // Slice enemy & boss projectiles inside the slash arc!
+    for (let i = bossBullets.length - 1; i >= 0; i--) {
+      const bb = bossBullets[i];
+      const bx = bb.x - ox;
+      const by = bb.y - oy;
+      const dist = Math.hypot(bx, by);
+      if (dist <= slashRange + bb.radius + 8) {
+        let diffA = Math.atan2(by, bx) - aimAngle;
+        while (diffA > Math.PI) diffA -= Math.PI * 2;
+        while (diffA < -Math.PI) diffA += Math.PI * 2;
+        if (dist < 38 || Math.abs(diffA) <= halfArc + 0.14) {
+          spawnSparks(bb.x, bb.y, slashColor, 5);
+          bossBullets.splice(i, 1);
+        }
+      }
+    }
+
+    // Cleave all enemies inside the forward arc!
+    const snap = enemies.slice();
+    for (let i = 0; i < snap.length; i++) {
+      if (gameState !== STATE.PLAYING) return;
+      const e = snap[i];
+      if (!e || e.spawnTimer > 0 || enemies.indexOf(e) === -1) continue;
+      const ex = e.x - ox;
+      const ey = e.y - oy;
+      const dist = Math.hypot(ex, ey);
+      if (dist <= slashRange + e.radius) {
+        let diffA = Math.atan2(ey, ex) - aimAngle;
+        while (diffA > Math.PI) diffA -= Math.PI * 2;
+        while (diffA < -Math.PI) diffA += Math.PI * 2;
+        if (dist < 36 + e.radius || Math.abs(diffA) <= halfArc) {
+          hitEnemy(e, {
+            fromDash: true,
+            damage: 2,
+            sourceX: ox,
+            sourceY: oy,
+            label: "CLEAVE"
+          });
+          if (gameState !== STATE.PLAYING) return;
+        }
+      }
+    }
+
+    // Cleave Boss if inside the forward arc!
+    if (boss && boss.spawnTimer <= 0 && boss.dashHitCd <= 0) {
+      const bx = boss.x - ox;
+      const by = boss.y - oy;
+      const dist = Math.hypot(bx, by);
+      if (dist <= slashRange + boss.radius) {
+        let diffA = Math.atan2(by, bx) - aimAngle;
+        while (diffA > Math.PI) diffA -= Math.PI * 2;
+        while (diffA < -Math.PI) diffA += Math.PI * 2;
+        if (dist < 42 + boss.radius || Math.abs(diffA) <= halfArc) {
+          boss.dashHitCd = 0.24;
+          player.dashHitCount += 1;
+          damageBoss(3, boss.x, boss.y, "CLEAVE");
+          if (gameState !== STATE.PLAYING) return;
+          if (getLv("cleave_nova") > 0) {
+            const novaLv = getLv("cleave_nova");
+            bladeSurgeTimer = 1.8;
+            blastArea(ox, oy, 145 + (novaLv - 1) * 55, palette.blade, "CLEAVE NOVA!", 2);
+            if (gameState !== STATE.PLAYING) return;
+          }
+        }
+      }
+    }
+
+    // Blade evolutions on Slash:
+    // 1. Aftershock Wake: plants glowing plasma charges ahead along slash line
+    if (getLv("aftershock") > 0) {
+      spawnAftershockMine(clamp(ox + dx * 68, 28, width - 28), clamp(oy + dy * 68, 28, height - 28), 0.24, false);
+      spawnAftershockMine(clamp(ox + dx * 118, 28, width - 28), clamp(oy + dy * 118, 28, height - 28), 0.34, false);
+    }
+    // 2. Phantom Cleave: gravitational vortex echo inside slash zone
+    if (getLv("phantom_snap") > 0) {
+      spawnAftershockMine(clamp(ox + dx * 78, 28, width - 28), clamp(oy + dy * 78, 28, height - 28), 0.2, true);
+    }
+    // 3. Crescent Wave: launches a wide flying cyan energy crescent forward!
+    const waveLv = getLv("ricochet_dash");
+    if (waveLv > 0) {
+      spawnBolt(ox + dx * 24, oy + dy * 24, aimAngle, {
+        speed: 680 + waveLv * 90,
+        radius: 15 + waveLv * 3,
+        pierce: 3 + waveLv * 2,
+        bounces: waveLv,
+        damage: 1.7 + waveLv * 0.35,
+        isCrescent: true,
+        life: 0.65 + waveLv * 0.3,
+        color: slashColor
+      });
+    }
+
+    // Rapid cooldown reset on hit; full cooldown on whiff
+    player.dashCooldownMax = getActionCooldownMax();
+    if (player.dashHitCount > 0) {
+      player.dashCooldown = 0.16;
+      player.readyFlash = 0.2;
+    } else {
+      player.dashCooldown = player.dashCooldownMax;
+    }
+  }
+
   function executePrimeTapDash(dx, dy, aimAngle) {
     const ox = player.x;
     const oy = player.y;
-    player.angle = aimAngle;
-    player.dashDirX = dx;
-    player.dashDirY = dy;
-    player.dashOriginX = ox;
-    player.dashOriginY = oy;
-    player.dashActive = true;
-    player.dashDuration = getDashDuration();
-    player.dashTimer = player.dashDuration;
-    player.dashHitCount = 0;
-    player.dashReboundsLeft = getLv("ricochet_dash");
-    player.aftershockTick = 0;
-    player.invulnTimer = player.dashDuration + 0.095;
-
-    audio.playDash();
-    addRing(ox, oy, palette.mote, 72, 2.4);
-    addRipple(ox, oy, palette.mote, 190, 11);
-    spawnSparks(ox, oy, palette.mote, 7);
-
+    executeBladeSlash(ox, oy, aimAngle, true);
+    if (gameState !== STATE.PLAYING) return;
     triggerPrimeOriginAbilities(ox, oy, dx, dy, aimAngle);
   }
 
@@ -1915,26 +2035,23 @@
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     const desiredDist = getTetherChargeDistance(chargeFrac);
-    const target = clipRayToArena(ox, oy, dx, dy, desiredDist, 24);
-    const zipDur = clamp(target.dist / 2600, 0.08, 0.22);
-
-    tetherZip = {
-      startX: ox,
-      startY: oy,
-      endX: target.x,
-      endY: target.y,
-      angle,
-      timer: zipDur,
-      duration: zipDur,
-      sparkTick: 0
-    };
+    const target = clipRayToArena(ox, oy, dx, dy, desiredDist, 20);
 
     player.angle = angle;
+    player.invulnTimer = Math.max(player.invulnTimer, 0.22);
+    player.dashCooldownMax = getActionCooldownMax();
+    player.dashCooldown = player.dashCooldownMax;
+
     audio.playLaserFire();
-    addShake(3.5 + chargeFrac * 2.5);
-    addRing(ox, oy, palette.tether, 44 + chargeFrac * 24, 2.2);
+    addShake(3.8 + chargeFrac * 2.5);
+    addRing(ox, oy, palette.tether, 44 + chargeFrac * 22, 2.2);
     addRipple(ox, oy, palette.tether, 150, 9);
-    spawnSparks(ox, oy, palette.tether, 9);
+    spawnSparks(ox + dx * 18, oy + dy * 18, palette.tether, 9);
+    spawnSparks(target.x, target.y, palette.tether, 7);
+
+    // Fire the blazing, immediate & persistent straight Laser Beam straight from ship nose!
+    commitTetherBeam(ox + dx * 12, oy + dy * 12, target.x, target.y, true);
+    if (gameState !== STATE.PLAYING) return;
 
     if (coreStyle === "prime") {
       triggerPrimeOriginAbilities(ox, oy, dx, dy, angle);
@@ -2132,24 +2249,8 @@
       return;
     }
 
-    // 6. PHASE DASH (Blade = aggressive cleave!)
-    player.angle = aimAngle;
-    player.dashDirX = dx;
-    player.dashDirY = dy;
-    player.dashOriginX = player.x;
-    player.dashOriginY = player.y;
-    player.dashActive = true;
-    player.dashDuration = getDashDuration();
-    player.dashTimer = player.dashDuration;
-    player.dashHitCount = 0;
-    player.dashReboundsLeft = getLv("ricochet_dash");
-    player.aftershockTick = 0;
-    player.invulnTimer = player.dashDuration + 0.095;
-
-    audio.playDash();
-    addRing(player.x, player.y, palette.player, 72, 2.4);
-    addRipple(player.x, player.y, palette.player, 190, 11);
-    spawnSparks(player.x, player.y, palette.player, 7);
+    // 6. BLADE: Short-range forward plasma cleave Slash (no forced dash past cursor!)
+    executeBladeSlash(player.x, player.y, aimAngle, false);
   }
 
   // ---------- Damage, Shatter & Boss Combat ----------
@@ -2453,6 +2554,7 @@
     mines = [];
     splitterBombs = [];
     enemyMines = [];
+    slashArcs = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2540,6 +2642,7 @@
     mines = [];
     splitterBombs = [];
     enemyMines = [];
+    slashArcs = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -2775,6 +2878,7 @@
     mines = [];
     splitterBombs = [];
     enemyMines = [];
+    slashArcs = [];
     tethers = [];
     flares = [];
     pendingNovas = [];
@@ -3475,11 +3579,11 @@
     }
   }
 
-  function commitTetherBeam(x1, y1, x2, y2) {
+  function commitTetherBeam(x1, y1, x2, y2, instantArm = false) {
     const arcLv = getLv("tether_arc");
     const webLv = getLv("tether_web");
     const loopLv = getLv("tether_loop");
-    const sliceWidth = 11 + arcLv * 14;
+    const sliceWidth = 12 + arcLv * 14;
     const wireDmg = 1 + arcLv;
     const wireDuration = webLv === 0 ? 2.6 : webLv === 1 ? 4.2 : 5.8;
     const maxBeams = webLv === 0 ? 3 : webLv === 1 ? 5 : 7;
@@ -3493,7 +3597,7 @@
       damage: wireDmg,
       surged: true,
       isBeam: true,
-      armTimer: 0.14,
+      armTimer: instantArm ? 0 : 0.14,
       timer: wireDuration,
       maxTimer: wireDuration,
       ribbonId: ++tetherRibbonId,
@@ -3842,43 +3946,75 @@
               spawnEnemy("lancer");
             }
           } else if (mode === "striker") {
-            // 4. STRIKER: High-speed zoom across the arena leaving an armed red Laser Beam!
-            const dist = Math.hypot(boss.zipEndX - boss.zipStartX, boss.zipEndY - boss.zipStartY);
-            const zipDur = clamp(dist / 2100, 0.16, 0.3);
-            boss.zipDuration = zipDur;
-            boss.zipTimer = zipDur;
-            boss.zipKind = "striker";
-            boss.sparkTick = 0;
+            // 4. STRIKER: Fires blazing red Laser Beam(s) straight from nose (stays in place!)
             audio.playLaserFire();
             addShake(5.5);
-            beams.push({
-              x1: boss.zipStartX,
-              y1: boss.zipStartY,
-              x2: boss.zipEndX,
-              y2: boss.zipEndY,
-              angle: boss.aimAngle,
-              state: "fire",
-              timer: zipDur + 0.34,
-              warnDuration: 0,
-              fireDuration: zipDur + 0.34,
-              zipDuration: zipDur,
-              fadeDuration: 0.28,
-              zipProgress: 0,
-              sparkTick: 0,
-              noShipDraw: true,
-              phased: false,
-              grazed: false
-            });
+            const angles = enraged ? [boss.aimAngle - 0.14, boss.aimAngle + 0.14] : [boss.aimAngle];
+            for (const a of angles) {
+              const endPt = clipRayToArena(boss.x, boss.y, Math.cos(a), Math.sin(a), Math.max(width, height), 10);
+              beams.push({
+                x1: boss.x + Math.cos(a) * (boss.radius * 0.6),
+                y1: boss.y + Math.sin(a) * (boss.radius * 0.6),
+                x2: endPt.x,
+                y2: endPt.y,
+                angle: a,
+                state: "fire",
+                timer: 0.56,
+                warnDuration: 0,
+                fireDuration: 0.56,
+                zipDuration: 0.14,
+                fadeDuration: 0.28,
+                zipProgress: 0,
+                sparkTick: 0,
+                noShipDraw: true,
+                phased: false,
+                grazed: false
+              });
+            }
           } else if (mode === "blade") {
-            // 5. BLADE: High-speed cyan cleave lunge!
-            const dist = Math.hypot(boss.zipEndX - boss.zipStartX, boss.zipEndY - boss.zipStartY);
-            const zipDur = clamp(dist / 1650, 0.14, 0.24);
-            boss.zipDuration = zipDur;
-            boss.zipTimer = zipDur;
-            boss.zipKind = "blade";
-            boss.sparkTick = 0;
+            // 5. BLADE: Sweeps a colossal short-range cyan plasma cleave arc!
+            const cleaveR = 178;
+            const halfArc = 1.22;
             audio.playDash();
-            addRing(boss.x, boss.y, palette.blade, 84, 2.6);
+            addShake(5);
+            slashArcs.push({
+              x: boss.x,
+              y: boss.y,
+              angle: boss.aimAngle,
+              radius: cleaveR,
+              halfArc,
+              color: palette.blade,
+              life: 0.26,
+              maxLife: 0.26
+            });
+            addRing(boss.x + Math.cos(boss.aimAngle) * 40, boss.y + Math.sin(boss.aimAngle) * 40, palette.blade, 96, 2.8);
+            const px = player.x - boss.x;
+            const py = player.y - boss.y;
+            const pDist = Math.hypot(px, py);
+            let diffP = Math.atan2(py, px) - boss.aimAngle;
+            while (diffP > Math.PI) diffP -= Math.PI * 2;
+            while (diffP < -Math.PI) diffP += Math.PI * 2;
+            if (pDist <= cleaveR + player.hurtRadius * 0.6 && (pDist < boss.radius + 20 || Math.abs(diffP) <= halfArc)) {
+              if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
+                damagePlayer(boss.x, boss.y);
+                if (gameState !== STATE.PLAYING) return;
+              }
+            } else if (pDist <= cleaveR + 36 && Math.abs(diffP) <= halfArc + 0.18) {
+              onGraze(player.x, player.y - 10, 28);
+            }
+            if (enraged) {
+              // Below 50% HP: also sends a sweeping cyan energy crescent forward!
+              bossBullets.push({
+                x: boss.x + Math.cos(boss.aimAngle) * (boss.radius + 10),
+                y: boss.y + Math.sin(boss.aimAngle) * (boss.radius + 10),
+                vx: Math.cos(boss.aimAngle) * 430,
+                vy: Math.sin(boss.aimAngle) * 430,
+                radius: 12,
+                grazed: false,
+                color: palette.blade,
+                isCrescent: true
+              });
+            }
           }
           if (boss.zipTimer <= 0) {
             boss.attackTimer = enraged ? 1.4 : 1.75;
@@ -4086,15 +4222,66 @@
         e.vx *= Math.pow(0.25, dt);
         e.vy *= Math.pow(0.25, dt);
       } else if (e.kind === "seeker") {
-        const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
-        let diffA = targetAngle - e.angle;
-        while (diffA > Math.PI) diffA -= Math.PI * 2;
-        while (diffA < -Math.PI) diffA += Math.PI * 2;
-        e.angle += clamp(diffA, -e.turnRate * dt, e.turnRate * dt);
-        e.vx = Math.cos(e.angle) * e.speed;
-        e.vy = Math.sin(e.angle) * e.speed;
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
+        // Blue Seeker (Blade mirror): chases into melee range, winds up briefly, and swings a short-range cyan slash!
+        if (e.slashCd > 0) e.slashCd = Math.max(0, e.slashCd - dt);
+        const dxS = target.x - e.x;
+        const dyS = target.y - e.y;
+        const distS = Math.hypot(dxS, dyS) || 1;
+        const targetAngle = Math.atan2(dyS, dxS);
+
+        if (e.slashWindup > 0) {
+          e.vx *= Math.pow(0.05, dt);
+          e.vy *= Math.pow(0.05, dt);
+          e.x = clamp(e.x + e.vx * dt, 24, width - 24);
+          e.y = clamp(e.y + e.vy * dt, 24, height - 24);
+          e.slashWindup -= dt;
+          if (e.slashWindup <= 0) {
+            e.slashWindup = 0;
+            e.slashCd = 1.45;
+            const sRange = e.slashRange || 96;
+            const sArc = 1.05;
+            slashArcs.push({
+              x: e.x,
+              y: e.y,
+              angle: e.slashAngle,
+              radius: sRange,
+              halfArc: sArc,
+              color: palette.seeker,
+              life: 0.2,
+              maxLife: 0.2
+            });
+            spawnSparks(e.x + Math.cos(e.slashAngle) * 34, e.y + Math.sin(e.slashAngle) * 34, palette.seeker, 5);
+            const px = player.x - e.x;
+            const py = player.y - e.y;
+            const pDist = Math.hypot(px, py);
+            let diffP = Math.atan2(py, px) - e.slashAngle;
+            while (diffP > Math.PI) diffP -= Math.PI * 2;
+            while (diffP < -Math.PI) diffP += Math.PI * 2;
+            if (pDist <= sRange + player.hurtRadius * 0.5 && (pDist < 28 || Math.abs(diffP) <= sArc)) {
+              if (!player.dashActive && player.invulnTimer <= 0 && !isTetherSurging()) {
+                damagePlayer(e.x, e.y);
+                if (gameState !== STATE.PLAYING) return;
+              }
+            } else if (pDist <= sRange + 32 && Math.abs(diffP) <= sArc + 0.2) {
+              onGraze(player.x, player.y - 10, 22);
+            }
+          }
+        } else {
+          let diffA = targetAngle - e.angle;
+          while (diffA > Math.PI) diffA -= Math.PI * 2;
+          while (diffA < -Math.PI) diffA += Math.PI * 2;
+          e.angle += clamp(diffA, -e.turnRate * dt, e.turnRate * dt);
+          e.vx = Math.cos(e.angle) * e.speed;
+          e.vy = Math.sin(e.angle) * e.speed;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+
+          if (distS <= 104 && e.slashCd <= 0) {
+            e.slashWindup = e.slashWindupMax || 0.42;
+            e.slashAngle = targetAngle;
+            e.angle = targetAngle;
+          }
+        }
       } else if (e.kind === "lancer") {
         if (e.phase === "cruise") {
           // Fly around independently along a gentle wandering trajectory (never chasing or evading!)
@@ -4317,26 +4504,22 @@
 
           e.phaseTimer -= dt;
           if (e.phaseTimer <= 0) {
-            const dist = Math.hypot(e.zipEndX - e.zipStartX, e.zipEndY - e.zipStartY);
-            const zipDur = clamp(dist / 1950, 0.14, 0.3);
-            e.phase = "zip";
-            e.zipDuration = zipDur;
-            e.phaseTimer = zipDur;
-            e.sparkTick = 0;
+            // Fire blazing red Laser Beam straight from Striker's nose (stays in place within frame!)
             audio.playLaserFire();
             addShake(4);
-            // Spawn the armed blazing red laser wake behind the Striker's zoom!
+            addRing(e.x + dx * e.radius, e.y + dy * e.radius, palette.beamHot, 36, 2);
+            spawnSparks(e.x + dx * e.radius, e.y + dy * e.radius, palette.beamHot, 8);
             beams.push({
-              x1: e.zipStartX,
-              y1: e.zipStartY,
+              x1: e.x + dx * 12,
+              y1: e.y + dy * 12,
               x2: e.zipEndX,
               y2: e.zipEndY,
               angle: e.angle,
               state: "fire",
-              timer: zipDur + 0.3,
+              timer: 0.56,
               warnDuration: 0,
-              fireDuration: zipDur + 0.3,
-              zipDuration: zipDur,
+              fireDuration: 0.56,
+              zipDuration: 0.14,
               fadeDuration: 0.28,
               zipProgress: 0,
               sparkTick: 0,
@@ -4344,33 +4527,11 @@
               phased: false,
               grazed: false
             });
-          }
-        } else {
-          // Zooming across the arena inside frame!
-          e.phaseTimer -= dt;
-          const p = clamp(1 - e.phaseTimer / Math.max(0.01, e.zipDuration), 0, 1);
-          const nx = e.zipStartX + (e.zipEndX - e.zipStartX) * p;
-          const ny = e.zipStartY + (e.zipEndY - e.zipStartY) * p;
-          e.vx = (nx - e.x) / Math.max(dt, 0.001);
-          e.vy = (ny - e.y) / Math.max(dt, 0.001);
-          e.x = nx;
-          e.y = ny;
-
-          e.sparkTick -= dt;
-          if (e.sparkTick <= 0) {
-            e.sparkTick = 0.025;
-            spawnSparks(e.x, e.y, palette.beamHot, 2);
-          }
-
-          if (e.phaseTimer <= 0) {
-            e.x = clamp(e.zipEndX, pad, width - pad);
-            e.y = clamp(e.zipEndY, pad, height - pad);
             const driftA = Math.random() * Math.PI * 2;
-            e.vx = Math.cos(driftA) * 68;
-            e.vy = Math.sin(driftA) * 68;
+            e.vx = Math.cos(driftA) * 72;
+            e.vy = Math.sin(driftA) * 72;
             e.phase = "wait";
             e.phaseTimer = e.waitDuration + Math.random() * 0.55;
-            addRing(e.x, e.y, palette.beamHot, 36, 1.8);
           }
         }
       } else if (e.kind === "mini") {
@@ -4996,6 +5157,11 @@
       p.rot += p.rotSpeed * dt;
     }
 
+    for (let i = slashArcs.length - 1; i >= 0; i--) {
+      slashArcs[i].life -= dt;
+      if (slashArcs[i].life <= 0) slashArcs.splice(i, 1);
+    }
+
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
       r.life -= dt * 2.4;
@@ -5524,21 +5690,38 @@
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angle);
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = b.isMissile ? 16 : 12;
-      ctx.fillStyle = b.color;
-      ctx.beginPath();
-      ctx.moveTo(b.radius * 2.1, 0);
-      ctx.lineTo(-b.radius * 1.1, b.radius * 0.72);
-      ctx.lineTo(-b.radius * 0.55, 0);
-      ctx.lineTo(-b.radius * 1.1, -b.radius * 0.72);
-      ctx.closePath();
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = palette.playerCore;
-      ctx.beginPath();
-      ctx.arc(1, 0, b.radius * 0.36, 0, Math.PI * 2);
-      ctx.fill();
+      if (b.isCrescent) {
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 14;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(-b.radius * 0.35, 0, b.radius, -1.05, 1.05);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = palette.playerCore;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-b.radius * 0.28, 0, b.radius, -0.85, 0.85);
+        ctx.stroke();
+      } else {
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = b.isMissile ? 16 : 12;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.moveTo(b.radius * 2.1, 0);
+        ctx.lineTo(-b.radius * 1.1, b.radius * 0.72);
+        ctx.lineTo(-b.radius * 0.55, 0);
+        ctx.lineTo(-b.radius * 1.1, -b.radius * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = palette.playerCore;
+        ctx.beginPath();
+        ctx.arc(1, 0, b.radius * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -5630,9 +5813,30 @@
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.restore();
-          } else if (boss.primeMode === "striker" || boss.primeMode === "blade") {
-            const isLaser = boss.primeMode === "striker";
-            const tColor = isLaser ? palette.beamHot : palette.blade;
+          } else if (boss.primeMode === "blade") {
+            // Colossal cyan cleave arc telegraph aimed at player!
+            const cleaveR = 178;
+            const halfArc = 1.22;
+            ctx.save();
+            ctx.rotate(boss.aimAngle);
+            ctx.fillStyle = palette.blade;
+            ctx.globalAlpha = 0.08 + p * 0.16;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, cleaveR, -halfArc, halfArc);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = palette.blade;
+            ctx.globalAlpha = 0.5 + p * 0.5;
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, cleaveR, -halfArc, halfArc);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "striker") {
+            const tColor = palette.beamHot;
             const dxL = boss.zipEndX - boss.x;
             const dyL = boss.zipEndY - boss.y;
             const lenL = Math.hypot(dxL, dyL) || 1;
@@ -5642,7 +5846,7 @@
             ctx.save();
             ctx.strokeStyle = tColor;
             ctx.globalAlpha = 0.08 + p * 0.16;
-            ctx.lineWidth = isLaser ? 18 : 22;
+            ctx.lineWidth = 18;
             ctx.beginPath();
             ctx.moveTo(0, 0);
             ctx.lineTo(dxL, dyL);
@@ -5657,22 +5861,13 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            if (isLaser) {
-              ctx.globalAlpha = 0.3 + p * 0.5;
-              ctx.lineWidth = 1.2;
-              ctx.beginPath();
-              ctx.moveTo(nxL * spread, nyL * spread);
-              ctx.lineTo(dxL + nxL * spread, dyL + nyL * spread);
-              ctx.moveTo(-nxL * spread, -nyL * spread);
-              ctx.lineTo(dxL - nxL * spread, dyL - nyL * spread);
-              ctx.stroke();
-            }
-
-            ctx.translate(dxL, dyL);
-            ctx.rotate(boss.aimAngle);
-            ctx.globalAlpha = 0.75 + p * 0.25;
-            ctx.lineWidth = 2;
-            drawPolygonPath(4, 10 + p * 4);
+            ctx.globalAlpha = 0.3 + p * 0.5;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(nxL * spread, nyL * spread);
+            ctx.lineTo(dxL + nxL * spread, dyL + nyL * spread);
+            ctx.moveTo(-nxL * spread, -nyL * spread);
+            ctx.lineTo(dxL - nxL * spread, dyL - nyL * spread);
             ctx.stroke();
             ctx.restore();
           }
@@ -5817,7 +6012,24 @@
     for (const b of bossBullets) {
       ctx.save();
       ctx.translate(b.x, b.y);
-      if (b.isDart) {
+      if (b.isCrescent) {
+        const cColor = b.color || palette.blade;
+        ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.strokeStyle = cColor;
+        ctx.shadowColor = cColor;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(-b.radius * 0.35, 0, b.radius, -1.05, 1.05);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = palette.playerCore;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(-b.radius * 0.28, 0, b.radius, -0.85, 0.85);
+        ctx.stroke();
+      } else if (b.isDart) {
         const dartColor = b.color || palette.lancer;
         ctx.rotate(Math.atan2(b.vy, b.vx));
         ctx.fillStyle = dartColor;
@@ -5999,6 +6211,29 @@
         ctx.fill();
         ctx.restore();
         continue;
+      }
+
+      if (e.kind === "seeker" && e.slashWindup > 0 && e.stunTimer <= 0) {
+        const p = clamp(1 - e.slashWindup / Math.max(0.01, e.slashWindupMax || 0.42), 0, 1);
+        const sR = e.slashRange || 96;
+        ctx.save();
+        ctx.rotate(e.slashAngle);
+        ctx.fillStyle = palette.seeker;
+        ctx.globalAlpha = 0.08 + p * 0.16;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, sR, -1.05, 1.05);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = palette.seeker;
+        ctx.globalAlpha = 0.45 + p * 0.55;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, sR, -1.05, 1.05);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
       }
 
       if (e.kind === "lancer" && e.phase === "aim" && e.stunTimer <= 0) {
@@ -6558,6 +6793,45 @@
   }
 
   function drawVfx() {
+    // Plasma Slash Arcs (Blade, Prime, Seeker, and Apex Prime cleaves)
+    for (const sa of slashArcs) {
+      const frac = clamp(sa.life / Math.max(0.01, sa.maxLife), 0, 1);
+      const sweepR = sa.radius * (0.86 + (1 - frac) * 0.16);
+      ctx.save();
+      ctx.translate(sa.x, sa.y);
+      ctx.rotate(sa.angle);
+      ctx.lineCap = "round";
+
+      // Soft translucent plasma sweep fill
+      ctx.fillStyle = sa.color;
+      ctx.globalAlpha = frac * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, sweepR, -sa.halfArc, sa.halfArc);
+      ctx.closePath();
+      ctx.fill();
+
+      // Outer glowing crescent rim
+      ctx.strokeStyle = sa.color;
+      ctx.shadowColor = sa.color;
+      ctx.shadowBlur = 14;
+      ctx.globalAlpha = frac * 0.95;
+      ctx.lineWidth = 10 * frac;
+      ctx.beginPath();
+      ctx.arc(0, 0, sweepR, -sa.halfArc, sa.halfArc);
+      ctx.stroke();
+
+      // Crisp white leading edge
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = palette.playerCore;
+      ctx.globalAlpha = frac;
+      ctx.lineWidth = 3 * frac;
+      ctx.beginPath();
+      ctx.arc(0, 0, sweepR, -sa.halfArc * 0.88, sa.halfArc * 0.88);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     for (const r of rings) {
       ctx.save();
       ctx.globalAlpha = clamp(r.life, 0, 1);
