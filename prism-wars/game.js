@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.51";
+  const GAME_VERSION = "v1.5.52";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -486,8 +486,8 @@
       maxLevel: 2,
       desc: (lv) =>
         lv === 1
-          ? "Faster charge speed, longer beam reach, shorter cooldown, and beams erase enemy projectiles."
-          : "Blistering charge speed, full-arena reach, rapid cooldown, and complete projectile slicing.",
+          ? "Faster charge speed, longer quick-tap reach, shorter cooldown, and beams erase enemy projectiles."
+          : "Blistering charge speed, massive quick-tap reach, rapid cooldown, and complete projectile slicing.",
       footer: "Fast Charge & Slice"
     },
 
@@ -741,9 +741,9 @@
 
   function getTetherChargeDistance(chargeFrac) {
     const reachLv = getLv("tether_reach");
-    const minDist = 155;
-    const maxDist = 580 + reachLv * 115;
-    return minDist + clamp(chargeFrac, 0, 1) * (maxDist - minDist);
+    const minDist = 175 + reachLv * 95;
+    const maxDist = Math.hypot(width, height);
+    return minDist + clamp(chargeFrac, 0, 1) * Math.max(0, maxDist - minDist);
   }
 
   function clipRayToArena(x, y, dx, dy, maxDist, pad = 24) {
@@ -2035,7 +2035,7 @@
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     const desiredDist = getTetherChargeDistance(chargeFrac);
-    const target = clipRayToArena(ox, oy, dx, dy, desiredDist, 20);
+    const target = clipRayToArena(ox, oy, dx, dy, desiredDist, 0);
 
     player.angle = angle;
     player.invulnTimer = Math.max(player.invulnTimer, 0.22);
@@ -3852,9 +3852,8 @@
           boss.aimAngle += diffA * Math.min(1, dt * 7);
         }
 
-        if (boss.primeMode === "striker" || boss.primeMode === "blade") {
-          const maxDist = boss.primeMode === "striker" ? Math.min(680, Math.max(width, height) * 0.72) : 340;
-          const endPt = clipRayToArena(boss.x, boss.y, Math.cos(boss.aimAngle), Math.sin(boss.aimAngle), maxDist, pad);
+        if (boss.primeMode === "striker") {
+          const endPt = clipRayToArena(boss.x, boss.y, Math.cos(boss.aimAngle), Math.sin(boss.aimAngle), Math.hypot(width, height), 0);
           boss.zipStartX = boss.x;
           boss.zipStartY = boss.y;
           boss.zipEndX = endPt.x;
@@ -3951,7 +3950,7 @@
             addShake(5.5);
             const angles = enraged ? [boss.aimAngle - 0.14, boss.aimAngle + 0.14] : [boss.aimAngle];
             for (const a of angles) {
-              const endPt = clipRayToArena(boss.x, boss.y, Math.cos(a), Math.sin(a), Math.max(width, height), 10);
+              const endPt = clipRayToArena(boss.x, boss.y, Math.cos(a), Math.sin(a), Math.hypot(width, height), 0);
               beams.push({
                 x1: boss.x + Math.cos(a) * (boss.radius * 0.6),
                 y1: boss.y + Math.sin(a) * (boss.radius * 0.6),
@@ -4495,8 +4494,7 @@
           }
           const dx = Math.cos(e.angle);
           const dy = Math.sin(e.angle);
-          const maxZip = Math.min(680, Math.max(width, height) * 0.72);
-          const endPt = clipRayToArena(e.x, e.y, dx, dy, maxZip, pad);
+          const endPt = clipRayToArena(e.x, e.y, dx, dy, Math.hypot(width, height), 0);
           e.zipStartX = e.x;
           e.zipStartY = e.y;
           e.zipEndX = endPt.x;
@@ -5538,7 +5536,7 @@
       const dx = Math.cos(tetherChargeAngle);
       const dy = Math.sin(tetherChargeAngle);
       const desiredDist = getTetherChargeDistance(chargeFrac);
-      const aimEnd = clipRayToArena(player.x, player.y, dx, dy, desiredDist, 24);
+      const aimEnd = clipRayToArena(player.x, player.y, dx, dy, desiredDist, 0);
 
       ctx.save();
       // Soft charging danger lane
