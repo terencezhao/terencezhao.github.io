@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PRISM DASH — Procedural Web Audio Engine
+   PRISM WARS — Procedural Web Audio Engine
    Zero external files. Crisp geometric synth & harmonic feedback.
    ========================================================================== */
 

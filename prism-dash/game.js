@@ -1,12 +1,12 @@
 /* ==========================================================================
-   PRISM DASH — Roguelite Geometric Reflex Arcade Engine
+   PRISM WARS — Roguelite Geometric Reflex Arcade Engine
    Stages, Bosses, 3 Core Styles (Blade / Cannon / Construct), & Synergies
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.20";
+  const GAME_VERSION = "v1.5.21";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -5788,7 +5788,7 @@
   shareBtn.addEventListener("click", async () => {
     const styleLabel = coreStyle ? ` (${getStyleName()})` : "";
     const prefix = runVictory ? "★ VICTORY · " : "";
-    const summary = `◆ PRISM DASH — ${prefix}Stage ${stage}/${MAX_STAGE}${styleLabel} | ${formatNumber(score)} pts | ×${maxCombo} Chain | ${shatteredCount} Shattered`;
+    const summary = `◆ PRISM WARS — ${prefix}Stage ${stage}/${MAX_STAGE}${styleLabel} | ${formatNumber(score)} pts | ×${maxCombo} Chain | ${shatteredCount} Shattered`;
     try {
       await navigator.clipboard.writeText(summary);
       shareBtn.textContent = "COPIED!";

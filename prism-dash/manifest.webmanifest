@@ -1,7 +1,7 @@
 {
-  "name": "PRISM DASH",
-  "short_name": "Prism Dash",
-  "description": "Infinite roguelite geometric reflex arcade game.",
+  "name": "PRISM WARS",
+  "short_name": "Prism Wars",
+  "description": "25-stage geometric roguelite arcade game with 6 Prism classes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

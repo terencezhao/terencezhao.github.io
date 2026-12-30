@@ -1,10 +1,10 @@
 /* ==========================================================================
-   PRISM DASH — Offline Service Worker
+   PRISM WARS — Offline Service Worker
    Pre-caches the full game shell; uses network-first with instant offline
    cache fallback so updates load when online and flights/subways work 100%.
    ========================================================================== */
 
-const CACHE_NAME = "prism-dash-v1.5.20";
+const CACHE_NAME = "prism-dash-v1.5.21";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

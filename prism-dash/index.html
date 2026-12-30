@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>PRISM DASH — Terence Zhao</title>
-  <meta name="description" content="A sleek geometric arcade reflex game by Terence Zhao. Weave, graze, and phase-dash through shapes to chain massive multipliers." />
+  <title>PRISM WARS — Terence Zhao</title>
+  <meta name="description" content="A 25-stage geometric roguelite arcade game by Terence Zhao. Pick from 6 Prism classes, battle rival ships, and evolve your build." />
   <meta name="theme-color" content="#0b0e14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Prism Dash" />
+  <meta name="apple-mobile-web-app-title" content="Prism Wars" />
   <link rel="canonical" href="https://terencezhao.com/prism-dash/" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -33,7 +33,7 @@
 </head>
 <body>
   <div id="app" class="app">
-    <canvas id="gameCanvas" aria-label="Prism Dash game arena"></canvas>
+    <canvas id="gameCanvas" aria-label="Prism Wars game arena"></canvas>
 
     <!-- Top HUD -->
     <header class="hud" aria-live="polite">
@@ -125,7 +125,7 @@
     <!-- Start Overlay -->
     <section id="startOverlay" class="overlay active" aria-labelledby="gameTitle">
       <div class="card start-card class-start-card">
-        <div class="game-logo" aria-label="Prism Dash">
+        <div class="game-logo" aria-label="Prism Wars">
           <svg class="game-logo-emblem" viewBox="0 0 220 84" width="176" height="67" aria-hidden="true">
             <defs>
               <linearGradient id="logoWake" x1="0%" y1="50%" x2="100%" y2="50%">
@@ -198,7 +198,7 @@
             <polygon points="170,63 174,67 170,71 166,67" fill="#fb7185" />
           </svg>
           <h1 id="gameTitle" class="title logo-wordmark">
-            <span class="logo-prism">PRISM</span><span class="logo-slash" aria-hidden="true"></span><span class="logo-dash">DASH</span>
+            <span class="logo-prism">PRISM</span><span class="logo-slash" aria-hidden="true"></span><span class="logo-dash">WARS</span>
           </h1>
         </div>
 
@@ -213,7 +213,7 @@
             </svg>
           </button>
         </div>
-        <span class="version-tag" data-version hidden>v1.5.20</span>
+        <span class="version-tag" data-version hidden>v1.5.21</span>
       </div>
     </section>
 
@@ -228,7 +228,7 @@
           <button id="changeClassPauseBtn" class="btn ghost" type="button">CHANGE CLASS</button>
         </div>
         <p class="hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
-        <span class="version-tag" data-version hidden>v1.5.20</span>
+        <span class="version-tag" data-version hidden>v1.5.21</span>
       </div>
     </section>
 
