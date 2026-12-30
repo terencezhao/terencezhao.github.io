@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.10.1";
+  const GAME_VERSION = "v1.10.2";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -247,7 +247,7 @@
       actionLabel: "CHAKRAM",
       starter: true,
       unlockHint: "",
-      desc: "Yellow 5-point star boomeranger (100 HP). Launches 1 spinning Solar Chakram that slices packs, ricochets off walls, and curves back — catch it to relaunch immediately."
+      desc: "Yellow 5-point star boomeranger (100 HP). Launches a bullet-slicing Solar Chakram that ricochets off walls and supercharges on its return sweep — click again mid-flight to snap-recall it, and catch to relaunch immediately."
     },
     {
       id: "construct",
@@ -921,6 +921,38 @@
 
   function getSolarMaxChakrams() {
     return 1 + getLv("solar_twin");
+  }
+
+  function hasOutboundSolarChakram() {
+    return chakrams.some((c) => c.phase === "out");
+  }
+
+  function recallSolarChakrams() {
+    let recalledAny = false;
+    for (const c of chakrams) {
+      if (c.phase !== "out") continue;
+      recalledAny = true;
+      c.phase = "return";
+      c.recalled = true;
+      c.returnTime = 0;
+      c.hitCooldowns.clear();
+      c.bossHitCd = 0;
+      const dx = player.x - c.x;
+      const dy = player.y - c.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const snapSpeed = c.speed * 1.25;
+      c.vx = (dx / d) * snapSpeed;
+      c.vy = (dy / d) * snapSpeed;
+      addRing(c.x, c.y, palette.solar, c.radius + 24, 2.3);
+      spawnSparks(c.x, c.y, palette.solar, 8);
+    }
+    if (recalledAny) {
+      audio.playGraze();
+      addRing(player.x, player.y, palette.solar, 38, 1.8);
+      player.dashCooldownMax = 0.14;
+      player.dashCooldown = 0.14;
+    }
+    return recalledAny;
   }
 
   function getActionCooldownMax() {
@@ -2207,10 +2239,10 @@
     const maxActive = getSolarMaxChakrams();
     if (chakrams.length >= maxActive) return;
     const ricoLv = getLv("solar_ricochet");
-    const speed = 700 + ricoLv * 55;
-    const baseR = 16 + ricoLv * 2;
+    const speed = 840 + ricoLv * 65;
+    const baseR = 20 + ricoLv * 2.5;
     const bounces = isPrime ? 2 : 2 + ricoLv * 2;
-    const baseDmg = 1.6 + ricoLv * 0.45;
+    const baseDmg = 2.2 + ricoLv * 0.5;
 
     chakrams.push({
       x: ox + Math.cos(aimAngle) * 16,
@@ -2221,10 +2253,11 @@
       radius: baseR,
       damage: baseDmg,
       bouncesLeft: bounces,
-      outTimer: 0.8 + ricoLv * 0.24,
+      outTimer: 0.56 + ricoLv * 0.18,
       returnTime: 0,
       maxLife: 6.0,
       phase: "out",
+      recalled: false,
       rot: aimAngle,
       emberTick: 0.05,
       hitCooldowns: new Map(),
@@ -2233,8 +2266,8 @@
     });
     if (!isPrime) {
       audio.playChakram();
-      addRing(ox, oy, palette.solar, 44, 2.2);
-      spawnSparks(ox + Math.cos(aimAngle) * 14, oy + Math.sin(aimAngle) * 14, palette.solar, 7);
+      addRing(ox, oy, palette.solar, 46, 2.2);
+      spawnSparks(ox + Math.cos(aimAngle) * 14, oy + Math.sin(aimAngle) * 14, palette.solar, 8);
     }
   }
 
@@ -2658,13 +2691,17 @@
   }
 
   function tryExecuteAction() {
+    const solarBlocked =
+      coreStyle === "solar" &&
+      chakrams.length >= getSolarMaxChakrams() &&
+      !hasOutboundSolarChakram();
     if (
       player.dashActive ||
       player.dashCooldown > 0 ||
       tetherCharging ||
       tetherZip !== null ||
       primeHolding ||
-      (coreStyle === "solar" && chakrams.length >= getSolarMaxChakrams())
+      solarBlocked
     ) {
       return;
     }
@@ -2748,8 +2785,12 @@
       return;
     }
 
-    // 4.5. SOLAR: Hurls spinning ricochet boomerang Chakram(s)
+    // 4.5. SOLAR: Hurls spinning ricochet boomerang Chakram(s), or click again mid-flight to snap-recall!
     if (coreStyle === "solar") {
+      if (chakrams.length >= getSolarMaxChakrams()) {
+        recallSolarChakrams();
+        return;
+      }
       player.angle = aimAngle;
       fireSolarChakram(player.x, player.y, aimAngle, false);
       player.dashCooldownMax = getActionCooldownMax();
@@ -3846,17 +3887,28 @@
     if (isTouchDevice) {
       const isChargingTether = canChargeStriker() && tetherCharging;
       const isZippingTether = canChargeStriker() && tetherZip !== null;
-      const solarEmpty = coreStyle === "solar" && chakrams.length >= getSolarMaxChakrams();
+      const solarCanRecall =
+        coreStyle === "solar" &&
+        chakrams.length >= getSolarMaxChakrams() &&
+        hasOutboundSolarChakram();
+      const solarEmpty =
+        coreStyle === "solar" &&
+        chakrams.length >= getSolarMaxChakrams() &&
+        !solarCanRecall;
       const onCooldown =
         (player.dashCooldown > 0 || solarEmpty) &&
         !player.dashActive &&
         !isChargingTether &&
         !isZippingTether;
       mobileDashBtn.classList.toggle("cooldown", onCooldown);
+      if (mobileDashLabel && coreStyle === "solar") {
+        const wanted = solarCanRecall ? "RECALL" : "CHAKRAM";
+        if (mobileDashLabel.textContent !== wanted) mobileDashLabel.textContent = wanted;
+      }
       if (mobileDashRing) {
         const progress = isChargingTether
           ? clamp(tetherChargeTime / Math.max(0.01, getTetherChargeMax()), 0, 1)
-          : isZippingTether
+          : isZippingTether || solarCanRecall
             ? 1
             : solarEmpty
               ? 0.25
@@ -4453,7 +4505,7 @@
 
         if (bounced) {
           c.bouncesLeft -= 1;
-          c.radius = Math.min(34, c.radius + (ricoLv > 0 ? 3.2 : 1.8));
+          c.radius = Math.min(38, c.radius + (ricoLv > 0 ? 3.2 : 1.8));
           c.damage += ricoLv >= 2 ? 0.8 : ricoLv === 1 ? 0.55 : 0.35;
           c.hitCooldowns.clear();
           c.bossHitCd = 0;
@@ -4465,21 +4517,25 @@
           }
         } else if (c.outTimer <= 0) {
           c.phase = "return";
+          c.hitCooldowns.clear();
+          c.bossHitCd = 0;
+          addRing(c.x, c.y, palette.solar, c.radius + 16, 1.8);
         }
       } else {
-        // Boomerang return toward player ship — steadily accelerates so it always returns crisply!
+        // Supercharged boomerang return toward player ship — accelerates crisply!
         c.returnTime = (c.returnTime || 0) + dt;
         const dx = player.x - c.x;
         const dy = player.y - c.y;
         const d = Math.hypot(dx, dy) || 1;
-        const retSpeed = c.speed * (1.14 + Math.min(1.3, c.returnTime * 0.55));
-        const steer = Math.min(1, dt * (12 + c.returnTime * 10));
+        const baseMult = c.recalled ? 1.38 : 1.24;
+        const retSpeed = c.speed * (baseMult + Math.min(1.3, c.returnTime * 0.65));
+        const steer = Math.min(1, dt * ((c.recalled ? 18 : 14) + c.returnTime * 11));
         c.vx += ((dx / d) * retSpeed - c.vx) * steer;
         c.vy += ((dy / d) * retSpeed - c.vy) * steer;
         c.x += c.vx * dt;
         c.y += c.vy * dt;
 
-        if (d <= player.radius + c.radius + 16 || c.returnTime > 3.5) {
+        if (d <= player.radius + c.radius + 20 || c.returnTime > 3.2) {
           // Catch returning Chakram: immediately ready to relaunch + optional Corona Orbit!
           chakrams.splice(i, 1);
           if (coreStyle === "solar") {
@@ -4501,6 +4557,16 @@
       c.trail.push({ x: c.x, y: c.y });
       if (c.trail.length > 10) c.trail.shift();
 
+      // Slice enemy projectiles along the Chakram's path
+      for (let bi = bossBullets.length - 1; bi >= 0; bi--) {
+        const bb = bossBullets[bi];
+        const sliceR = c.radius + bb.radius + 3;
+        if (distSq(c.x, c.y, bb.x, bb.y) <= sliceR * sliceR) {
+          spawnSparks(bb.x, bb.y, palette.solar, 4);
+          bossBullets.splice(bi, 1);
+        }
+      }
+
       // Solar Wake: drop scorching orange plasma embers along trajectory
       if (blazeLv > 0) {
         c.emberTick -= dt;
@@ -4518,6 +4584,13 @@
         }
       }
 
+      // Supercharged return damage (+40% auto-return, +55% snap-recall)
+      const hitDamage =
+        c.phase === "return"
+          ? c.damage * (c.recalled ? 1.55 : 1.4)
+          : c.damage;
+      const hitLabel = c.phase === "return" ? "RETURN!" : "CHAKRAM";
+
       // Slice enemies
       const snap = enemies.slice();
       for (let j = 0; j < snap.length; j++) {
@@ -4527,13 +4600,13 @@
         if (c.hitCooldowns.has(e.id)) continue;
         const hitR = c.radius + e.radius;
         if (distSq(c.x, c.y, e.x, e.y) <= hitR * hitR) {
-          c.hitCooldowns.set(e.id, 0.22);
+          c.hitCooldowns.set(e.id, 0.2);
           hitEnemy(e, {
             fromDash: false,
-            damage: c.damage,
+            damage: hitDamage,
             sourceX: c.x,
             sourceY: c.y,
-            label: "CHAKRAM"
+            label: hitLabel
           });
           if (gameState !== STATE.PLAYING) return;
         }
@@ -4543,8 +4616,8 @@
       if (boss && boss.spawnTimer <= 0 && c.bossHitCd <= 0) {
         const hitR = c.radius + boss.radius;
         if (distSq(c.x, c.y, boss.x, boss.y) <= hitR * hitR) {
-          c.bossHitCd = 0.26;
-          damageBoss(c.damage * 0.9, c.x, c.y, "CHAKRAM");
+          c.bossHitCd = 0.24;
+          damageBoss(hitDamage * 0.9, c.x, c.y, hitLabel);
           if (gameState !== STATE.PLAYING) return;
         }
       }
@@ -7188,15 +7261,17 @@
 
     // 2. Solar Boomerang Chakrams
     for (const c of chakrams) {
+      const returning = c.phase === "return";
+      const supercharged = returning && c.recalled;
       if (c.trail && c.trail.length > 1) {
         ctx.save();
         for (let t = 1; t < c.trail.length; t++) {
           const p0 = c.trail[t - 1];
           const p1 = c.trail[t];
           const f = t / c.trail.length;
-          ctx.strokeStyle = palette.solar;
-          ctx.globalAlpha = f * 0.42;
-          ctx.lineWidth = f * c.radius * 0.6;
+          ctx.strokeStyle = supercharged ? palette.playerCore : palette.solar;
+          ctx.globalAlpha = f * (returning ? 0.62 : 0.42);
+          ctx.lineWidth = f * c.radius * (returning ? 0.78 : 0.6);
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
@@ -7207,15 +7282,24 @@
       }
       ctx.save();
       ctx.translate(c.x, c.y);
-      ctx.rotate(c.rot);
+      if (returning) {
+        ctx.strokeStyle = supercharged ? palette.playerCore : palette.solar;
+        ctx.globalAlpha = supercharged ? 0.75 : 0.48;
+        ctx.lineWidth = supercharged ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, c.radius * 1.24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.rotate(c.rot * (returning ? 1.35 : 1));
       ctx.shadowColor = palette.solar;
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = returning ? 20 : 14;
       ctx.fillStyle = palette.solar;
-      drawCurvedStar5Path(c.radius * 1.12);
+      drawCurvedStar5Path(c.radius * (returning ? 1.18 : 1.12));
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.strokeStyle = palette.playerCore;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = returning ? 2.5 : 2;
       ctx.beginPath();
       ctx.arc(0, 0, c.radius * 0.34, 0, Math.PI * 2);
       ctx.stroke();
