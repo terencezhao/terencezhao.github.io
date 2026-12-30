@@ -66,7 +66,7 @@ window.SITE_CONTENT = {
       details: "Built from scratch with zero dependencies on HTML5 Canvas and the Web Audio API, featuring all 7 spectral ROYGBIV classes (Cannon, Blade, Solar, Sentinel, Flux, Nova, Striker) plus circular Apex Prime, a 25-stage campaign with bosses every 5 stages, offline PWA support, and a mobile floating thumbstick.",
       highlights: [
         "8 spectral classes (ROYGBIV: Cannon, Blade, Solar, Sentinel, Flux, Nova, Striker + circular Apex Prime) with matching rival enemy factions and upgrade trees",
-        "25-stage campaign with natural 5-stage onboarding, 4 bosses, and transformative mechanic evolutions every 5 stages",
+        "25-stage campaign with 5 spectral champion bosses (Sentinel, Flux, Nova, Striker, Prime) that unlock each ship on defeat, plus mechanic evolutions every 5 stages",
         "Procedural Web Audio synth, offline PWA mode, and mobile virtual thumbstick controls"
       ],
       tags: ["HTML5 Canvas", "Roguelite", "Web Audio", "JavaScript"],

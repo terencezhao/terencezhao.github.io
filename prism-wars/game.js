@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.9.2";
+  const GAME_VERSION = "v1.10.0";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -256,7 +256,7 @@
       hp: 140,
       actionLabel: "MINE",
       starter: false,
-      unlockHint: "Clear Stage 5",
+      unlockHint: "Defeat Stage 5 Boss",
       desc: "Green 6-sided fortress (140 HP). Drops armed Mines that detonate when enemies touch them — lure packs into traps, graze to overclock drones, and unlock Hunter Drones & Turrets."
     },
     {
@@ -296,7 +296,7 @@
       hp: 110,
       actionLabel: "PRIME",
       starter: false,
-      unlockHint: "Beat Stage 25",
+      unlockHint: "Defeat Stage 25 Boss",
       desc: "All 7 spectral colors united in a pure prism circle (110 HP). Tap to unleash Blade + Cannon + Solar + Sentinel + Flux + Nova at once; hold to fire Striker's Laser Beam."
     }
   ];
@@ -1128,7 +1128,17 @@
       stageProgressTextEl.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp} HP`;
       const pct = clamp((boss.hp / boss.maxHp) * 100, 0, 100);
       stageBarFillEl.style.width = pct + "%";
+      const meta = PATH_META[boss.unlockId] || PATH_META.prime;
+      stageHudEl.style.borderColor = meta.cssVar;
+      stageLabelEl.style.color = meta.cssVar;
+      stageBarFillEl.style.background =
+        boss.archetype === "prime"
+          ? "linear-gradient(90deg, var(--coral), var(--orange), var(--gold), var(--teal), var(--accent), var(--indigo), var(--violet))"
+          : meta.cssVar;
     } else {
+      stageHudEl.style.borderColor = "";
+      stageLabelEl.style.color = "";
+      stageBarFillEl.style.background = "";
       const left = Math.max(0, stageQuota - stageKills);
       stageLabelEl.textContent = `STAGE ${stage} / ${MAX_STAGE}`;
       stageProgressTextEl.textContent = `${left} LEFT`;
@@ -1583,16 +1593,16 @@
     if (kind === "mini") {
       return { maxHp: baseHp, tough: false, elite: false, ptsMult: 1 };
     }
-    const stageMult = stage <= 7 ? 1 : 1 + (stage - 7) * 0.09;
+    const stageMult = stage <= 8 ? 1 : 1 + (stage - 8) * 0.095;
     let tough = false;
     let elite = false;
     if (forceTough !== null) {
       tough = forceTough > 0;
-    } else if (kind !== "sentinel" && stage >= 8) {
-      if (stage === 8) {
+    } else if (kind !== "sentinel" && stage >= 9) {
+      if (stage === 9) {
         tough = Math.random() < 0.65;
       } else {
-        const toughChance = Math.min(0.76, 0.36 + (stage - 8) * 0.025);
+        const toughChance = Math.min(0.76, 0.36 + (stage - 9) * 0.026);
         if (Math.random() < toughChance) {
           tough = true;
           const eliteChance = stage >= 11 ? Math.min(0.24, 0.08 + (stage - 11) * 0.015) : 0;
@@ -1843,36 +1853,47 @@
   }
 
   function spawnBoss() {
-    // 4 Bosses at every 5th stage after onboarding: Stages 10, 15, 20, and Final Boss at Stage 25
-    const tier = Math.max(1, Math.min(4, Math.floor((stage - 5) / 5)));
-    const names = [
-      "PRISM MONOLITH",
-      "APEX OCTAGON",
-      "HYPER ARCHITECT",
-      "APEX PRIME"
+    // 5 Spectral Bosses — each locked character at Stage 5, 10, 15, 20, and Final Boss Prime at Stage 25!
+    const tier = Math.max(1, Math.min(5, Math.floor(stage / 5)));
+    const defs = [
+      { archetype: "sentinel", name: "APEX SENTINEL", unlockId: "construct", maxHp: 140, radius: 37 },
+      { archetype: "flux", name: "APEX FLUX", unlockId: "flux", maxHp: 240, radius: 38 },
+      { archetype: "nova", name: "APEX NOVA", unlockId: "pulse", maxHp: 360, radius: 40 },
+      { archetype: "striker", name: "APEX STRIKER", unlockId: "tether", maxHp: 500, radius: 40 },
+      { archetype: "prime", name: "APEX PRIME", unlockId: "prime", maxHp: 660, radius: 44 }
     ];
-    const hpTable = [180, 300, 440, 620];
-    const name = names[tier - 1];
-    const maxHp = hpTable[tier - 1];
+    const def = defs[tier - 1];
     const bx = width * 0.5;
     const by = player.y > height * 0.5 ? Math.max(130, height * 0.28) : Math.min(height - 130, height * 0.72);
+    const bossColor =
+      def.archetype === "sentinel"
+        ? palette.sentinel
+        : def.archetype === "flux"
+          ? palette.flux
+          : def.archetype === "nova"
+            ? palette.splitter
+            : def.archetype === "striker"
+              ? palette.tether
+              : palette.mote;
 
     boss = {
-      name,
+      name: def.name,
+      archetype: def.archetype,
+      unlockId: def.unlockId,
       tier,
-      isFinal: stage === MAX_STAGE,
+      isFinal: def.archetype === "prime",
       x: bx,
       y: by,
-      vx: Math.min(160, 78 + tier * 18),
-      vy: Math.min(120, 52 + tier * 14),
-      radius: stage === MAX_STAGE ? 44 : 36,
-      hp: maxHp,
-      maxHp,
+      vx: Math.min(160, 76 + tier * 16),
+      vy: Math.min(120, 50 + tier * 13),
+      radius: def.radius,
+      hp: def.maxHp,
+      maxHp: def.maxHp,
       rot: 0,
       hitFlash: 0,
       dashHitCd: 0,
       spawnTimer: 0.85,
-      attackTimer: 1.45,
+      attackTimer: 1.4,
       attackIndex: 0,
       chargeTimer: 0,
       chargeMax: 0.68,
@@ -1891,8 +1912,8 @@
     };
 
     audio.playBossSpawn();
-    addRing(bx, by, palette.boss, 180, 3.5);
-    addRipple(bx, by, palette.boss, 340, 22);
+    addRing(bx, by, bossColor, 180, 3.5);
+    addRipple(bx, by, bossColor, 340, 22);
     syncStageUI();
   }
 
@@ -1946,7 +1967,7 @@
       else trySpawn(Math.random() < 0.5 ? "spinner" : "seeker");
     };
 
-    // First 7 stages naturally introduce all 7 ROYGBIV spectral enemies, 1 per stage!
+    // Stages 1-8 introduce all 7 ROYGBIV spectral enemies naturally around the Stage 5 Sentinel Boss!
     const r = Math.random();
     if (stage === 1) {
       // Stage 1 (Red): Lancer
@@ -1962,28 +1983,28 @@
       else if (r < 0.74) trySpawn("seeker");
       else trySpawn("lancer");
     } else if (stage === 4) {
-      // Stage 4 (Green): Sentinel
-      if (r < 0.42) trySpawnSentinel();
-      else if (r < 0.65) trySpawn("spinner");
+      // Stage 4 (Green): Sentinel (builds up to Stage 5 APEX SENTINEL Boss!)
+      if (r < 0.44) trySpawnSentinel();
+      else if (r < 0.66) trySpawn("spinner");
       else if (r < 0.84) trySpawn("seeker");
       else trySpawn("lancer");
-    } else if (stage === 5) {
-      // Stage 5 (Blue): Coil
+    } else if (stage === 6) {
+      // Stage 6 (Blue): Coil (builds up toward Stage 10 APEX FLUX Boss!)
       if (r < 0.48) {
         trySpawn("coil");
         if (Math.random() < 0.55) trySpawn("coil");
       } else if (r < 0.68) trySpawn("spinner");
       else if (r < 0.84) trySpawn("seeker");
       else trySpawn("lancer");
-    } else if (stage === 6) {
-      // Stage 6 (Indigo): Splitter
+    } else if (stage === 7) {
+      // Stage 7 (Indigo): Splitter
       if (r < 0.44) trySpawn("splitter");
       else if (r < 0.64) trySpawn("coil");
       else if (r < 0.8) trySpawn("spinner");
       else if (r < 0.92) trySpawn("seeker");
       else trySpawn("lancer");
-    } else if (stage === 7) {
-      // Stage 7 (Violet): Striker
+    } else if (stage === 8) {
+      // Stage 8 (Violet): Striker
       if (r < 0.36) trySpawnStriker();
       else if (r < 0.54) trySpawn("splitter");
       else if (r < 0.7) trySpawn("coil");
@@ -1991,7 +2012,7 @@
       else if (r < 0.93) trySpawn("seeker");
       else trySpawn("lancer");
     } else {
-      // Stage 8+: Full 7-faction ROYGBIV roster + Tough & Elite scaling!
+      // Stage 9+: Full 7-faction ROYGBIV roster + Tough & Elite scaling!
       const bonusSpawn = stage >= 14 && Math.random() < Math.min(0.42, (stage - 13) * 0.04);
       if (r < 0.18) {
         trySpawn("lancer");
@@ -3061,6 +3082,7 @@
       const bx = boss.x;
       const by = boss.y;
       const tier = boss.tier;
+      const bossUnlockId = boss.unlockId;
       boss = null;
       bossBullets = [];
       shatteredCount += 1;
@@ -3088,16 +3110,9 @@
         addFloater(player.x, player.y - 34, `+${heal} HP RESTORED`, palette.moteOrb, 1.12);
       }
 
-      // ROYGBIV progressive unlocks across the 4 campaign Bosses:
-      // Stage 10 -> Blue FLUX, Stage 15 -> Indigo NOVA, Stage 20 -> Violet STRIKER
-      if (stage >= 10) {
-        unlockClass("flux");
-      }
-      if (stage >= 15) {
-        unlockClass("pulse");
-      }
-      if (stage >= 20) {
-        unlockClass("tether");
+      // Defeating each Spectral Boss unlocks that exact ship (Stage 5 Sentinel, 10 Flux, 15 Nova, 20 Striker, 25 Prime)!
+      if (bossUnlockId) {
+        unlockClass(bossUnlockId);
       }
 
       beginStageClear();
@@ -3107,14 +3122,14 @@
   // ---------- Stage Progression & Upgrade Draft ----------
   function startStage(stageNum) {
     stage = stageNum;
-    // 25-Stage Campaign: Onboarding (1-5), then Boss + Mechanic Milestone every 5 stages (10, 15, 20, 25)!
-    isBossStage = stage >= 10 && stage % 5 === 0;
+    // 25-Stage Campaign: Every 5th stage (5, 10, 15, 20, 25) is a locked-character Spectral Boss!
+    isBossStage = stage % 5 === 0;
     stageKills = 0;
-    const onboardingQuotas = [6, 8, 9, 10, 11, 12, 13];
+    const onboardingQuotas = [6, 8, 9, 10, 10, 11, 12, 13];
     stageQuota =
-      stage <= 7
+      stage <= 8
         ? onboardingQuotas[stage - 1]
-        : Math.min(26, 14 + Math.floor((stage - 8) * 0.72));
+        : Math.min(26, 14 + Math.floor((stage - 9) * 0.72));
     boss = null;
     bossBullets = [];
     beams = [];
@@ -3162,7 +3177,7 @@
     if (isBossStage) {
       spawnBoss();
       showStageBanner(
-        stage === MAX_STAGE ? `STAGE ${MAX_STAGE} · FINAL BOSS` : `STAGE ${stage}`,
+        stage === MAX_STAGE ? `STAGE ${MAX_STAGE} · FINAL BOSS` : `STAGE ${stage} · BOSS`,
         boss.name,
         true
       );
@@ -3180,16 +3195,16 @@
       } else if (stage === 4) {
         spawnEnemy("sentinel");
         spawnEnemy("seeker");
-      } else if (stage === 5) {
-        spawnEnemy("coil");
-        spawnEnemy("coil");
       } else if (stage === 6) {
+        spawnEnemy("coil");
+        spawnEnemy("coil");
+      } else if (stage === 7) {
         spawnEnemy("splitter");
         spawnEnemy("seeker");
-      } else if (stage === 7) {
+      } else if (stage === 8) {
         spawnEnemy("striker");
         spawnEnemy("lancer");
-      } else if (stage === 8) {
+      } else if (stage === 9) {
         spawnEnemy("seeker", null, 1);
         spawnEnemy("lancer", null, 1);
       } else {
@@ -3246,11 +3261,6 @@
     tetherActiveTimer = 0;
     tetherBossHitCd = 0;
     tetherLoopCd = 0;
-
-    // Unlock Green SENTINEL class upon clearing Stage 5!
-    if (stage >= 5) {
-      unlockClass("construct");
-    }
 
     const bannerTitle = isFinalClear
       ? "VICTORY!"
@@ -3339,10 +3349,7 @@
     }
 
     const milestoneNum = Math.floor(stage / 5);
-    upgradeEyebrowEl.textContent =
-      stage === 5
-        ? `STAGE 5 CLEAR · EVOLUTION 1/4`
-        : `STAGE ${stage} BOSS DEFEATED · EVOLUTION ${milestoneNum}/4`;
+    upgradeEyebrowEl.textContent = `STAGE ${stage} BOSS DEFEATED · EVOLUTION ${milestoneNum}/4`;
     upgradeTitleEl.textContent = `EVOLVE ${getStyleName()}`;
     upgradeSubEl.textContent =
       stage === 20
@@ -4758,10 +4765,10 @@
     }
 
     const pad = 74;
+    const enraged = boss.hp <= boss.maxHp * 0.5;
 
-    // Final Boss (APEX PRIME): Combines all 5 faction abilities!
-    if (boss.isFinal) {
-      const enraged = boss.hp <= boss.maxHp * 0.5;
+    // All 5 Spectral Champion Bosses (Sentinel, Flux, Nova, Striker, Prime) share the unified telegraph-and-strike engine
+    if (true) {
       if (boss.zipTimer > 0) {
         // High-speed Striker Laser Zoom or Blade Cleave Lunge inside arena bounds
         boss.zipTimer -= dt;
@@ -4796,7 +4803,7 @@
         }
       } else if (boss.charging) {
         // Slow/freeze while telegraphing a faction attack
-        if (boss.primeMode !== "striker" && boss.primeMode !== "blade") {
+        if (boss.primeMode !== "striker" && boss.primeMode !== "striker_cross" && boss.primeMode !== "blade") {
           boss.x += boss.vx * 0.3 * dt;
           boss.y += boss.vy * 0.3 * dt;
           if (boss.x < pad && boss.vx < 0) boss.vx *= -1;
@@ -4805,7 +4812,7 @@
           if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
         }
 
-        const lockWindow = boss.primeMode === "striker" ? 0.38 : 0.18;
+        const lockWindow = boss.primeMode === "striker" || boss.primeMode === "striker_cross" ? 0.38 : 0.18;
         if (boss.chargeTimer > lockWindow) {
           const targetA = Math.atan2(player.y - boss.y, player.x - boss.x);
           let diffA = targetA - boss.aimAngle;
@@ -4814,7 +4821,7 @@
           boss.aimAngle += diffA * Math.min(1, dt * 7);
         }
 
-        if (boss.primeMode === "striker") {
+        if (boss.primeMode === "striker" || boss.primeMode === "striker_cross") {
           const endPt = clipRayToArena(boss.x, boss.y, Math.cos(boss.aimAngle), Math.sin(boss.aimAngle), Math.hypot(width, height), 0);
           boss.zipStartX = boss.x;
           boss.zipStartY = boss.y;
@@ -4902,10 +4909,135 @@
               });
               spawnSparks(mx, my, palette.sentinel, 4);
             }
-            if (enemies.length < 4) {
-              spawnEnemy("seeker");
-              spawnEnemy("lancer");
+            if (enemies.length < (boss.archetype === "sentinel" ? 3 : 4)) {
+              if (boss.archetype === "sentinel") {
+                spawnEnemy("seeker");
+              } else {
+                spawnEnemy("seeker");
+                spawnEnemy("lancer");
+              }
             }
+          } else if (mode === "sentinel_volley") {
+            // APEX SENTINEL: Aimed fan of fast green hunter darts + 2 flank mines!
+            const shots = enraged ? 5 : 3;
+            const step = 0.24;
+            const half = (shots - 1) / 2;
+            const sp = enraged ? 375 : 335;
+            audio.playBolt();
+            addRing(boss.x, boss.y, palette.sentinel, 76, 2.2);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              bossBullets.push({
+                x: boss.x + Math.cos(a) * (boss.radius + 8),
+                y: boss.y + Math.sin(a) * (boss.radius + 8),
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                radius: 6.5,
+                grazed: false,
+                color: palette.sentinel,
+                isDart: true
+              });
+            }
+            for (const side of [-1, 1]) {
+              const a = boss.aimAngle + side * 1.15;
+              const mx = clamp(boss.x + Math.cos(a) * 95, 44, width - 44);
+              const my = clamp(boss.y + Math.sin(a) * 95, 54, height - 44);
+              if (enemyMines.length >= 6) enemyMines.shift();
+              enemyMines.push({
+                x: mx,
+                y: my,
+                timer: 2.3,
+                maxTimer: 2.3,
+                armTimer: 0.4,
+                radius: 72,
+                triggered: false,
+                grazed: false
+              });
+            }
+          } else if (mode === "striker_cross") {
+            // APEX STRIKER: Twin angled violet cross-beams framing the player!
+            audio.playLaserFire();
+            addShake(5.5);
+            const spread = enraged ? 0.26 : 0.34;
+            const angles = [boss.aimAngle - spread, boss.aimAngle + spread];
+            if (enraged) angles.push(boss.aimAngle);
+            for (const a of angles) {
+              const endPt = clipRayToArena(boss.x, boss.y, Math.cos(a), Math.sin(a), Math.hypot(width, height), 0);
+              beams.push({
+                x1: boss.x + Math.cos(a) * (boss.radius * 0.6),
+                y1: boss.y + Math.sin(a) * (boss.radius * 0.6),
+                x2: endPt.x,
+                y2: endPt.y,
+                angle: a,
+                state: "fire",
+                timer: 0.56,
+                warnDuration: 0,
+                fireDuration: 0.56,
+                zipDuration: 0.14,
+                fadeDuration: 0.28,
+                zipProgress: 0,
+                sparkTick: 0,
+                noShipDraw: true,
+                phased: false,
+                grazed: false
+              });
+            }
+          } else if (mode === "flux_web") {
+            // APEX FLUX: Aimed electric spark burst + summons Blue Coil escorts to weave live tethers!
+            const shots = enraged ? 7 : 5;
+            const step = 0.2;
+            const half = (shots - 1) / 2;
+            const sp = enraged ? 395 : 355;
+            audio.playZap();
+            addRing(boss.x, boss.y, palette.flux, 88, 2.4);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              bossBullets.push({
+                x: boss.x + Math.cos(a) * (boss.radius + 8),
+                y: boss.y + Math.sin(a) * (boss.radius + 8),
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                radius: 6.2,
+                grazed: false,
+                color: palette.flux,
+                isDart: true
+              });
+            }
+            if (enemies.length < 3) {
+              spawnEnemy("coil");
+              if (enraged && enemies.length < 3) spawnEnemy("coil");
+            }
+          } else if (mode === "nova_spiral") {
+            // APEX NOVA: Aimed indigo dart fan + drops a delayed Indigo Splitter bomb ahead of the player!
+            const shots = enraged ? 9 : 7;
+            const step = 0.16;
+            const half = (shots - 1) / 2;
+            const sp = enraged ? 385 : 345;
+            audio.playEmp();
+            addRing(boss.x, boss.y, palette.splitter, 95, 2.5);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * step;
+              bossBullets.push({
+                x: boss.x + Math.cos(a) * (boss.radius + 8),
+                y: boss.y + Math.sin(a) * (boss.radius + 8),
+                vx: Math.cos(a) * sp,
+                vy: Math.sin(a) * sp,
+                radius: 6.2,
+                grazed: false,
+                color: palette.splitter,
+                isDart: true
+              });
+            }
+            const bx = clamp(player.x + (Math.random() - 0.5) * 90, 64, width - 64);
+            const by = clamp(player.y + (Math.random() - 0.5) * 90, 64, height - 64);
+            splitterBombs.push({
+              x: bx,
+              y: by,
+              timer: 1.05,
+              maxTimer: 1.05,
+              radius: 96,
+              grazed: false
+            });
           } else if (mode === "striker") {
             // 4. STRIKER: Fires blazing red Laser Beam(s) straight from nose (stays in place!)
             audio.playLaserFire();
@@ -5023,7 +5155,17 @@
             }
           }
           if (boss.zipTimer <= 0) {
-            boss.attackTimer = enraged ? 1.4 : 1.75;
+            const baseCd =
+              boss.archetype === "sentinel"
+                ? 2.15
+                : boss.archetype === "flux"
+                  ? 1.95
+                  : boss.archetype === "nova"
+                    ? 1.85
+                    : boss.archetype === "striker"
+                      ? 1.75
+                      : 1.65;
+            boss.attackTimer = enraged ? baseCd * 0.78 : baseCd;
           }
         }
       } else {
@@ -5035,93 +5177,56 @@
         if (boss.y < pad + 40 && boss.vy < 0) boss.vy *= -1;
         if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
 
+        // Directional bosses smoothly track player angle while drifting
+        if (boss.archetype === "flux" || boss.archetype === "striker") {
+          const toP = Math.atan2(player.y - boss.y, player.x - boss.x);
+          let dA = toP - boss.aimAngle;
+          while (dA > Math.PI) dA -= Math.PI * 2;
+          while (dA < -Math.PI) dA += Math.PI * 2;
+          boss.aimAngle += dA * Math.min(1, dt * 4.5);
+        }
+
         boss.attackTimer -= dt;
         if (boss.attackTimer <= 0) {
-          const modes = ["nova", "cannon", "sentinel", "striker", "blade", "solar", "flux"];
-          const mode = modes[boss.attackIndex % modes.length];
+          const modePool =
+            boss.archetype === "sentinel"
+              ? ["sentinel", "sentinel_volley"]
+              : boss.archetype === "flux"
+                ? ["flux", "flux_web"]
+                : boss.archetype === "nova"
+                  ? ["nova", "nova_spiral"]
+                  : boss.archetype === "striker"
+                    ? ["striker", "striker_cross"]
+                    : ["nova", "cannon", "sentinel", "striker", "blade", "solar", "flux"];
+          const mode = modePool[boss.attackIndex % modePool.length];
           boss.attackIndex += 1;
           boss.charging = true;
           boss.primeMode = mode;
           boss.aimAngle = Math.atan2(player.y - boss.y, player.x - boss.x);
           boss.chargeMax =
-            mode === "striker"
-              ? (enraged ? 1.05 : 1.2)
+            mode === "striker" || mode === "striker_cross"
+              ? (enraged ? 1.0 : 1.18)
               : mode === "nova"
                 ? 0.92
-                : 0.68;
+                : 0.7;
           boss.chargeTimer = boss.chargeMax;
-          if (mode === "striker") {
+          if (mode === "striker" || mode === "striker_cross") {
             audio.playBeamWarn();
           } else {
             const cueColor =
-              mode === "nova"
+              mode === "nova" || mode === "nova_spiral"
                 ? palette.splitter
                 : mode === "cannon"
                   ? palette.lancer
-                  : mode === "sentinel"
+                  : mode === "sentinel" || mode === "sentinel_volley"
                     ? palette.sentinel
                     : mode === "solar"
                       ? palette.solar
-                      : mode === "flux"
+                      : mode === "flux" || mode === "flux_web"
                         ? palette.flux
                         : palette.blade;
             addRing(boss.x, boss.y, cueColor, 95, 2.2);
           }
-        }
-      }
-    } else {
-      // Standard Stage 10 / 15 / 20 Boss behavior
-      boss.x += boss.vx * dt;
-      boss.y += boss.vy * dt;
-      if (boss.x < pad && boss.vx < 0) boss.vx *= -1;
-      if (boss.x > width - pad && boss.vx > 0) boss.vx *= -1;
-      if (boss.y < pad + 40 && boss.vy < 0) boss.vy *= -1;
-      if (boss.y > height - pad && boss.vy > 0) boss.vy *= -1;
-
-      if (boss.charging) {
-        boss.chargeTimer -= dt;
-        if (boss.chargeTimer <= 0) {
-          boss.charging = false;
-          const count = Math.min(14, 6 + boss.tier * 2);
-          const baseA = boss.rot;
-          for (let i = 0; i < count; i++) {
-            const a = baseA + (i / count) * Math.PI * 2;
-            const sp = Math.min(410, 230 + boss.tier * 30);
-            bossBullets.push({
-              x: boss.x + Math.cos(a) * (boss.radius + 8),
-              y: boss.y + Math.sin(a) * (boss.radius + 8),
-              vx: Math.cos(a) * sp,
-              vy: Math.sin(a) * sp,
-              radius: 7,
-              grazed: false
-            });
-          }
-          addRing(boss.x, boss.y, palette.boss, 120, 2.8);
-          audio.playLaserFire();
-        }
-      } else {
-        boss.attackTimer -= dt;
-        if (boss.attackTimer <= 0) {
-          const pattern = boss.attackIndex % 3;
-          boss.attackIndex += 1;
-          if (pattern === 0) {
-            // Radial projectile star burst
-            boss.charging = true;
-            boss.chargeMax = 0.68;
-            boss.chargeTimer = 0.68;
-            addRing(boss.x, boss.y, palette.bossAccent, 88, 2);
-          } else if (pattern === 1) {
-            // Summon escort shapes (great for chaining!)
-            const count = Math.min(3, 1 + boss.tier);
-            for (let i = 0; i < count; i++) {
-              spawnEnemy(i % 2 === 0 ? "seeker" : "lancer");
-            }
-          } else {
-            // Crimson Prism Beam
-            spawnBeam();
-            if (boss.tier >= 2) spawnBeam();
-          }
-          boss.attackTimer = Math.max(1.85, 3.1 - boss.tier * 0.25);
         }
       }
     }
@@ -7207,18 +7312,27 @@
 
       if (boss.spawnTimer > 0) {
         const t = boss.spawnTimer / 0.85;
-        ctx.strokeStyle = boss.isFinal ? palette.mote : palette.boss;
+        const spawnColor =
+          boss.archetype === "sentinel"
+            ? palette.sentinel
+            : boss.archetype === "flux"
+              ? palette.flux
+              : boss.archetype === "nova"
+                ? palette.splitter
+                : boss.archetype === "striker"
+                  ? palette.tether
+                  : palette.mote;
+        ctx.strokeStyle = spawnColor;
         ctx.globalAlpha = 0.85 - t * 0.4;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(0, 0, boss.radius + t * 65, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-      } else if (boss.isFinal) {
-        // Stage 25 Final Boss: APEX PRIME — colossal 5-faction crowned Prism crest!
+      } else {
+        // Unified Telegraph Overlays for all 5 Spectral Champion Bosses!
         const r = boss.radius;
 
-        // Telegraph overlays for each of the 5 faction abilities
         if (boss.charging && boss.primeMode) {
           const p = clamp(1 - boss.chargeTimer / Math.max(0.01, boss.chargeMax || 0.7), 0, 1);
           if (boss.primeMode === "nova") {
@@ -7261,7 +7375,7 @@
             }
             ctx.setLineDash([]);
             ctx.restore();
-          } else if (boss.primeMode === "sentinel") {
+          } else if (boss.primeMode === "sentinel" || boss.primeMode === "sentinel_volley") {
             ctx.save();
             ctx.strokeStyle = palette.sentinel;
             ctx.globalAlpha = 0.35 + p * 0.55;
@@ -7270,6 +7384,78 @@
             ctx.beginPath();
             ctx.arc(0, 0, 105, 0, Math.PI * 2);
             ctx.stroke();
+            if (boss.primeMode === "sentinel_volley") {
+              const shots = boss.hp <= boss.maxHp * 0.5 ? 5 : 3;
+              const half = (shots - 1) / 2;
+              for (let i = 0; i < shots; i++) {
+                const a = boss.aimAngle + (i - half) * 0.24;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+                ctx.lineTo(Math.cos(a) * 260, Math.sin(a) * 260);
+                ctx.stroke();
+              }
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "nova_spiral") {
+            const shots = boss.hp <= boss.maxHp * 0.5 ? 9 : 7;
+            const half = (shots - 1) / 2;
+            ctx.save();
+            ctx.strokeStyle = palette.splitter;
+            ctx.globalAlpha = 0.28 + p * 0.52;
+            ctx.lineWidth = 1.6 + p;
+            ctx.setLineDash([7, 7]);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * 0.16;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+              ctx.lineTo(Math.cos(a) * 280, Math.sin(a) * 280);
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "flux_web") {
+            const shots = boss.hp <= boss.maxHp * 0.5 ? 7 : 5;
+            const half = (shots - 1) / 2;
+            ctx.save();
+            ctx.strokeStyle = palette.flux;
+            ctx.globalAlpha = 0.3 + p * 0.55;
+            ctx.lineWidth = 1.8 + p;
+            ctx.setLineDash([6, 6]);
+            for (let i = 0; i < shots; i++) {
+              const a = boss.aimAngle + (i - half) * 0.2;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * (r + 6), Math.sin(a) * (r + 6));
+              ctx.lineTo(Math.cos(a) * 280, Math.sin(a) * 280);
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else if (boss.primeMode === "striker_cross") {
+            const enraged = boss.hp <= boss.maxHp * 0.5;
+            const spread = enraged ? 0.26 : 0.34;
+            const angles = [boss.aimAngle - spread, boss.aimAngle + spread];
+            if (enraged) angles.push(boss.aimAngle);
+            ctx.save();
+            ctx.strokeStyle = palette.beamHot;
+            for (const a of angles) {
+              const endPt = clipRayToArena(boss.x, boss.y, Math.cos(a), Math.sin(a), Math.hypot(width, height), 0);
+              ctx.globalAlpha = 0.08 + p * 0.14;
+              ctx.lineWidth = 14;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(endPt.x - boss.x, endPt.y - boss.y);
+              ctx.stroke();
+
+              ctx.globalAlpha = 0.55 + p * 0.45;
+              ctx.lineWidth = 2 + p * 1.8;
+              ctx.setLineDash([9, 7]);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(endPt.x - boss.x, endPt.y - boss.y);
+              ctx.stroke();
+            }
             ctx.setLineDash([]);
             ctx.restore();
           } else if (boss.primeMode === "blade") {
@@ -7370,115 +7556,157 @@
           }
         }
 
-        // Outer tactical dashed ring + counter-rotating circular 7-color spectral halo
-        const spectral = [
-          palette.bolt,
-          palette.blade,
-          palette.solar,
-          palette.construct,
-          palette.flux,
-          palette.splitter,
-          palette.tether
-        ];
-        ctx.save();
-        ctx.rotate(-boss.rot * 0.45);
-        for (let s = 0; s < 7; s++) {
-          const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
-          const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
-          ctx.strokeStyle = spectral[s];
-          ctx.globalAlpha = 0.78;
-          ctx.lineWidth = 2.8;
-          ctx.beginPath();
-          ctx.arc(0, 0, r * 1.32, a0, a1);
-          ctx.stroke();
-        }
-        ctx.rotate(boss.rot * 0.25);
-        ctx.strokeStyle = palette.playerCore;
-        ctx.globalAlpha = 0.24;
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([12, 8]);
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        // Central Circular (∞-sided) 7-Color ROYGBIV Spectral Prism Crest
-        ctx.rotate(boss.zipTimer > 0 ? boss.aimAngle : boss.rot * 0.65);
-        if (boss.zipTimer > 0) ctx.scale(1.22, 0.85);
-        const pR = r * 1.14;
-        ctx.shadowColor = boss.hitFlash > 0 ? palette.playerCore : palette.mote;
-        ctx.shadowBlur = 24;
-
-        if (boss.hitFlash > 0) {
-          ctx.fillStyle = palette.playerCore;
-          ctx.beginPath();
-          ctx.arc(0, 0, pR, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
+        // Bespoke Colossal Boss Body matching each locked Spectral Ship!
+        if (boss.archetype === "prime") {
+          // Stage 25 Final Boss: APEX PRIME — Circular (∞-sided) 7-Color ROYGBIV Prism Crest
+          const spectral = [
+            palette.bolt,
+            palette.blade,
+            palette.solar,
+            palette.construct,
+            palette.flux,
+            palette.splitter,
+            palette.tether
+          ];
+          ctx.save();
+          ctx.rotate(-boss.rot * 0.45);
           for (let s = 0; s < 7; s++) {
             const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
             const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
-            ctx.fillStyle = spectral[s];
+            ctx.strokeStyle = spectral[s];
+            ctx.globalAlpha = 0.78;
+            ctx.lineWidth = 2.8;
             ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, pR, a0, a1);
+            ctx.arc(0, 0, r * 1.32, a0, a1);
+            ctx.stroke();
+          }
+          ctx.rotate(boss.rot * 0.25);
+          ctx.strokeStyle = palette.playerCore;
+          ctx.globalAlpha = 0.24;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          ctx.rotate(boss.zipTimer > 0 ? boss.aimAngle : boss.rot * 0.65);
+          const pR = r * 1.14;
+          ctx.shadowColor = boss.hitFlash > 0 ? palette.playerCore : palette.mote;
+          ctx.shadowBlur = 24;
+
+          if (boss.hitFlash > 0) {
+            ctx.fillStyle = palette.playerCore;
+            ctx.beginPath();
+            ctx.arc(0, 0, pR, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            for (let s = 0; s < 7; s++) {
+              const a0 = -Math.PI / 2 + (s / 7) * Math.PI * 2;
+              const a1 = -Math.PI / 2 + ((s + 1) / 7) * Math.PI * 2;
+              ctx.fillStyle = spectral[s];
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.arc(0, 0, pR, a0, a1);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = palette.playerCore;
+          ctx.globalAlpha = 0.94;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(0, 0, pR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Dark obsidian void center ringed in white to distinguish Boss from player Prime!
+          ctx.fillStyle = palette.bg;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = palette.playerCore;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        } else {
+          const bColor =
+            boss.archetype === "sentinel"
+              ? palette.sentinel
+              : boss.archetype === "flux"
+                ? palette.flux
+                : boss.archetype === "nova"
+                  ? palette.splitter
+                  : palette.tether;
+          const bodyColor = boss.hitFlash > 0 ? palette.playerCore : bColor;
+
+          // Outer spectral tactical aura ring
+          ctx.save();
+          ctx.rotate(-boss.rot * 0.55);
+          ctx.strokeStyle = bColor;
+          ctx.globalAlpha = 0.52;
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.32, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          ctx.shadowColor = bColor;
+          ctx.shadowBlur = 20;
+          ctx.fillStyle = bodyColor;
+
+          if (boss.archetype === "sentinel") {
+            // Stage 5: APEX SENTINEL — Colossal Green 6-Sided Armored Hexagon
+            ctx.rotate(boss.rot * 0.55);
+            drawPolygonPath(6, r * 1.12);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = palette.bg;
+            ctx.globalAlpha = 0.42;
+            ctx.lineWidth = 3;
+            drawPolygonPath(6, r * 0.68);
+            ctx.stroke();
+          } else if (boss.archetype === "flux") {
+            // Stage 10: APEX FLUX — Colossal Blue 7-Sided Twin-Prong Coil w/ Center Tip
+            ctx.rotate(boss.aimAngle);
+            ctx.beginPath();
+            ctx.moveTo(r * 1.26, -r * 0.72);
+            ctx.lineTo(r * 0.16, -r * 0.26);
+            ctx.lineTo(r * 0.62, 0);
+            ctx.lineTo(r * 0.16, r * 0.26);
+            ctx.lineTo(r * 1.26, r * 0.72);
+            ctx.lineTo(-r * 0.92, r * 0.62);
+            ctx.lineTo(-r * 0.92, -r * 0.62);
+            ctx.closePath();
+            ctx.fill();
+          } else if (boss.archetype === "nova") {
+            // Stage 15: APEX NOVA — Colossal Indigo 8-Point Concentric Octa-Star
+            ctx.rotate(boss.rot * 0.7);
+            drawPolygonPath(4, r * 1.14);
+            ctx.fill();
+            ctx.rotate(Math.PI / 4);
+            drawPolygonPath(4, r * 0.98);
+            ctx.fill();
+          } else {
+            // Stage 20: APEX STRIKER — Colossal Violet 9-Sided Winged Ultraviolet Lance
+            ctx.rotate(boss.aimAngle);
+            ctx.beginPath();
+            ctx.moveTo(r * 1.42, 0);
+            ctx.lineTo(r * 0.34, r * 0.34);
+            ctx.lineTo(r * 0.12, r * 1.04);
+            ctx.lineTo(-r * 0.46, r * 0.42);
+            ctx.lineTo(-r * 1.06, r * 0.64);
+            ctx.lineTo(-r * 1.06, -r * 0.64);
+            ctx.lineTo(-r * 0.46, -r * 0.42);
+            ctx.lineTo(r * 0.12, -r * 1.04);
+            ctx.lineTo(r * 0.34, -r * 0.34);
             ctx.closePath();
             ctx.fill();
           }
         }
-
-        // White circular glass prism rim
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = palette.playerCore;
-        ctx.globalAlpha = 0.94;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, pR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Radiant White Circle Core (∞-gon matching circular Prime)
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = palette.playerCore;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      } else {
-        if (boss.charging) {
-          const p = 1 - boss.chargeTimer / 0.68;
-          ctx.strokeStyle = palette.bossAccent;
-          ctx.globalAlpha = 0.35 + p * 0.55;
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(0, 0, boss.radius + 14 + (1 - p) * 28, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        const bodyColor = boss.hitFlash > 0 ? palette.playerCore : palette.boss;
-        ctx.rotate(boss.rot);
-        ctx.shadowColor = palette.boss;
-        ctx.shadowBlur = 18;
-        ctx.strokeStyle = bodyColor;
-        ctx.lineWidth = 3.5;
-        drawPolygonPath(boss.tier === 1 ? 6 : 8, boss.radius);
-        ctx.stroke();
-
-        ctx.fillStyle = bodyColor;
-        ctx.globalAlpha = 0.22;
-        ctx.fill();
-
-        ctx.globalAlpha = 1;
-        ctx.rotate(-boss.rot * 2.2);
-        ctx.fillStyle = boss.hitFlash > 0 ? palette.bossAccent : palette.boss;
-        drawPolygonPath(4, boss.radius * 0.52);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = palette.playerCore;
-        drawPolygonPath(4, boss.radius * 0.22);
-        ctx.fill();
 
         ctx.restore();
       }
