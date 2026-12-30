@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.12";
+  const GAME_VERSION = "v1.5.13";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -525,7 +525,7 @@
   let unlockedClasses = loadUnlockedClasses();
   let upgrades = {}; // Major mechanic upgrades { id: level }
   let activeDraftOptions = [];
-  const SHIELD_REPAIR_COST = 16;
+  const SHIELD_REPAIR_COST = 45;
   let shieldRepairMotes = 0;
   let decoyCooldown = 0;
   let missileCooldown = 0;
@@ -1606,7 +1606,7 @@
         y,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
-        life: 6.5,
+        life: 4.8,
         rot: Math.random() * Math.PI
       });
     }
@@ -2631,7 +2631,7 @@
       }
     }
 
-    if (player.shields < player.maxShields) {
+    if (!duringStageClear && player.shields < player.maxShields) {
       shieldRepairMotes += 1;
       if (shieldRepairMotes >= SHIELD_REPAIR_COST) {
         shieldRepairMotes = 0;
@@ -3901,7 +3901,7 @@
   }
 
   function updateMotes(dt) {
-    const magnetR = coreStyle === "construct" ? 185 : 150;
+    const magnetR = coreStyle === "construct" ? 130 : 105;
     for (let i = motes.length - 1; i >= 0; i--) {
       const m = motes[i];
       m.life -= dt;
