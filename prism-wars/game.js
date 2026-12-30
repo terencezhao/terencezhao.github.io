@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.48";
+  const GAME_VERSION = "v1.5.49";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -188,7 +188,7 @@
     tether:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25.2,14 13,19.7 3.3,14 13,8.3" fill="currentColor"/><polygon points="15.8,14 13,16.8 10.2,14 13,11.2" fill="#ffffff"/></svg>',
     prime:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="25,14 14,25 3,14 14,3" fill="currentColor"/><rect x="7.35" y="7.35" width="13.3" height="13.3" fill="none" stroke="var(--accent)" stroke-width="2.1"/><polygon points="18.1,14 14,18.1 9.9,14 14,9.9" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="26.2,14 20.1,24.6 7.9,24.6 1.8,14 7.9,3.4 20.1,3.4" fill="none" stroke="#2dd4bf" stroke-width="1.5" stroke-opacity="0.78" stroke-linejoin="round"/><polygon points="14,3.2 14,14 4.2,14" fill="#38bdf8"/><polygon points="14,3.2 23.8,14 14,14" fill="#fbbf24"/><polygon points="4.2,14 14,14 14,24.8" fill="#a78bfa"/><polygon points="23.8,14 14,24.8 14,14" fill="#fb7185"/><polygon points="14,3.2 23.8,14 14,24.8 4.2,14" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="1.15" stroke-linejoin="round"/><rect x="8.8" y="8.8" width="10.4" height="10.4" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1"/><polygon points="14,8.6 15.5,12.5 19.4,14 15.5,15.5 14,19.4 12.5,15.5 8.6,14 12.5,12.5" fill="#ffffff"/></svg>',
     core:
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3z"/></svg>',
     lock:
@@ -5545,59 +5545,7 @@
       if (e.kind === "lancer" && e.phase === "aim" && e.stunTimer <= 0) {
         const charge = clamp(1 - e.phaseTimer / Math.max(0.01, e.aimDuration || 0.8), 0, 1);
         ctx.save();
-        if (e.kind === "striker" && e.phase === "charge" && e.stunTimer <= 0) {
-        const progress = clamp(1 - e.phaseTimer / Math.max(0.01, e.chargeDuration || 1.4), 0, 1);
-        const blink = progress > 0.7 ? 0.6 + 0.4 * Math.sin(elapsed * 38) : 1;
-        const dxL = e.zipEndX - e.x;
-        const dyL = e.zipEndY - e.y;
-        const lenL = Math.hypot(dxL, dyL) || 1;
-        const nxL = -dyL / lenL;
-        const nyL = dxL / lenL;
-        const spread = (1 - progress) * 24;
-
-        ctx.save();
-        // Soft red danger lane inside frame
-        ctx.strokeStyle = palette.beamHot;
-        ctx.globalAlpha = (0.06 + progress * 0.14) * blink;
-        ctx.lineWidth = 14;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(dxL, dyL);
-        ctx.stroke();
-
-        // Dotted laser aim line
-        ctx.strokeStyle = progress > 0.72 ? palette.beamHot : palette.beamWarn;
-        ctx.globalAlpha = (0.55 + progress * 0.45) * blink;
-        ctx.lineWidth = 1.6 + progress * 2.0;
-        ctx.setLineDash([8, 7]);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(dxL, dyL);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Converging guide rails
-        ctx.globalAlpha = (0.28 + progress * 0.5) * blink;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.moveTo(nxL * spread, nyL * spread);
-        ctx.lineTo(dxL + nxL * spread, dyL + nyL * spread);
-        ctx.moveTo(-nxL * spread, -nyL * spread);
-        ctx.lineTo(dxL - nxL * spread, dyL - nyL * spread);
-        ctx.stroke();
-
-        // In-frame landing reticle diamond
-        ctx.translate(dxL, dyL);
         ctx.rotate(e.angle);
-        ctx.strokeStyle = palette.beamHot;
-        ctx.globalAlpha = (0.65 + progress * 0.35) * blink;
-        ctx.lineWidth = 1.6;
-        drawPolygonPath(4, 7 + progress * 3);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.rotate(e.angle);
         ctx.strokeStyle = color;
         ctx.globalAlpha = 0.28 + charge * 0.45;
         ctx.lineWidth = 1.2 + charge * 1.1;
@@ -6053,20 +6001,86 @@
       drawPolygonPath(4, 3.8);
       ctx.fill();
     } else if (coreStyle === "prime") {
-      // Crowned Dual-Rotating Radiant Star
-      ctx.rotate(player.dashActive ? player.angle : player.spin * 0.7);
-      if (player.dashActive) ctx.scale(1.32, 0.8);
-      ctx.fillStyle = palette.mote;
-      drawPolygonPath(4, player.radius * 1.12);
-      ctx.fill();
-      ctx.rotate(Math.PI / 4 - player.spin * 0.4);
-      ctx.strokeStyle = palette.player;
-      ctx.lineWidth = 2.4;
-      drawPolygonPath(4, player.radius * 0.96);
-      ctx.stroke();
+      // Prime 5-Faction Crowned Prism Avatar (Sentinel hex halo + 4-faction faceted diamond + white crown + starburst)
+      const r = player.radius;
+
+      // Subtle counter-rotating Sentinel teal hex halo
+      ctx.save();
+      ctx.rotate(-player.spin * 0.45);
       ctx.shadowBlur = 0;
+      ctx.strokeStyle = palette.construct;
+      ctx.globalAlpha = 0.78;
+      ctx.lineWidth = 1.7;
+      drawPolygonPath(6, r * 1.24);
+      ctx.stroke();
+      ctx.restore();
+
+      // Central 4-faction faceted diamond crest
+      ctx.rotate(player.dashActive || tetherZip ? player.angle : player.spin * 0.55);
+      if (player.dashActive || tetherZip) ctx.scale(1.28, 0.82);
+
+      const dR = r * 1.14;
+      // Top-Left: Blade Cyan
+      ctx.fillStyle = palette.blade;
+      ctx.beginPath();
+      ctx.moveTo(0, -dR);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(-dR, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Top-Right: Cannon Gold
+      ctx.fillStyle = palette.bolt;
+      ctx.beginPath();
+      ctx.moveTo(0, -dR);
+      ctx.lineTo(dR, 0);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+      // Bottom-Left: Nova Violet
+      ctx.fillStyle = palette.splitter;
+      ctx.beginPath();
+      ctx.moveTo(-dR, 0);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(0, dR);
+      ctx.closePath();
+      ctx.fill();
+      // Bottom-Right: Striker Coral
+      ctx.fillStyle = palette.tether;
+      ctx.beginPath();
+      ctx.moveTo(dR, 0);
+      ctx.lineTo(0, dR);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp white diamond rim & rotated crown frame
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = palette.playerCore;
+      ctx.globalAlpha = 0.92;
+      ctx.lineWidth = 1.4;
+      drawPolygonPath(4, dR);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 1.1;
+      const sq = dR * 0.52;
+      ctx.strokeRect(-sq, -sq, sq * 2, sq * 2);
+
+      // Radiant white 4-point clash starburst core
+      ctx.globalAlpha = 1;
       ctx.fillStyle = palette.playerCore;
-      drawPolygonPath(4, player.radius * 0.42);
+      const outS = r * 0.56;
+      const inS = r * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -outS);
+      ctx.lineTo(inS, -inS);
+      ctx.lineTo(outS, 0);
+      ctx.lineTo(inS, inS);
+      ctx.lineTo(0, outS);
+      ctx.lineTo(-inS, inS);
+      ctx.lineTo(-outS, 0);
+      ctx.lineTo(-inS, -inS);
+      ctx.closePath();
       ctx.fill();
     } else {
       // Blade: Sleek Rotated Diamond
