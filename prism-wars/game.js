@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.33";
+  const GAME_VERSION = "v1.5.34";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -3551,6 +3551,29 @@
             } else if (pd2 <= (r + 34) ** 2) {
               onGraze(player.x, player.y - 10, 22);
             }
+
+            // Friendly-fire shockwave: also damages other nearby enemies & Boss!
+            const blastSnap = enemies.slice();
+            for (let k = 0; k < blastSnap.length; k++) {
+              if (gameState !== STATE.PLAYING) return;
+              const other = blastSnap[k];
+              if (!other || other === e || other.spawnTimer > 0) continue;
+              if (enemies.indexOf(other) === -1) continue;
+              if (distSq(e.x, e.y, other.x, other.y) <= (r + other.radius) ** 2) {
+                hitEnemy(other, {
+                  fromDash: false,
+                  damage: 1,
+                  sourceX: e.x,
+                  sourceY: e.y,
+                  label: "BLAST!"
+                });
+              }
+            }
+            if (gameState !== STATE.PLAYING) return;
+            if (boss && boss.spawnTimer <= 0 && distSq(e.x, e.y, boss.x, boss.y) <= (r + boss.radius) ** 2) {
+              damageBoss(1, e.x, e.y, "BLAST!");
+              if (gameState !== STATE.PLAYING) return;
+            }
           }
         } else {
           e.pulseCd -= dt;
@@ -3979,9 +4002,10 @@
   function updateSplitterBombs(dt) {
     for (let i = splitterBombs.length - 1; i >= 0; i--) {
       const sb = splitterBombs[i];
+      if (sb.detonated) continue;
       sb.timer -= dt;
       if (sb.timer <= 0) {
-        splitterBombs.splice(i, 1);
+        sb.detonated = true;
         audio.playEmp();
         addShake(6);
         addRing(sb.x, sb.y, palette.splitter, sb.radius, 3.2);
@@ -4000,6 +4024,32 @@
           sb.grazed = true;
           onGraze(player.x, player.y - 10, 25);
         }
+
+        // Friendly-fire death detonation: damages nearby enemies & Boss before spawning its 2 minions!
+        const blastSnap = enemies.slice();
+        for (let k = 0; k < blastSnap.length; k++) {
+          if (gameState !== STATE.PLAYING) return;
+          const other = blastSnap[k];
+          if (!other || other.spawnTimer > 0) continue;
+          if (enemies.indexOf(other) === -1) continue;
+          if (distSq(sb.x, sb.y, other.x, other.y) <= (sb.radius + other.radius) ** 2) {
+            hitEnemy(other, {
+              fromDash: false,
+              damage: 2,
+              sourceX: sb.x,
+              sourceY: sb.y,
+              label: "SPLITTER!"
+            });
+          }
+        }
+        if (gameState !== STATE.PLAYING) return;
+        if (boss && boss.spawnTimer <= 0 && distSq(sb.x, sb.y, boss.x, boss.y) <= (sb.radius + boss.radius) ** 2) {
+          damageBoss(1.5, sb.x, sb.y, "SPLITTER!");
+          if (gameState !== STATE.PLAYING) return;
+        }
+
+        const sbIdx = splitterBombs.indexOf(sb);
+        if (sbIdx !== -1) splitterBombs.splice(sbIdx, 1);
 
         // Spawn 2 purple minions from the blast (excluded from stage kill count)
         for (let k = 0; k < 2; k++) {
