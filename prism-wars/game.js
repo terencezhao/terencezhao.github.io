@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.43";
+  const GAME_VERSION = "v1.5.44";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -230,7 +230,7 @@
     {
       id: "pulse",
       name: "NOVA",
-      role: "Shockwave",
+      role: "Shockwave Blast",
       shields: 3,
       actionLabel: "NOVA",
       starter: false,
