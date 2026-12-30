@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.17";
+  const GAME_VERSION = "v1.5.18";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -95,7 +95,8 @@
       playerCore: "#f8fafc",
       playerTrail: "56, 189, 248",
       cooldownRing: "rgba(148, 163, 184, 0.25)",
-      seeker: "#fb7185",
+      seeker: "#60a5fa",
+      tether: "#fb7185",
       lancer: "#fbbf24",
       splitter: "#a78bfa",
       mini: "#c4b5fd",
@@ -120,7 +121,8 @@
       playerCore: "#ffffff",
       playerTrail: "2, 132, 199",
       cooldownRing: "rgba(15, 23, 42, 0.18)",
-      seeker: "#e11d48",
+      seeker: "#2563eb",
+      tether: "#e11d48",
       lancer: "#d97706",
       splitter: "#7c3aed",
       mini: "#8b5cf6",
@@ -1173,7 +1175,7 @@
           isMissile: true,
           splashRadius: 46 + missileLv * 12,
           knockback: repulsorLv > 0 ? 160 : 0,
-          color: palette.seeker
+          color: palette.tether
         });
       }
     }
@@ -1862,9 +1864,9 @@
       player.invulnTimer = Math.max(player.invulnTimer, 0.22);
       player.dashCooldownMax = getActionCooldownMax();
       audio.playPhase();
-      addRing(player.x, player.y, palette.seeker, 58, 2.4);
-      addRipple(player.x, player.y, palette.seeker, 175, 10);
-      spawnSparks(player.x, player.y, palette.seeker, 9);
+      addRing(player.x, player.y, palette.tether, 58, 2.4);
+      addRipple(player.x, player.y, palette.tether, 175, 10);
+      spawnSparks(player.x, player.y, palette.tether, 9);
       return;
     }
 
@@ -1950,12 +1952,12 @@
     updateComboUI();
 
     addShake(11);
-    flashColor = palette.seeker;
+    flashColor = palette.tether;
     flashAlpha = 0.24;
     addRing(player.x, player.y, palette.player, 180, 3.2);
-    addRipple(player.x, player.y, palette.seeker, 280, 18);
+    addRipple(player.x, player.y, palette.tether, 280, 18);
     spawnShatterParticles(player.x, player.y, palette.player, 16, 260);
-    addFloater(player.x, player.y - 24, "SHIELD BREAK!", palette.seeker, 1.15);
+    addFloater(player.x, player.y - 24, "SHIELD BREAK!", palette.tether, 1.15);
 
     // Deflect nearby enemies away for breathing room
     const pushR = 215;
@@ -2593,11 +2595,11 @@
     } else {
       audio.playGameOver();
       spawnShatterParticles(player.x, player.y, palette.player, 28, 380);
-      spawnShatterParticles(player.x, player.y, palette.seeker, 16, 260);
-      addRing(player.x, player.y, palette.seeker, 160, 3.5);
-      addRipple(player.x, player.y, palette.seeker, 360, 22);
+      spawnShatterParticles(player.x, player.y, palette.tether, 16, 260);
+      addRing(player.x, player.y, palette.tether, 160, 3.5);
+      addRipple(player.x, player.y, palette.tether, 360, 22);
       addShake(12);
-      flashColor = palette.seeker;
+      flashColor = palette.tether;
       flashAlpha = 0.28;
     }
 
@@ -3114,7 +3116,7 @@
             const blastR = clamp(maxD + loopLv * 24, 95, 250);
             tetherLoopCd = 0.65;
             audio.playEmp();
-            blastArea(cx, cy, blastR, palette.seeker, "LOOP BLAST!", 2 + loopLv);
+            blastArea(cx, cy, blastR, palette.tether, "LOOP BLAST!", 2 + loopLv);
             break;
           }
         }
@@ -3207,7 +3209,7 @@
         for (let bIdx = bossBullets.length - 1; bIdx >= 0; bIdx--) {
           const bb = bossBullets[bIdx];
           if (pointToSegmentDistSq(bb.x, bb.y, t.x1, t.y1, t.x2, t.y2) <= (t.width + bb.radius) ** 2) {
-            spawnSparks(bb.x, bb.y, palette.seeker, 4);
+            spawnSparks(bb.x, bb.y, palette.tether, 4);
             bossBullets.splice(bIdx, 1);
           }
         }
@@ -4395,7 +4397,7 @@
       ctx.save();
       ctx.lineCap = "round";
       if (t.armTimer > 0) {
-        ctx.strokeStyle = palette.seeker;
+        ctx.strokeStyle = palette.tether;
         ctx.globalAlpha = 0.45;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -4405,7 +4407,7 @@
       } else {
         const alpha = clamp(t.timer / Math.min(0.45, t.maxTimer), 0, 1);
         const surgeBoost = t.surged ? 1.35 : 0.9;
-        ctx.strokeStyle = palette.seeker;
+        ctx.strokeStyle = palette.tether;
         ctx.globalAlpha = alpha * (t.surged ? 0.36 : 0.22);
         ctx.lineWidth = Math.max(8, t.width * 1.15) * surgeBoost * alpha;
         ctx.beginPath();
@@ -4438,7 +4440,7 @@
     ) {
       ctx.save();
       ctx.lineCap = "round";
-      ctx.strokeStyle = palette.seeker;
+      ctx.strokeStyle = palette.tether;
       ctx.globalAlpha = tetherActiveTimer > 0 ? 0.82 : 0.5;
       ctx.lineWidth = tetherActiveTimer > 0 ? 3.8 : 2.4;
       ctx.beginPath();
@@ -4923,7 +4925,7 @@
           : coreStyle === "pulse"
             ? palette.splitter
             : coreStyle === "tether"
-              ? palette.seeker
+              ? palette.tether
               : coreStyle === "prime"
                 ? palette.mote
                 : palette.player;
