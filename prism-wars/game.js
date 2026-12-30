@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.5.30";
+  const GAME_VERSION = "v1.5.31";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1402,13 +1402,9 @@
         vy: 0,
         angle,
         radius: 13 * sizeBoost,
-        phase: "reposition",
-        phaseTimer: 0.45 + Math.random() * 0.4,
-        aimDuration: Math.max(0.56, (stage === 2 ? 0.92 : 0.82) - diff * 0.22),
-        repositionDuration: Math.max(0.9, 1.4 - diff * 0.38),
-        moveSpeed: (stage === 2 ? 115 : 132) + diff * 65,
-        shotSpeed: (stage === 2 ? 365 : 405) + diff * 135,
-        strafeDir: Math.random() < 0.5 ? 1 : -1,
+        phase: "aim",
+        phaseTimer: Math.max(0.46, (stage === 2 ? 0.85 : 0.74) - diff * 0.22),
+        chargeSpeed: (stage === 2 ? 540 : 610) + diff * 250,
         spawnTimer: 0.45,
         stunTimer: 0,
         grazeCd: 0,
@@ -3501,80 +3497,25 @@
         e.x += e.vx * dt;
         e.y += e.vy * dt;
       } else if (e.kind === "lancer") {
-        const dxT = target.x - e.x;
-        const dyT = target.y - e.y;
-        const distT = Math.hypot(dxT, dyT) || 1;
-        const targetAngle = Math.atan2(dyT, dxT);
-        let diffA = targetAngle - e.angle;
-        while (diffA > Math.PI) diffA -= Math.PI * 2;
-        while (diffA < -Math.PI) diffA += Math.PI * 2;
-
-        if (e.phase === "reposition") {
-          e.angle += diffA * Math.min(1, dt * 7);
-          const nx = dxT / distT;
-          const ny = dyT / distT;
-          const tx = -ny * e.strafeDir;
-          const ty = nx * e.strafeDir;
-          const radial = distT > 260 ? 0.68 : 0.14;
-          const desiredVx = (nx * radial + tx * 0.58) * e.moveSpeed;
-          const desiredVy = (ny * radial + ty * 0.58) * e.moveSpeed;
-          e.vx += (desiredVx - e.vx) * Math.min(1, dt * 5);
-          e.vy += (desiredVy - e.vy) * Math.min(1, dt * 5);
-          e.x += e.vx * dt;
-          e.y += e.vy * dt;
-          if (e.x < 34) {
-            e.x = 34;
-            e.vx = Math.abs(e.vx);
-            e.strafeDir *= -1;
-          } else if (e.x > width - 34) {
-            e.x = width - 34;
-            e.vx = -Math.abs(e.vx);
-            e.strafeDir *= -1;
-          }
-          if (e.y < 34) {
-            e.y = 34;
-            e.vy = Math.abs(e.vy);
-            e.strafeDir *= -1;
-          } else if (e.y > height - 34) {
-            e.y = height - 34;
-            e.vy = -Math.abs(e.vy);
-            e.strafeDir *= -1;
-          }
+        if (e.phase === "aim") {
+          const targetAngle = Math.atan2(target.y - e.y, target.x - e.x);
+          let diffA = targetAngle - e.angle;
+          while (diffA > Math.PI) diffA -= Math.PI * 2;
+          while (diffA < -Math.PI) diffA += Math.PI * 2;
+          e.angle += diffA * Math.min(1, dt * 8);
           e.phaseTimer -= dt;
           if (e.phaseTimer <= 0) {
-            e.phase = "aim";
-            e.phaseTimer = e.aimDuration;
+            e.phase = "charge";
+            e.vx = Math.cos(e.angle) * e.chargeSpeed;
+            e.vy = Math.sin(e.angle) * e.chargeSpeed;
+            spawnSparks(e.x, e.y, palette.lancer, 6);
           }
         } else {
-          // Aim lock phase — freezes tracking briefly before firing so player can sidestep
-          if (e.phaseTimer > 0.16) {
-            e.angle += diffA * Math.min(1, dt * 7);
-          }
-          e.vx *= Math.pow(0.06, dt);
-          e.vy *= Math.pow(0.06, dt);
-          e.x = clamp(e.x + e.vx * dt, 30, width - 30);
-          e.y = clamp(e.y + e.vy * dt, 30, height - 30);
-          e.phaseTimer -= dt;
-          if (e.phaseTimer <= 0) {
-            const fx = Math.cos(e.angle);
-            const fy = Math.sin(e.angle);
-            bossBullets.push({
-              x: e.x + fx * (e.radius + 6),
-              y: e.y + fy * (e.radius + 6),
-              vx: fx * e.shotSpeed,
-              vy: fy * e.shotSpeed,
-              radius: 6,
-              grazed: false,
-              color: palette.lancer,
-              isDart: true
-            });
-            e.vx = -fx * 55;
-            e.vy = -fy * 55;
-            addRing(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 24, 1.5);
-            spawnSparks(e.x + fx * e.radius, e.y + fy * e.radius, palette.lancer, 5);
-            e.phase = "reposition";
-            e.phaseTimer = e.repositionDuration + Math.random() * 0.35;
-            if (Math.random() < 0.4) e.strafeDir *= -1;
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (e.x < -80 || e.x > width + 80 || e.y < -80 || e.y > height + 80) {
+            enemies.splice(idx, 1);
+            continue;
           }
         }
       } else if (e.kind === "splitter") {
@@ -4952,24 +4893,17 @@
       }
 
       if (e.kind === "lancer" && e.phase === "aim" && e.stunTimer <= 0) {
-        const charge = clamp(1 - e.phaseTimer / Math.max(0.01, e.aimDuration || 0.8), 0, 1);
         ctx.save();
         ctx.rotate(e.angle);
         ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.28 + charge * 0.42;
-        ctx.lineWidth = 1.2 + charge * 1.1;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 1.5;
         ctx.setLineDash([6, 7]);
         ctx.beginPath();
-        ctx.moveTo(e.radius + 6, 0);
-        ctx.lineTo(Math.min(460, Math.max(width, height) * 0.55), 0);
+        ctx.moveTo(e.radius + 4, 0);
+        ctx.lineTo(Math.max(width, height), 0);
         ctx.stroke();
         ctx.setLineDash([]);
-        // Charging amber muzzle bead on the nose before firing
-        ctx.fillStyle = palette.playerCore;
-        ctx.globalAlpha = 0.4 + charge * 0.6;
-        ctx.beginPath();
-        ctx.arc(e.radius * 1.4, 0, 1.8 + charge * 3.2, 0, Math.PI * 2);
-        ctx.fill();
         ctx.restore();
       }
 
