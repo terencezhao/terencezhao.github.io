@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.8.1";
+  const GAME_VERSION = "v1.8.2";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -200,7 +200,7 @@
     flux:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.4,6.4 14.5,12.2 14.5,15.8 24.4,21.6 11.6,21.2 4.2,14 11.6,6.8" fill="currentColor"/><polygon points="19.5,14 13.8,16.8 10.2,14 13.8,11.2" fill="#ffffff"/></svg>',
     pulse:
-      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2.2 17.8,10.2 25.8,14 17.8,17.8 14,25.8 10.2,17.8 2.2,14 10.2,10.2" fill="currentColor"/><circle cx="14" cy="14" r="3.4" fill="#ffffff"/></svg>',
+      '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="24.6,14 14,24.6 3.4,14 14,3.4" fill="currentColor"/><rect x="7.5" y="7.5" width="13" height="13" fill="currentColor"/><circle cx="14" cy="14" r="3.8" fill="#ffffff"/></svg>',
     tether:
       '<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="26.2,14 17.4,17.2 15.2,23.8 9.8,18.0 4.2,20.0 4.2,8.0 9.8,10.0 15.2,4.2 17.4,10.8" fill="currentColor"/><polygon points="18.2,14 14.5,16.4 11.2,14 14.5,11.6" fill="#ffffff"/></svg>',
     prime:
@@ -7842,22 +7842,16 @@
         ctx.arc(-e.radius * 0.12, 0, e.radius * 0.25, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.kind === "splitter") {
-        // Indigo 8-sided 4-Point Concave Star (Nova mirror)
+        // Indigo 8-point Concentric Octa-Star (Nova mirror)
         ctx.fillStyle = color;
-        ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          const rad = k % 2 === 0 ? e.radius * 1.15 : e.radius * 0.5;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        drawPolygonPath(4, e.radius * 1.08);
+        ctx.fill();
+        ctx.rotate(Math.PI / 4);
+        drawPolygonPath(4, e.radius * 0.94);
         ctx.fill();
         ctx.fillStyle = palette.playerCore;
         ctx.beginPath();
-        ctx.arc(0, 0, e.radius * 0.32, 0, Math.PI * 2);
+        ctx.arc(0, 0, e.radius * 0.36, 0, Math.PI * 2);
         ctx.fill();
       } else if (e.kind === "sentinel") {
         // Green 6-sided Armored Hexagon (Sentinel mirror)
@@ -8274,24 +8268,18 @@
       ctx.closePath();
       ctx.fill();
     } else if (coreStyle === "pulse") {
-      // Indigo 8-Sided 4-Point Concave Star
+      // Indigo 8-Point Concentric Octa-Star
       ctx.rotate(player.spin * 0.7);
       ctx.fillStyle = styleColor;
-      ctx.beginPath();
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        const rad = k % 2 === 0 ? player.radius * 1.22 : player.radius * 0.5;
-        const px = Math.cos(a) * rad;
-        const py = Math.sin(a) * rad;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
+      drawPolygonPath(4, player.radius * 1.06);
+      ctx.fill();
+      ctx.rotate(Math.PI / 4);
+      drawPolygonPath(4, player.radius * 0.92);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = palette.playerCore;
       ctx.beginPath();
-      ctx.arc(0, 0, player.radius * 0.34, 0, Math.PI * 2);
+      ctx.arc(0, 0, player.radius * 0.38, 0, Math.PI * 2);
       ctx.fill();
     } else if (coreStyle === "tether") {
       // Violet 9-Sided Winged Ultraviolet Lance
