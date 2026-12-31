@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.10.5";
+  const GAME_VERSION = "v1.10.6";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -223,11 +223,11 @@
       id: "cannon",
       name: "CANNON",
       role: "Artillery Fire",
-      hp: 80,
+      hp: 90,
       actionLabel: "FIRE",
       starter: true,
       unlockHint: "",
-      desc: "Red 3-sided kiter (80 HP) with forward-cone locking Prism Shots (+13% speed) and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
+      desc: "Red 3-sided kiter (90 HP) firing explosive forward-locking Artillery Shells (+13% speed) with impact splash and a recoil hop. Turn toward threats to lock on — evolves into spread & missiles."
     },
     {
       id: "blade",
@@ -958,7 +958,7 @@
   }
 
   function getActionCooldownMax() {
-    if (coreStyle === "cannon") return 0.36;
+    if (coreStyle === "cannon") return 0.30;
     if (coreStyle === "blade") return 0.56;
     if (coreStyle === "solar") return 0.16;
     if (coreStyle === "flux") return 0.66;
@@ -1421,6 +1421,7 @@
       isMissile: !!options.isMissile,
       isCrescent: !!options.isCrescent,
       splashRadius: options.splashRadius || 0,
+      splashDamage: options.splashDamage || 0,
       knockback: options.knockback || 0,
       trail: [],
       life: options.life || (options.isMissile ? 2.4 : 1.7),
@@ -1435,18 +1436,28 @@
     const repulsorLv = getLv("repulsor_shot");
     const railLv = getLv("ricochet_rail");
 
-    // 1. Main projectile progression: Single Shot -> 3-Bolt Multi-Blast -> 5-Bolt Nova
+    // 1. Main projectile progression: Heavy Artillery Shell -> 3-Bolt Multi-Blast -> 5-Bolt Nova
     const boltCount = 1 + blastLv * 2;
     const spreadStep = blastLv >= 2 ? 0.13 : 0.15;
     const half = (boltCount - 1) / 2;
+    const boltDamage =
+      blastLv === 0
+        ? 1.8 + railLv * 0.4
+        : blastLv === 1
+          ? 1.45 + railLv * 0.35
+          : 1.3 + railLv * 0.35;
+    const shellSplashR = blastLv === 0 ? 44 : 34;
+    const shellSplashDmg = blastLv === 0 ? 0.8 : 0.55;
     for (let i = 0; i < boltCount; i++) {
       const a = baseAngle + (i - half) * spreadStep;
       spawnBolt(originX + Math.cos(a) * 14, originY + Math.sin(a) * 14, a, {
         speed: 980,
-        radius: blastLv > 0 ? 7.2 : 8.2,
+        radius: blastLv > 0 ? 7.4 : 8.6,
         pierce: 1 + railLv * 2,
         bounces: railLv * 2,
-        damage: 1.2 + railLv * 0.4,
+        damage: boltDamage,
+        splashRadius: shellSplashR,
+        splashDamage: shellSplashDmg,
         knockback: repulsorLv > 0 ? 220 + repulsorLv * 110 : 0
       });
     }
@@ -6149,14 +6160,41 @@
           if (b.isMissile && b.splashRadius > 0) {
             blastArea(b.x, b.y, b.splashRadius, b.color, "MISSILE!", b.damage);
           } else {
+            const primaryId = e.id;
+            const impactX = b.x;
+            const impactY = b.y;
             hitEnemy(e, {
               fromDash: false,
               resetCooldown: false,
               damage: b.damage,
-              sourceX: b.x,
-              sourceY: b.y,
+              sourceX: impactX,
+              sourceY: impactY,
               label: "BOLT"
             });
+            if (gameState !== STATE.PLAYING) return;
+            // Artillery shell impact micro-splash chips nearby clustered foes
+            if (b.splashRadius > 0 && b.splashDamage > 0) {
+              addRing(impactX, impactY, b.color, b.splashRadius, 2.0);
+              spawnSparks(impactX, impactY, b.color, 6);
+              const splashSnap = enemies.slice();
+              for (let si = 0; si < splashSnap.length; si++) {
+                if (gameState !== STATE.PLAYING) return;
+                const se = splashSnap[si];
+                if (!se || se.spawnTimer > 0 || se.id === primaryId || enemies.indexOf(se) === -1) continue;
+                const sr = b.splashRadius + se.radius;
+                if (distSq(impactX, impactY, se.x, se.y) <= sr * sr) {
+                  hitEnemy(se, {
+                    fromDash: false,
+                    resetCooldown: false,
+                    damage: b.splashDamage,
+                    sourceX: impactX,
+                    sourceY: impactY,
+                    label: "BLAST"
+                  });
+                  if (gameState !== STATE.PLAYING) return;
+                }
+              }
+            }
           }
           if (gameState !== STATE.PLAYING) return;
           if (b.pierceLeft <= 0) {
@@ -6177,6 +6215,9 @@
           if (b.isMissile && b.splashRadius > 0) {
             addRing(b.x, b.y, b.color, b.splashRadius, 2.6);
             spawnShatterParticles(b.x, b.y, b.color, 10, 240);
+          } else if (b.splashRadius > 0) {
+            addRing(b.x, b.y, b.color, b.splashRadius, 2.0);
+            spawnSparks(b.x, b.y, b.color, 6);
           }
           damageBoss(b.damage, b.x, b.y, b.isMissile ? "MISSILE" : "BOLT");
           if (gameState !== STATE.PLAYING) return;
