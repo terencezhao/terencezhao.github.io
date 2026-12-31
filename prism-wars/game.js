@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.10.4";
+  const GAME_VERSION = "v1.10.5";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1186,7 +1186,10 @@
     stageBannerTitleEl.textContent = title;
     stageBannerEl.classList.toggle("boss", isBoss);
     stageBannerEl.hidden = false;
-    bannerTimer = isBoss ? 1.85 : 1.35;
+    stageBannerEl.style.animation = "none";
+    void stageBannerEl.offsetWidth;
+    stageBannerEl.style.animation = "";
+    bannerTimer = isBoss ? 1.55 : 0.95;
   }
 
   function syncMobileActionLabel() {
@@ -3245,7 +3248,7 @@
         true
       );
     } else {
-      showStageBanner(`STAGE ${stage} / ${MAX_STAGE}`, `${stageQuota}`, false);
+      showStageBanner(`STAGE ${stage} / ${MAX_STAGE}`, `${stageQuota} FOES`, false);
       if (stage === 1) {
         spawnEnemy("lancer");
         spawnEnemy("lancer");

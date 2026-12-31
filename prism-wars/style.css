@@ -1225,35 +1225,36 @@ kbd {
   border-color: var(--accent);
 }
 
-/* Transient Stage Banner */
+/* Transient Stage Banner (compact bottom-edge toast so it never blocks gameplay) */
 .stage-banner {
   position: absolute;
-  top: 26%;
+  top: auto;
+  bottom: 20px;
   left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
+  transform: translateX(-50%);
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
-  gap: 4px;
-  padding: 12px 26px;
-  border-radius: 18px;
-  background: var(--surface-strong);
-  border: 1px solid var(--border-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  gap: 10px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 75%, transparent);
   pointer-events: none;
   z-index: 18;
-  animation: bannerPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+  animation: bannerSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stage-banner.boss {
-  border-color: var(--coral);
+  border-color: color-mix(in srgb, var(--coral) 75%, transparent);
+  background: color-mix(in srgb, var(--surface-strong) 84%, transparent);
 }
 
 .stage-banner-eyebrow {
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   color: var(--accent);
 }
 
@@ -1262,20 +1263,22 @@ kbd {
 }
 
 .stage-banner-title {
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   color: var(--text);
+  padding-left: 10px;
+  border-left: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
 }
 
-@keyframes bannerPop {
+@keyframes bannerSlideUp {
   from {
     opacity: 0;
-    transform: translate(-50%, -40%) scale(0.92);
+    transform: translate(-50%, 10px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, 0) scale(1);
   }
 }
 
@@ -1647,8 +1650,18 @@ kbd {
   }
 
   .stage-banner {
-    top: 42%;
-    padding: 10px 22px;
+    bottom: 10px;
+    padding: 5px 12px;
+    gap: 8px;
+  }
+
+  .stage-banner-eyebrow {
+    font-size: 9.5px;
+  }
+
+  .stage-banner-title {
+    font-size: 11.5px;
+    padding-left: 8px;
   }
 
   .unlock-toast {
