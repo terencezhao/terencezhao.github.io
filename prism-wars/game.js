@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const GAME_VERSION = "v1.10.6";
+  const GAME_VERSION = "v1.10.7";
   const IS_LOCALHOST = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname
   );
@@ -1418,6 +1418,7 @@
         options.bounces !== undefined ? options.bounces : railLv * 2,
       damage: options.damage || 1 + railLv * 0.35,
       homing: !!options.homing,
+      lockTarget: options.lockTarget || null,
       isMissile: !!options.isMissile,
       isCrescent: !!options.isCrescent,
       splashRadius: options.splashRadius || 0,
@@ -1430,7 +1431,38 @@
     });
   }
 
-  function fireCannonVolley(originX, originY, baseAngle) {
+  function computeLeadAimAngle(ox, oy, target, projSpeed = 980) {
+    if (!target) return 0;
+    const rx = target.x - ox;
+    const ry = target.y - oy;
+    const tvx = target.vx || 0;
+    const tvy = target.vy || 0;
+    const a = tvx * tvx + tvy * tvy - projSpeed * projSpeed;
+    const b = 2 * (rx * tvx + ry * tvy);
+    const c = rx * rx + ry * ry;
+    let t = Math.sqrt(c) / Math.max(1, projSpeed);
+    if (Math.abs(a) < 1e-4) {
+      if (Math.abs(b) > 1e-4) {
+        const linT = -c / b;
+        if (linT > 0) t = linT;
+      }
+    } else {
+      const disc = b * b - 4 * a * c;
+      if (disc >= 0) {
+        const s = Math.sqrt(disc);
+        const t1 = (-b - s) / (2 * a);
+        const t2 = (-b + s) / (2 * a);
+        const valid = [t1, t2].filter((v) => v > 0);
+        if (valid.length > 0) t = Math.min(...valid);
+      }
+    }
+    t = clamp(t, 0, 0.72);
+    const predX = clamp(target.x + tvx * t, 18, width - 18);
+    const predY = clamp(target.y + tvy * t, 18, height - 18);
+    return Math.atan2(predY - oy, predX - ox);
+  }
+
+  function fireCannonVolley(originX, originY, baseAngle, lockTarget = null) {
     const blastLv = getLv("multi_blast");
     const missileLv = getLv("homing_missiles");
     const repulsorLv = getLv("repulsor_shot");
@@ -1440,6 +1472,7 @@
     const boltCount = 1 + blastLv * 2;
     const spreadStep = blastLv >= 2 ? 0.13 : 0.15;
     const half = (boltCount - 1) / 2;
+    const centerIdx = Math.floor(boltCount / 2);
     const boltDamage =
       blastLv === 0
         ? 1.8 + railLv * 0.4
@@ -1458,6 +1491,7 @@
         damage: boltDamage,
         splashRadius: shellSplashR,
         splashDamage: shellSplashDmg,
+        lockTarget: i === centerIdx ? lockTarget : null,
         knockback: repulsorLv > 0 ? 220 + repulsorLv * 110 : 0
       });
     }
@@ -2440,13 +2474,13 @@
     // Sentinel: toss magnetic Proximity Mine slightly forward
     spawnDecoy(ox + dx * 12, oy + dy * 12, dx * 320, dy * 320);
 
-    // Cannon: fire forward-cone locking Prism Volley
+    // Cannon: fire forward-cone locking Prism Volley (with predictive lead & light lock tracking)
     const target = findForwardTarget(ox, oy, dx, dy, 640, 0.6);
     cannonLockTarget = target;
     const boltAngle = target
-      ? Math.atan2(target.y - oy, target.x - ox)
+      ? computeLeadAimAngle(ox, oy, target, 980)
       : aimAngle;
-    fireCannonVolley(ox, oy, boltAngle);
+    fireCannonVolley(ox, oy, boltAngle, target);
 
     // Solar: hurl rebounding Orange Chakram
     fireSolarChakram(ox, oy, aimAngle, true);
@@ -2750,10 +2784,10 @@
       const target = findForwardTarget(player.x, player.y, dx, dy, 640, 0.6);
       cannonLockTarget = target;
       if (target) {
-        aimAngle = Math.atan2(target.y - player.y, target.x - player.x);
+        aimAngle = computeLeadAimAngle(player.x, player.y, target, 980);
       }
       player.angle = aimAngle;
-      fireCannonVolley(player.x, player.y, aimAngle);
+      fireCannonVolley(player.x, player.y, aimAngle, target);
       player.dashCooldownMax = getActionCooldownMax();
       player.dashCooldown = player.dashCooldownMax;
       const rx = Math.cos(aimAngle);
@@ -6080,6 +6114,29 @@
           b.vx = Math.cos(b.angle) * sp;
           b.vy = Math.sin(b.angle) * sp;
         }
+      } else if (b.lockTarget) {
+        const lt = b.lockTarget;
+        const alive =
+          lt === boss
+            ? boss && boss.spawnTimer <= 0 && !b.hitIds.has("boss")
+            : enemies.indexOf(lt) !== -1 && lt.spawnTimer <= 0 && !b.hitIds.has(lt.id);
+        if (!alive) {
+          b.lockTarget = null;
+        } else {
+          const sp = Math.hypot(b.vx, b.vy) || 980;
+          const desired = computeLeadAimAngle(b.x, b.y, lt, sp);
+          let diff = desired - b.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.cos(diff) > 0.35) {
+            const turnRate = 5.4;
+            b.angle += clamp(diff, -turnRate * dt, turnRate * dt);
+            b.vx = Math.cos(b.angle) * sp;
+            b.vy = Math.sin(b.angle) * sp;
+          } else {
+            b.lockTarget = null;
+          }
+        }
       }
 
       if (b.isMissile) {
@@ -6132,6 +6189,7 @@
       }
       if (bounced) {
         b.bouncesLeft -= 1;
+        b.lockTarget = null;
         b.angle = Math.atan2(b.vy, b.vx);
         b.damage += 0.35;
         b.radius = Math.min(12, b.radius + 1);
